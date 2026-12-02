@@ -54,16 +54,17 @@ export const appleOAuthSchema = z.object({
   fullName: z.string().min(1).max(160).optional()
 });
 
+// An ID token and its nonce, always, like Apple's. There used to be a second
+// way in, an access token or server code taken as the account's identity when
+// no ID token was sent, for development. The app never used it (it sends only
+// the ID token and nonce), production refused it, and CodeQL flagged the shape:
+// a value the caller chose decided whether verification ran at all
+// (js/user-controlled-bypass, 2026-12-02). A client-sent email was never used
+// (F23) and is still accepted, so an older client is not refused for it.
 export const googleOAuthSchema = z.object({
-  idToken: z.string().min(10).optional(),
-  nonce: nonceSchema.optional(),
-  accessToken: z.string().min(10).optional(),
-  serverAuthCode: z.string().min(4).optional(),
+  idToken: z.string().min(10),
+  nonce: nonceSchema,
   email: emailSchema.optional()
-}).refine((value) => Boolean(value.idToken || value.accessToken || value.serverAuthCode), {
-  message: "Provide idToken, accessToken, or serverAuthCode."
-}).refine((value) => !value.idToken || Boolean(value.nonce), {
-  message: "A nonce is required with idToken."
 });
 
 export const refreshSchema = z.object({
@@ -425,23 +426,15 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       return parsed.error;
     }
 
-    const subjectToken = parsed.data.idToken ?? parsed.data.accessToken ?? parsed.data.serverAuthCode ?? "";
-    if (!parsed.data.idToken && (getGoogleAudiences().length > 0 || !allowUnverifiedOAuthTokens())) {
-      reply.code(401);
-      return fail("UNAUTHORIZED", "Google idToken is required.", request.id);
-    }
-
-    // The schema guarantees a nonce whenever an idToken is present.
-    const verified = parsed.data.idToken
-      ? await verifyGoogleIdentityToken(parsed.data.idToken, parsed.data.nonce ?? "", reply, request.id)
-      : null;
-    if (parsed.data.idToken && !verified) {
+    // Every request goes through the verifier: there is no path around it.
+    const verified = await verifyGoogleIdentityToken(parsed.data.idToken, parsed.data.nonce, reply, request.id);
+    if (!verified) {
       return fail("UNAUTHORIZED", "Invalid Google identity token.", request.id);
     }
 
-    const subject = verified?.subject ?? subjectToken;
+    const subject = verified.subject;
     // Only the VERIFIED token's email (F23).
-    const email = normalizeEmail(verified?.email ?? `google-${stableId(subject)}@accounts.google.local`);
+    const email = normalizeEmail(verified.email ?? `google-${stableId(subject)}@accounts.google.local`);
     return ok(await signIn(request, accountIdForSubject("google", subject), email, "google"), request.id);
   });
 

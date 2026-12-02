@@ -233,8 +233,10 @@ describe("POST /api/v1/auth/google", () => {
     expect((await post("/api/v1/auth/google", { idToken: sign(googleClaims(rawNonce())), nonce: rawNonce() })).statusCode).toBe(401);
   });
 
-  it("without an idToken (access token only) it refuses when real verification is configured", async () => {
-    expect((await post("/api/v1/auth/google", { accessToken: "ya29.some-access-token" })).statusCode).toBe(401);
+  it("without an idToken (an access token or server code only) the request is refused before any verification", async () => {
+    expect((await post("/api/v1/auth/google", { accessToken: "ya29.some-access-token" })).statusCode).toBe(400);
+    expect((await post("/api/v1/auth/google", { serverAuthCode: "4/0abc" })).statusCode).toBe(400);
+    expect((await post("/api/v1/auth/google", { idToken: "x".repeat(20) })).statusCode).toBe(400); // no nonce
   });
 });
 

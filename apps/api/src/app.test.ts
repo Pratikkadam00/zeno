@@ -362,7 +362,7 @@ describe("api app", () => {
       const response = await app.inject({
         method: "POST",
         url: "/api/v1/auth/google",
-        payload: { accessToken: "unverified-access-token-from-client" }
+        payload: { idToken: "unverified-id-token-from-client", nonce: "n".repeat(16) }
       });
       expect(response.statusCode).toBe(401);
       expect(response.json().error.code).toBe("UNAUTHORIZED");

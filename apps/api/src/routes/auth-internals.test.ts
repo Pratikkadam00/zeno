@@ -603,8 +603,9 @@ describe("ALLOW_UNVERIFIED_OAUTH_TOKENS (development only)", () => {
     expect(apple.json().data.accountId).toMatch(/^acct_apple_/);
     const google = await app.inject({ method: "POST", url: "/api/v1/auth/google", payload: { idToken: "google-dev-token", nonce } });
     expect(google.json().data.accountId).toMatch(/^acct_google_/);
+    // An access token alone is no longer a way in, even in development.
     const byAccessToken = await app.inject({ method: "POST", url: "/api/v1/auth/google", payload: { accessToken: "google-access-token" } });
-    expect(byAccessToken.statusCode).toBe(200);
+    expect(byAccessToken.statusCode).toBe(400);
   });
 
   it("in production without the flag: refused, and no flag warning", async () => {

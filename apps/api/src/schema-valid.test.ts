@@ -333,7 +333,7 @@ const ROUTES: Record<string, Spec> = {
   },
   "POST /api/v1/auth/google": {
     schemaName: "googleOAuthSchema", schema: async () => (await auth_()).googleOAuthSchema,
-    rule: "no Google audience configured and the unverified flag off: 401 (with or without an idToken)", expect: () => 401
+    rule: "no Google audience configured and the unverified flag off: 401", expect: () => 401
   },
   "POST /api/v1/auth/refresh": {
     schemaName: "refreshSchema", schema: async () => (await auth_()).refreshSchema,
