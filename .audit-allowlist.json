@@ -16,14 +16,20 @@
     {
       "advisory": "GHSA-mrhx-c7xc-m3w5",
       "package": "zod",
-      "reason": "Memory exhaustion while validating oversized constrained collections. The API, the shared package and the app now resolve zod 4.6.7 (patched, 2026-10-25). The one affected copy left is zod 3.25.76 inside @expo/cli, the developer CLI, which validates this repository's own config files at build time: Node-only, not in the app bundle, never given attacker input. npm's only offered fix is a different Expo major. Short expiry: re-check when Expo updates its CLI.",
-      "expires": "2026-11-30"
+      "reason": "Memory exhaustion while validating oversized constrained collections. The API, the shared package and the app now resolve zod 4.6.7 (patched, 2026-10-25). The one affected copy left is zod 3.25.76 inside @expo/cli, the developer CLI, which validates this repository's own config files at build time: Node-only, not in the app bundle, never given attacker input. npm's only offered fix is a different Expo major. Re-reviewed 2026-12-02: still only zod 3.25.76 inside @expo/cli 56 (npm ls), still build-time only; npm's offered fix is still a different Expo major. Re-check at the next Expo SDK upgrade.",
+      "expires": "2027-01-31"
     },
     {
       "advisory": "GHSA-qr28-fpjm-wq7f",
       "package": "decode-uri-component",
       "reason": "Quadratic slowdown on many distinct percent-encoded runs plus a malformed escape. In the APP bundle (expo-router 56 -> query-string 7 -> decode-uri-component 0.2.2), reached when a zeno:// link is opened; not in the API or the website. Measured 2026-11-17 on the advisory's payload shape, on a desktop: 20 KB 15 ms, 78 KB 230 ms, 313 KB 5.2 s. The worst a hostile link can do is freeze the app on the device of the person who taps it, until it recovers or is restarted; nothing is read, written or sent. The fixed 0.5.1 is ESM-only and query-string 7 requires() it, so it cannot be forced in; the fix path is expo-router 58 (an Expo SDK upgrade). Re-check at the next SDK upgrade.",
       "expires": "2027-01-31"
+    },
+    {
+      "advisory": "GHSA-ghv9-86vm-4v8m",
+      "package": "cross-spawn",
+      "reason": "Command injection on Windows when a batch file is spawned with attacker-controlled arguments (published 2026-11-29). Not in the API's or the website's production dependencies (npm ls --omit=dev, 2026-12-02). In the app's tree only through Node-side build tooling (@expo/cli, @expo/spawn-async via @expo/image-utils, React Native dev middleware) that runs on the developer's machine and in CI on Linux, with arguments from this repository's own config; nothing of it is in the app bundle. The fixes are 6.0.10 (an older major) and 8.0.0, which is ES-module-only, three days old and requires Node 22.13: forcing it under eslint, execa and Expo's CLI risks breaking the build. Short expiry: re-check for a 7.x patch or Expo's own update.",
+      "expires": "2026-12-31"
     }
   ]
 }

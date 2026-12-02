@@ -215,8 +215,12 @@ describe("settings, app and notifications", () => {
 describe("settings, data and links", () => {
   it("Export shares a CSV of every subscription, notes included (F127), formula-like text neutralised", async () => {
     const base = { createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", version: 1, ownerProfileId: "profile_local", source: "manual" } as const;
+    // A renewal a year from the day the test runs. A fixed date (2026-12-01)
+    // failed the morning after it passed: the store rolls a past renewal
+    // forward a cycle, as it should, and the export printed the next one.
+    const renewal = new Date(Date.UTC(new Date().getUTCFullYear() + 1, 0, 15, 9)).toISOString();
     resetFakes({ rows: [
-      { ...base, id: "a", name: "=HYPERLINK(x)", category: "other", price: { amountMinor: 1549, currency: "EUR" }, billingCycle: "annual", nextRenewalDate: "2026-12-01T09:00:00.000Z", status: "active", notes: "Shared, with \"Sam\"" },
+      { ...base, id: "a", name: "=HYPERLINK(x)", category: "other", price: { amountMinor: 1549, currency: "EUR" }, billingCycle: "annual", nextRenewalDate: renewal, status: "active", notes: "Shared, with \"Sam\"" },
       { ...base, id: "b", name: "Gym", category: "health", price: { amountMinor: 4000, currency: "USD" }, billingCycle: "monthly", status: "paused" }
     ] });
     await open();
@@ -225,7 +229,7 @@ describe("settings, data and links", () => {
     const csv = (share.mock.calls[0]![0] as { message: string }).message.split("\n");
     expect(csv[0]).toBe("name,amount,currency,billingCycle,nextRenewalDate,status,category,notes");
     expect(csv).toHaveLength(3);
-    expect(csv).toContain(`"'=HYPERLINK(x)",15.49,EUR,annual,2026-12-01T09:00:00.000Z,active,other,"Shared, with ""Sam"""`);
+    expect(csv).toContain(`"'=HYPERLINK(x)",15.49,EUR,annual,${renewal},active,other,"Shared, with ""Sam"""`);
     expect(csv).toContain(`"Gym",40.00,USD,monthly,,paused,health,`);
   });
 
