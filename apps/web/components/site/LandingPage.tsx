@@ -35,6 +35,12 @@ export function LandingPage({ landing }: { landing: Landing }) {
         }}
       />
 
+      {["/budgeting", "/subscription-tracker"].includes(landing.path) && (
+        <p>
+          Freelancing? Use the <a href="/work-tools.html">free subscription cost calculator</a> to
+          see your annual software bill and the cost per project. No signup required.
+        </p>
+      )}
       {landing.sections.map((section) => {
         const List = section.ordered ? "ol" : "ul";
         return (

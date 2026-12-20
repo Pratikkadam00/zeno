@@ -153,7 +153,9 @@ describe("the sitemap and robots.txt", () => {
     const { default: sitemap } = await import("./sitemap");
     const listed = sitemap().map((e) => e.url);
     const general = new Set(services.filter((s) => isGeneralCancelGuide(s.name, s.cancelGuide)).map((s) => `/cancel/${s.slug}`));
-    const expected = [...ROUTES]
+    // Static calculator in public/ is outside the Next page discovery walk.
+    expect(existsSync(PUBLIC_DIR + "work-tools.html")).toBe(true);
+    const expected = [...ROUTES, "/work-tools.html"]
       .filter((r) => !NOINDEX.has(r))
       .filter((r) => INDEX_GENERAL_GUIDES || !general.has(r))
       .map((r) => siteUrl(r));

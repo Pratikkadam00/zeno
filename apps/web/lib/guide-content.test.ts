@@ -54,7 +54,7 @@ describe("what is said about the service itself", () => {
 
   it("uses the Zeno facts the home page already pins: three reminders, and what verified means", () => {
     expect(afterCancelSection(NAME).paragraphs[1]).toContain("seven days out, three days out and on the morning of");
-    expect(confirmSection(NAME).paragraphs[1]).toContain("verified only when the renewal date passes with no new charge");
+    expect(confirmSection(NAME).paragraphs[1]).toContain("check your statement and tell Zeno whether you were charged");
   });
 });
 

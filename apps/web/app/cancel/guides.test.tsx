@@ -21,6 +21,22 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("the cancel guides: one per catalog service", () => {
+  it("offers working billing routes before provider steps and cites the Songsterr exception", () => {
+    for (const { doc } of guides) {
+      const nav = doc.querySelector('nav[aria-label="Choose your billing provider"]')!;
+      expect(doc.querySelector("main")!.innerHTML.indexOf(nav.outerHTML)).toBeLessThan(doc.querySelector("main")!.innerHTML.indexOf("<ol"));
+      for (const href of ["#apple", "#google", "#direct"]) {
+        expect(nav.querySelector(`a[href="${href}"]`)).toBeTruthy();
+        expect(doc.querySelectorAll(href)).toHaveLength(1);
+      }
+    }
+    expect(guides.find(g => g.slug === "songsterr-plus")?.doc.querySelector('a[href="https://www.songsterr.com/help"]')).toBeTruthy();
+    for (const slug of ["netflix", "spotify", "spotify-premium", "chatgpt-plus", "youtube-premium", "songsterr-plus"]) {
+      const doc = guides.find(g => g.slug === slug)!.doc;
+      expect(doc.querySelector("main")!.textContent).toContain("checked 19 December 2026");
+      expect(doc.querySelector("main")!.textContent).not.toContain("General steps.");
+    }
+  });
   it("are built for every service, each slug once", () => {
     const slugs = generateStaticParams().map((p) => p.slug);
     expect(slugs).toEqual(services.map((s) => s.slug));
@@ -53,7 +69,7 @@ describe("the cancel guides: one per catalog service", () => {
     }
   });
 
-  it("a general guide says so (F171: 470 carry the same five steps), in the page and in its search description; a researched one doesn't", () => {
+  it("a general guide says so (F171: 468 carry the same five steps), in the page and in its search description; a researched one doesn't", () => {
     let generalSeen = 0;
     let researchedSeen = 0;
     for (const { slug, doc, meta } of guides) {
@@ -103,7 +119,7 @@ describe("the cancel guides: one per catalog service", () => {
     for (const { slug, doc } of guides) {
       const service = findServiceBySlug(slug)!;
       const guessed = isGuessedCancelUrl(service.website, service.cancellationUrl);
-      const text = guessed ? `Open ${service.name}'s website →` : `Open ${service.name} cancellation page →`;
+      const text = guessed || service.cancellationUrl === service.website ? `Open ${service.name}'s website →` : `Open ${service.name} cancellation page →`;
       const link = [...doc.querySelectorAll("a")].find((a) => a.textContent === text);
       if (guessed) {
         general += 1;

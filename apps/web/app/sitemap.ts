@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-10-05");
 
   const staticRoutes: MetadataRoute.Sitemap = [
+    { url: `${BASE}/work-tools.html`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/`, lastModified, changeFrequency: "weekly", priority: 1 },
     // The hub for the ~600 cancel/[slug] guides below — the biggest owned SEO
     // asset was previously orphaned with no index page (Phase 4.3).
@@ -59,7 +60,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .filter((service) => INDEX_GENERAL_GUIDES || !isGeneralCancelGuide(service.name, service.cancelGuide))
     .map((service) => ({
       url: `${BASE}/cancel/${service.slug}`,
-      lastModified: guidesModified,
+      lastModified: ["clue-plus", "simplifi-by-quicken", "zapier", "geforce-now", "notability-plus"].includes(service.slug)
+        ? new Date("2026-12-20")
+        : guidesModified,
       changeFrequency: "monthly",
       priority: isGeneralCancelGuide(service.name, service.cancelGuide) ? 0.5 : 0.8
     }));

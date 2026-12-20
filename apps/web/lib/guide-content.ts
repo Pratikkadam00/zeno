@@ -1,6 +1,47 @@
 import type { Money } from "@zeno/shared";
 import { formatPrice } from "@/lib/checkout-api";
 
+const spotifyNote = {
+  url: "https://support.spotify.com/us/article/cancel-premium/",
+  text: "On Duo or Family, only the manager can end the whole plan. Cancelling a free trial can end Premium immediately."
+};
+
+export const billingNotes: Partial<Record<string, { url: string; text: string; checked?: string }>> = {
+  zapier: {
+    url: "https://help.zapier.com/hc/en-us/articles/44507749747341-Cancel-your-Zapier-plan",
+    checked: "20 December 2026",
+    text: "Looking for a cancel button? Choose Free under Manage. Check any outstanding pay-per-task charges separately."
+  },
+  "geforce-now": {
+    url: "https://www.nvidia.com/en-us/geforce-now/membership-terms/",
+    checked: "20 December 2026",
+    text: "For recurring US plans billed directly by NVIDIA, allow at least 24 hours before renewal to switch to Free."
+  },
+  "notability-plus": {
+    url: "https://support.gingerlabs.com/en-us/articles/16300172-notability-subscription-faq",
+    checked: "20 December 2026",
+    text: "Worried about your notes? Check the Starter plan limits and save copies of important notes before cancelling. The steps below cover Apple purchases."
+  },
+  netflix: {
+    url: "https://help.netflix.com/en/node/407",
+    text: "No Cancel button? Open Membership in your Netflix account to find the payment partner that handles your subscription."
+  },
+  spotify: spotifyNote,
+  "spotify-premium": spotifyNote,
+  "chatgpt-plus": {
+    url: "https://help.openai.com/en/articles/7232927-canceling-your-chatgpt-subscription",
+    text: "For a web purchase, open Billing in ChatGPT settings. If Apple bills you, deleting your ChatGPT account won’t stop the subscription."
+  },
+  "youtube-premium": {
+    url: "https://support.google.com/youtube/answer/6308278?hl=en",
+    text: "To check whether you already cancelled, open Paid memberships in the YouTube account you paid with."
+  },
+  "songsterr-plus": {
+    url: "https://www.songsterr.com/help",
+    text: "Use your Songsterr account for web purchases or a linked Google Play plan. Apple purchases must be cancelled through Apple."
+  }
+};
+
 // The parts of a cancellation guide that are true for every service, written
 // once and rendered on all 509 (W5, 2026-10-16). They exist because of what
 // Search Console showed after twelve days: the guides are the pages Google
@@ -34,7 +75,7 @@ export function billingSection(name: string): GuideSection {
   return {
     heading: `Before you cancel: check how you pay ${name}`,
     paragraphs: [
-      `Where the money leaves decides where you cancel. If the charge on your statement or receipt names Apple or Google, the subscription belongs to the app store, and ${name}'s own account page cannot end it. If the charge names ${name}, cancel with ${name} directly, using the steps above.`
+      `Use the store account that made the purchase. If your receipt names ${name} directly, follow the steps above. If another company billed you, check its subscription settings.`
     ],
     subsections: [
       {
@@ -84,7 +125,7 @@ export function confirmSection(name: string): GuideSection {
     heading: `How to confirm ${name} is cancelled`,
     paragraphs: [
       "Three things prove it. A confirmation email or screen from whoever billed you. A billing page that shows an end date instead of a next charge. And a statement with no new charge after that date.",
-      "In the Zeno app a cancellation counts as verified only when the renewal date passes with no new charge in the receipts or statements you scan or import. A charge that turns up anyway is flagged rather than hidden, so a cancellation that did not stick shows up as exactly that."
+      "After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending."
     ]
   };
 }

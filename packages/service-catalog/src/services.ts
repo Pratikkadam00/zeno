@@ -50,20 +50,74 @@ export type ServiceInput = {
 const now = "2026-05-24T00:00:00.000Z";
 const logoColors = ["#2563EB", "#7C3AED", "#0D9488", "#F59E0B", "#EF4444", "#15803D", "#F43F5E", "#64748B"];
 
+// Expansion rows synthesize /account. Send users to the known site instead.
+export function isGuessedCancelUrl(website: string, cancellationUrl: string | undefined): boolean {
+  return cancellationUrl === `${website.replace(/\/$/, "")}/account`;
+}
+
+const spotifySteps = [
+  "Sign in to the Spotify account used for Premium",
+  "Open Manage your plan",
+  "If a partner manages the plan, follow the partner link instead",
+  "Choose Cancel subscription and complete the prompts",
+  "Check when Premium ends on your account page"
+];
+
+const cancellationHelp: Record<string, string> = {
+  "notability-plus": "https://support.gingerlabs.com/en-us/articles/16636498-troubleshooting-payment-issues-apple-app-store",
+  "clue-plus": "https://support.helloclue.com/hc/en-us/articles/115005209523-How-can-I-cancel-my-subscription",
+  "simplifi-by-quicken": "https://support.simplifi.quicken.com/en/articles/3412542-how-to-cancel-and-get-a-refund-for-quicken-simplifi"
+};
+
 const guideOverrides: Record<string, string[]> = {
-  netflix: [
-    "Go to netflix.com and sign in",
-    "Click your profile icon top right",
-    "Select Account",
-    "Under Membership, click Cancel Membership",
-    "Confirm cancellation: stays active until billing date"
+  zapier: [
+    "Sign in to the Zapier account that holds the paid plan. Open Billing and usage.",
+    "Choose Manage and select Free. Zapier uses this plan change instead of a separate Cancel button.",
+    "Check that the switch is scheduled for the end of your current billing cycle. Paid features remain available until then.",
+    "Check your task usage before closing the billing page. Extra tasks already used can still appear on a later bill."
   ],
-  spotify: [
-    "Go to spotify.com/account",
-    "Click Subscription in left menu",
-    "Click Change or Cancel Plan",
-    "Select Cancel Premium",
-    "Follow prompts to confirm"
+  "geforce-now": [
+    "Check your receipt. These steps cover a recurring US plan billed by NVIDIA. For a partner purchase, use the billing provider on the receipt.",
+    "Sign in at account.nvidia.com and open your GeForce NOW membership plan.",
+    "Change the recurring paid membership to Free at least 24 hours before the next billing cycle begins.",
+    "Check that the plan change appears in your account. NVIDIA says updates can take up to 24 hours. Paid benefits continue until this billing cycle ends."
+  ],
+  "notability-plus": [
+    "Check your receipt for an Apple purchase. If another company billed you, use that provider’s billing support instead.",
+    "Before changing your plan, check that you can open your important notes and keep a separate copy of anything essential.",
+    "On your iPhone or iPad, open Settings and tap the name of the Apple Account used for your purchase.",
+    "Open Subscriptions, select Notability and choose Cancel Subscription. Confirm the change.",
+    "Check for an expiry date in Subscriptions. If Notability is missing, check which Apple Account received the original receipt."
+  ],
+  "clue-plus": [
+    "Check your Clue receipt and follow only the route for the original payment provider, even if you changed phones. Deleting the app or account leaves renewal active.",
+    "For Apple billing, open Settings on your iPhone, tap your name, then Subscriptions. Choose Clue and confirm cancellation.",
+    "For Google Play billing, open your profile, then Payments & subscriptions and Subscriptions. Select Clue and cancel. If it’s missing, check the Google account on your receipt.",
+    "For purchases on the Clue website, contact Paddle through the chatbot linked in Clue’s official instructions. This includes standard purchases in a mobile browser.",
+    "For the dedicated HSA/FSA checkout, follow the HSA/FSA section of Clue’s official instructions to contact the payment provider.",
+    "Check the expiry date or save the provider’s confirmation. Clue says your data stays when you switch to the free plan."
+  ],
+  "simplifi-by-quicken": [
+    "Find the receipt for Quicken Simplifi. Turning off renewal keeps access until the current period ends. A refund ends access immediately once issued.",
+    "For a US website purchase, sign in at quicken.com/my-account. Under Subscriptions, select Manage and find Simplifi.",
+    "Choose Manage Subscription, then Cancel Renewal. Confirm and look for “Renewal Canceled”.",
+    "If Cancel Renewal is missing, check the app store on your receipt. For Apple, open Settings, tap your name, then Subscriptions and cancel Simplifi.",
+    "For Google Play, open your profile, then Payments & subscriptions and Subscriptions. Choose Simplifi, cancel and confirm.",
+    "Save the confirmation. For a refund, check Quicken’s official instructions for your purchase method before requesting one."
+  ],
+  netflix: [
+    "Sign in to the Netflix account you pay for",
+    "Open Manage your membership",
+    "If Cancel is missing, check Membership for your payment partner’s instructions",
+    "Choose Cancel, then Finish Cancellation",
+    "Check Payment History for the date your access ends"
+  ],
+  spotify: spotifySteps,
+  "spotify-premium": spotifySteps,
+  "songsterr-plus": [
+    "Sign in to the Songsterr account used to buy Plus",
+    "Open Account and choose Cancel subscription",
+    "Confirm the cancellation and save the end date"
   ],
   "amazon-prime": [
     "Go to amazon.com/mc/pipelines/cancellation",
@@ -74,11 +128,11 @@ const guideOverrides: Record<string, string[]> = {
     "You will receive a confirmation email"
   ],
   "chatgpt-plus": [
-    "Go to chat.openai.com",
-    "Click your profile icon bottom left",
-    "Select My Plan",
-    "Click Manage my subscription",
-    "Click Cancel Plan and confirm"
+    "Sign in at chatgpt.com using the account that bought Plus",
+    "Open Settings from your account menu",
+    "Choose Billing",
+    "Find Cancel plan and select Cancel",
+    "Save the cancellation confirmation"
   ],
   "claude-pro": [
     "Go to claude.ai/settings/billing",
@@ -129,11 +183,11 @@ const guideOverrides: Record<string, string[]> = {
     "Confirm cancellation"
   ],
   "youtube-premium": [
-    "Go to youtube.com/paid_memberships (or myaccount.google.com)",
-    "Click Manage membership",
-    "Click Deactivate / Cancel",
-    "Click Continue to cancel through any retention offers",
-    "Premium runs until the end of the billing cycle"
+    "Sign in to YouTube and open Paid memberships",
+    "Select the Premium membership you want to end",
+    "Choose Continue to cancel",
+    "Choose a reason and select Next",
+    "Confirm cancellation and check the status in Paid memberships"
   ],
   "apple-tv-plus": [
     "On iPhone/iPad open Settings and tap your name",
@@ -304,14 +358,14 @@ const guideOverrides: Record<string, string[]> = {
 
 const requestedRows = `
 Netflix|netflix|https://www.netflix.com|https://www.netflix.com/cancelplan|dark_pattern|streaming|15.49|
-Spotify|spotify|https://www.spotify.com|https://www.spotify.com/account/subscription/cancel|medium|streaming|10|
+Spotify|spotify|https://www.spotify.com|https://www.spotify.com/account/subscription/manage/|medium|streaming|10|
 Disney+|disney-plus|https://www.disneyplus.com|https://www.disneyplus.com/account|medium|streaming|9.99|
 Hulu|hulu|https://www.hulu.com|https://secure.hulu.com/account/cancel|medium|streaming|9.99|
 HBO Max / Max|max|https://www.max.com|https://www.max.com/account/subscription|medium|streaming|9.99|
 Apple TV+|apple-tv-plus|https://tv.apple.com|https://support.apple.com/en-us/118428|easy|streaming|9.99|
 Peacock|peacock|https://www.peacocktv.com|https://www.peacocktv.com/account/cancel-subscription|easy|streaming|7.99|
 Paramount+|paramount-plus|https://www.paramountplus.com|https://www.paramountplus.com/account/cancel|easy|streaming|7.99|
-YouTube Premium|youtube-premium|https://www.youtube.com/premium|https://myaccount.google.com/payments-and-subscriptions|easy|streaming|13.99|
+YouTube Premium|youtube-premium|https://www.youtube.com/premium|https://www.youtube.com/paid_memberships?noapp=1|easy|streaming|13.99|
 Amazon Prime|amazon-prime|https://www.amazon.com/amazonprime|https://www.amazon.com/mc/pipelines/cancellation|dark_pattern|streaming|14.99|
 Crunchyroll|crunchyroll|https://www.crunchyroll.com|https://www.crunchyroll.com/account/membership|easy|streaming|7.99|
 Twitch|twitch|https://www.twitch.tv|https://www.twitch.tv/settings/subscriptions|easy|streaming|5.99|
@@ -323,7 +377,7 @@ Philo|philo|https://www.philo.com|https://www.philo.com/account|easy|streaming|2
 AMC+|amc-plus|https://www.amcplus.com|https://www.amcplus.com/account|easy|streaming|8.99|
 BritBox|britbox|https://www.britbox.com|https://www.britbox.com/account|easy|streaming|8.99|
 Criterion Channel|criterion-channel|https://www.criterionchannel.com|https://www.criterionchannel.com/account|easy|streaming|10.99|
-ChatGPT Plus|chatgpt-plus|https://chat.openai.com|https://chat.openai.com/account/billing|medium|ai_tools|20|
+ChatGPT Plus|chatgpt-plus|https://chatgpt.com|https://chatgpt.com|medium|ai_tools|20|
 Claude Pro|claude-pro|https://claude.ai|https://claude.ai/settings/billing|easy|ai_tools|20|
 Midjourney|midjourney|https://www.midjourney.com|https://www.midjourney.com/account|medium|ai_tools|10|
 Perplexity Pro|perplexity-pro|https://www.perplexity.ai|https://www.perplexity.ai/settings/account|easy|ai_tools|20|
@@ -472,7 +526,7 @@ Babbel|babbel|https://my.babbel.com|https://my.babbel.com/subscription|easy|educ
 Rosetta Stone|rosetta-stone|https://www.rosettastone.com|https://www.rosettastone.com/account|medium|education|12|
 Chegg|chegg|https://www.chegg.com|https://www.chegg.com/settings|medium|education|16|
 Quizlet Plus|quizlet-plus|https://quizlet.com|https://quizlet.com/settings/subscriptions|easy|education|8|
-Spotify Premium|spotify-premium|https://www.spotify.com|https://www.spotify.com/account/subscription/cancel|medium|music|10|
+Spotify Premium|spotify-premium|https://www.spotify.com|https://www.spotify.com/account/subscription/manage/|medium|music|10|
 Apple Music|apple-music|https://music.apple.com|https://support.apple.com/en-us/118428|easy|music|11|
 YouTube Music|youtube-music|https://music.youtube.com|https://myaccount.google.com/payments-and-subscriptions|easy|music|11|
 Tidal|tidal|https://tidal.com|https://account.tidal.com/subscription|easy|music|11|
@@ -921,13 +975,13 @@ function defineServices(inputs: readonly ServiceInput[]): Service[] {
       slug,
       logoColor: input.logoColor ?? colorForSlug(slug),
       website: input.website,
-      cancelUrl: input.cancelUrl,
+      cancelUrl: cancellationHelp[slug] ?? input.cancelUrl,
       cancelDifficulty: input.cancelDifficulty,
       category: input.category,
       defaultMonthlyPrice: input.defaultMonthlyPrice ?? null,
       defaultAnnualPrice: input.defaultAnnualPrice ?? null,
       freeTrialDays: input.freeTrialDays ?? null,
-      cancelGuide: input.cancelGuide ?? defaultCancelGuide(input.name),
+      cancelGuide: input.cancelGuide ?? guideOverrides[slug] ?? defaultCancelGuide(input.name),
       supportEmail: input.supportEmail ?? null,
       supportPhone: input.supportPhone ?? null
     };

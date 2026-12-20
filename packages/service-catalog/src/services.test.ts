@@ -74,10 +74,31 @@ describe("catalog invariants — every one of the entries", () => {
 
   // F171: 39 guides have steps written for their service; the rest are the
   // five general steps with the name filled in. The site says which (D16).
-  it("tells a general guide from a researched one: 470 general, 39 researched, and the name alone doesn't make one researched", () => {
+  it("sends Clue and Simplifi readers to official billing instructions", () => {
+    for (const [slug, host, step] of [
+      ["clue-plus", "support.helloclue.com", "Paddle"],
+      ["simplifi-by-quicken", "support.simplifi.quicken.com", "Renewal Canceled"]
+    ] as const) {
+      const service = findServiceBySlug(slug)!;
+      expect(new URL(service.cancellationUrl).hostname).toBe(host);
+      expect(service.cancellationGuideSteps.join(" ")).toContain(step);
+    }
+  });
+
+  it.each([
+    ["zapier", "Billing and usage", "Extra tasks"],
+    ["geforce-now", "24 hours", "Free"],
+    ["notability-plus", "Apple Account", "expiry date"]
+  ])("gives billing and confirmation steps for %s", (slug, billing, confirmation) => {
+    const steps = findServiceBySlug(slug)!.cancellationGuideSteps.join(" ");
+    expect(steps).toContain(billing);
+    expect(steps).toContain(confirmation);
+  });
+
+  it("distinguishes general and researched guides independently of the name", () => {
     const general = services.filter((s) => isGeneralCancelGuide(s.name, s.cancelGuide));
-    expect(general.length).toBe(470);
-    expect(services.length - general.length).toBe(39);
+    expect(general.length).toBe(463);
+    expect(services.length - general.length).toBe(46);
     expect(isGeneralCancelGuide("Netflix", findServiceBySlug("netflix")!.cancellationGuideSteps)).toBe(false);
     const twitch = services.find((s) => s.slug === "twitch")!;
     expect(isGeneralCancelGuide(twitch.name, twitch.cancelGuide)).toBe(true);

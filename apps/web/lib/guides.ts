@@ -18,6 +18,15 @@ export const INDEX_GENERAL_GUIDES = true;
  * renewal date so you can cancel before the next charge.
  */
 export function guideDescription(name: string, difficulty: string, general: boolean): string {
+  if (!general && name === "Zapier") return "Step-by-step guide to cancel Zapier by switching to Free. See when your paid plan ends and why extra task charges can still appear on your next bill.";
+  if (!general && name === "GeForce NOW") return "Step-by-step guide to cancel GeForce NOW with NVIDIA in the US. Switch to Free before renewal and check when access to paid membership features ends.";
+  if (!general && name === "Notability Plus") return "Step-by-step guide to cancel Notability Plus through Apple. Check which account paid, review your notes and confirm the expiry date on your iPhone.";
+  if (!general && name === "Clue Plus") {
+    return "Step-by-step guide to cancel Clue Plus through Apple, Google Play or Paddle, confirm cancellation and see what happens to your data on the free plan.";
+  }
+  if (!general && name === "Simplifi by Quicken") {
+    return "Step-by-step guide to cancel Simplifi by Quicken on the web, iPhone or Android. Find Cancel Renewal and see how a refund affects access to your data.";
+  }
   // 2026-10-16: Search Console showed the guides earning impressions and no
   // clicks. The old general-guide description led with what the page had NOT
   // done ("We haven't verified the exact flow yet"), which is honest and is
@@ -46,6 +55,4 @@ export function guideDescription(name: string, difficulty: string, general: bool
  * was written by a person; a guessed one is replaced by the homepage, which is
  * the one address the catalogue knows is right.
  */
-export function isGuessedCancelUrl(website: string, cancellationUrl: string | undefined): boolean {
-  return cancellationUrl === `${website.replace(/\/$/, "")}/account`;
-}
+export { isGuessedCancelUrl } from "@zeno/service-catalog";

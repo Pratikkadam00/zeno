@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free subscription cost calculator for freelancers | Zeno</title>
+<link rel="canonical" href="https://zenoapp.in/work-tools.html">
+<meta name="description" content="Calculate the yearly cost and monthly average of AI tools, design software and hosting. Enter your monthly and annual bills. No signup required.">
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:24px;max-width:1080px;background:#f7f6ef;color:#173932;font:17px/1.48 system-ui}
+header,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{border-bottom:1px solid #bbcac1;padding-bottom:18px}
+a{color:inherit}header a{font:bold 34px Georgia;text-decoration:none;letter-spacing:-2px}
+small,summary{font:600 12px/1.5 monospace;letter-spacing:1px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:16px 6%;margin:7vh auto}
+h1{font:normal clamp(40px,5vw,69px)/1.02 Georgia;letter-spacing:-.04em;margin:12px 0}
+aside{grid-row:1/3;grid-column:2;background:#fff;padding:clamp(16px,3vw,32px);border:1px solid #ccd6cd;border-radius:16px;box-shadow:0 6px 0 #e4e6da}
+input,select,button{font:inherit;font-size:16px;color:inherit;border:1px solid #9cafa4;background:white;border-radius:8px;padding:12px;min-width:0;max-width:100%}
+label.row{margin:16px auto}input[type=number]{width:43%}
+output{display:block;font:bold clamp(29px,4vw,46px) Georgia;overflow-wrap:anywhere;margin:10px auto}
+.total{background:#dcf3c3;padding:18px;border-radius:9px}
+button{background:#173932;color:white;font-weight:bold;cursor:pointer}
+form input,button{width:100%;margin-top:8px}
+p{margin:14px 0}footer,aside p,form p{font-size:14px}
+@media(max-width:740px){main{display:flex;flex-direction:column;gap:20px;margin:24px auto}body{padding:16px}header small{letter-spacing:0}}
+</style>
+<header><a href="/">zeno</a><small>FREELANCER TOOLKIT / 01</small></header>
+<main>
+<section>
+<h1>Subscription cost calculator for freelancers</h1>
+<p>That AI plan, design app and hosting bill add up. Enter your totals to see what a full year would cost at today’s prices.</p>
+</section>
+<aside>
+<div class="row"><small id="mode">SAMPLE AMOUNTS</small><select aria-label="Currency" id="currency"><option>USD</option><option>INR</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option></select></div>
+<label class="row">Monthly plans per month<input type="number" id="monthly" value="45" min="0" max="99999999" step=".01" inputmode="decimal"></label>
+<label class="row">Annual plans per year<input type="number" id="annual" value="120" min="0" max="99999999" step=".01" inputmode="decimal"></label>
+<div class="total"><small>ESTIMATED YEARLY COST</small><output id="result" aria-live="polite"></output><span id="average"></span></div>
+<p>Use one currency. Changing currency clears both fields. Amounts stay in this tab.</p>
+</aside>
+<section style="grid-column:1;max-width:580px">
+<h2>How much do those subscriptions cost per project?</h2>
+<p>For example, $45 a month for AI and design tools plus $120 a year for hosting comes to $660 a year. Spread that across 12 projects and each needs to cover $55 in software costs.</p>
+<label class="row">Projects per year<input id="projects" type="number" min="1" max="100000" step="1" value="12" inputmode="numeric"></label>
+<output id="share" aria-live="polite"></output>
+<p>Use an equal split for shared tools. Charge project-specific costs separately. A monthly average can hide a large annual bill. <a href="/budgeting">Plan for renewal months</a> or <a href="/cancel">find a cancellation guide</a>.</p>
+<h2>Which tool renews after your next project ends?</h2>
+<p>Check its renewal date against your last delivery. Zeno is coming to Android to help you track subscriptions and get reminders before they renew.</p>
+<form id="signup" method="post" action="/api/waitlist">
+<label>Email address<input type="email" required autocomplete="email" maxlength="254" placeholder="you@example.com"></label>
+<button disabled>Email me when Zeno launches</button>
+<p>Launch notification only. <a href="/legal/privacy">Privacy</a></p>
+</form>
+<p role="status" id="notice"></p>
+<noscript>Enable JavaScript to calculate costs and join the waitlist.</noscript>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id);
+const amounts=[el('monthly'),el('annual')];
+function calculate(){
+  const money=new Intl.NumberFormat('en',{style:'currency',currency:el('currency').value});
+  const [month,year]=amounts.map(input=>Math.round(Number(input.value)*100));
+  const total=month*12+year;
+  const valid=amounts.every(input=>input.validity.valid)&&amounts.some(input=>input.value!=='');
+  el('result').textContent=valid?money.format(total/100):'Enter a valid amount';
+  el('average').textContent=valid?money.format(total/1200)+' monthly average':'';
+  const projects=el('projects');
+  el('share').textContent=valid && projects.value && projects.validity.valid
+    ? money.format(total/100/projects.valueAsNumber)+' per project'
+    : 'Enter costs and a whole number of projects above zero.';
+}
+el('projects').oninput=calculate;
+function update(){el('mode').textContent='YOUR AMOUNTS';calculate()}
+amounts.forEach(input=>input.oninput=update);
+el('currency').onchange=()=>{amounts.forEach(input=>input.value='');update()};
+calculate();
+const form=el('signup'),button=form.querySelector('button'),field=form.querySelector('input');
+button.disabled=false;
+form.onsubmit=async event=>{
+  event.preventDefault();
+  if(button.disabled)return;
+  if(location.protocol==='file:'){el('notice').textContent='Offline preview. Visit zenoapp.in to join.';return}
+  button.disabled=field.disabled=true;
+  el('notice').textContent='Saving…';
+  try{
+    const response=await fetch('/api/waitlist',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:field.value.trim()}),signal:AbortSignal.timeout(15000)});
+    if(!response.ok||(await response.json()).ok!==true)throw Error();
+    form.hidden=true;
+    el('notice').textContent='You’re on the list. We’ll email you when Zeno launches.';
+  }catch{
+    button.disabled=field.disabled=false;
+    el('notice').textContent='We couldn’t confirm your signup. Please try again shortly.';
+  }
+};
+</script>
+</html>

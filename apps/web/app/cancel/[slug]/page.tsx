@@ -1,7 +1,7 @@
 import { siteUrl } from "@/lib/site";
 import { findServiceBySlug, isGeneralCancelGuide, services } from "@zeno/service-catalog";
 import { INDEX_GENERAL_GUIDES, guideDescription, isGuessedCancelUrl } from "@/lib/guides";
-import { guideFaqs, guideSections } from "@/lib/guide-content";
+import { billingNotes, guideFaqs, guideSections } from "@/lib/guide-content";
 import { WEBSITE_ID } from "@/lib/seo";
 import { pageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
@@ -11,7 +11,6 @@ import { ContentShell } from "@/components/site/ContentShell";
 import { JsonLd } from "@/components/site/JsonLd";
 import styles from "@/components/site/content.module.css";
 import hubStyles from "../cancel-hub.module.css";
-
 // Only the catalogue's guides exist. Without this, any made-up /cancel/<slug> was
 // rendered on request and written to the server's disk cache (about nine files
 // each, without limit: F183); now it gets the prebuilt 404 page.
@@ -80,6 +79,7 @@ export default async function CancellationGuidePage({ params }: { params: Promis
   // price. The questions are rendered and put in FAQPage schema from one
   // array, so the schema mirrors the page word for word (SEO.md §4.3).
   const sections = guideSections(service.name, service.defaultMonthlyPrice, service.defaultAnnualPrice);
+  const note = billingNotes[slug];
   const faqs = guideFaqs(service.name);
   const pageUrl = siteUrl(`/cancel/${slug}`);
 
@@ -90,7 +90,7 @@ export default async function CancellationGuidePage({ params }: { params: Promis
       lead={
         general
           ? // Every catalog entry has a cancellation link (services.test.ts checks each one is https).
-            `We haven't written ${service.name}-specific steps yet: these are the steps most services use, and the link below opens ${service.name}'s own cancellation page. Zeno tracks the renewal date so you can cancel before the next charge lands.`
+            `We haven't written ${service.name}-specific steps yet: these are the steps most services use, and the link below opens ${service.name}’s site. Zeno tracks the renewal date so you can cancel before the next charge lands.`
           : `Follow these steps to stop your ${service.name} subscription. Zeno tracks the renewal date so you can cancel before the next charge lands.`
       }
     >
@@ -118,6 +118,18 @@ export default async function CancellationGuidePage({ params }: { params: Promis
           ]
         }}
       />
+
+      <h2>Who billed you?</h2>
+      <p>Check your receipt, then choose the name on it.</p>
+      <nav aria-label="Choose your billing provider">
+        <a href="#apple">Apple App Store</a> · <a href="#google">Google Play</a> · <a href="#direct">{service.name} directly</a>
+      </nav>
+      {note ? (
+        <p>
+          {note.text} <a href={note.url}>{service.name} help</a> (checked {note.checked ?? "19 December 2026"}).
+        </p>
+      ) : null}
+      <h2 id="direct">If you paid {service.name} directly</h2>
       <span className={[styles.badge, badgeClass].filter(Boolean).join(" ")}>Difficulty: {difficultyLabel}</span>
 
       {general ? (
@@ -133,7 +145,7 @@ export default async function CancellationGuidePage({ params }: { params: Promis
         ))}
       </ol>
 
-      {isGuessedCancelUrl(service.website, service.cancellationUrl) ? (
+      {service.cancellationUrl === service.website || isGuessedCancelUrl(service.website, service.cancellationUrl) ? (
         // F242: this catalogue link is "<website>/account", a guess that 404s
         // for about a third of a sample. The homepage is the one address we
         // know is right, so that is what this guide opens.
@@ -159,7 +171,7 @@ export default async function CancellationGuidePage({ params }: { params: Promis
             <p key={paragraph}>{paragraph}</p>
           ))}
           {section.subsections?.map((sub) => (
-            <div key={sub.heading}>
+            <div key={sub.heading} id={sub.heading.includes("Google Play") ? "google" : "apple"}>
               <h3>{sub.heading}</h3>
               <ol className={styles.steps}>
                 {sub.steps.map((step) => (
@@ -191,6 +203,15 @@ export default async function CancellationGuidePage({ params }: { params: Promis
           mainEntity: faqs.map((faq) => ({ "@type": "Question", name: faq.q, acceptedAnswer: { "@type": "Answer", text: faq.a } }))
         }}
       />
+
+      {service.slug === "zapier" && (
+        <p>
+          Reviewing tools after a client project? Use the <a href="/work-tools.html">free subscription cost calculator</a> to
+          see the annual cost of the tools you keep and the cost per project.
+        </p>
+      )}
+      <h2>Want to track your next renewal?</h2>
+      <p>Keep renewal dates in one calendar and choose when to get reminders. <Link href="/#waitlist">Join the Zeno waitlist</Link>.</p>
 
       {relatedServices.length > 0 ? (
         <>
