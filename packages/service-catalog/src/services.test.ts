@@ -86,6 +86,7 @@ describe("catalog invariants — every one of the entries", () => {
   });
 
   it.each([
+    ["down-dog-yoga", "Auto Renew", "Membership"],
     ["zapier", "Billing and usage", "Extra tasks"],
     ["geforce-now", "24 hours", "Free"],
     ["notability-plus", "Apple Account", "expiry date"]
@@ -97,8 +98,8 @@ describe("catalog invariants — every one of the entries", () => {
 
   it("distinguishes general and researched guides independently of the name", () => {
     const general = services.filter((s) => isGeneralCancelGuide(s.name, s.cancelGuide));
-    expect(general.length).toBe(463);
-    expect(services.length - general.length).toBe(46);
+    expect(general.length).toBe(462);
+    expect(services.length - general.length).toBe(47);
     expect(isGeneralCancelGuide("Netflix", findServiceBySlug("netflix")!.cancellationGuideSteps)).toBe(false);
     const twitch = services.find((s) => s.slug === "twitch")!;
     expect(isGeneralCancelGuide(twitch.name, twitch.cancelGuide)).toBe(true);

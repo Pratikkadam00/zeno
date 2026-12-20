@@ -15,6 +15,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-10-05");
 
   const staticRoutes: MetadataRoute.Sitemap = [
+    ...["subscription-audit", "trial-reminder", "subby-alternative", "renewal-study"].map((slug) => ({
+      url: `${BASE}/${slug}.html`, lastModified: new Date("2026-12-21")
+    })),
     { url: `${BASE}/ai-subscriptions.html`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/work-tools.html`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/`, lastModified, changeFrequency: "weekly", priority: 1 },
@@ -61,7 +64,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .filter((service) => INDEX_GENERAL_GUIDES || !isGeneralCancelGuide(service.name, service.cancelGuide))
     .map((service) => ({
       url: `${BASE}/cancel/${service.slug}`,
-      lastModified: ["clue-plus", "simplifi-by-quicken", "zapier", "geforce-now", "notability-plus"].includes(service.slug)
+      lastModified: ["down-dog-yoga", "claude-pro"].includes(service.slug)
+        ? new Date("2026-12-21")
+        : ["clue-plus", "simplifi-by-quicken", "zapier", "geforce-now", "notability-plus"].includes(service.slug)
         ? new Date("2026-12-20")
         : guidesModified,
       changeFrequency: "monthly",

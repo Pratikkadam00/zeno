@@ -91,7 +91,7 @@ test.describe("the cancel hub and a guide", () => {
     await page.locator("main ul").getByRole("link", { name: "Netflix" }).click();
     await expect(page).toHaveURL(/\/cancel\/netflix$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("How to cancel Netflix");
-    await expect(page.locator("main ol li").first()).toHaveText("Go to netflix.com and sign in");
+    await expect(page.locator("main ol li").first()).toHaveText("Sign in to the Netflix account you pay for");
     const out = page.getByRole("link", { name: "Open Netflix cancellation page →" });
     await expect(out).toHaveAttribute("target", "_blank");
     await expect(out).toHaveAttribute("rel", "noopener noreferrer");

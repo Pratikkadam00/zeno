@@ -154,7 +154,7 @@ describe("the sitemap and robots.txt", () => {
     const listed = sitemap().map((e) => e.url);
     const general = new Set(services.filter((s) => isGeneralCancelGuide(s.name, s.cancelGuide)).map((s) => `/cancel/${s.slug}`));
     // Static calculators in public/ are outside the Next page discovery walk.
-    const tools = ["/work-tools.html", "/ai-subscriptions.html"];
+    const tools = ["/work-tools.html", "/ai-subscriptions.html", "/subscription-audit.html", "/trial-reminder.html", "/subby-alternative.html", "/renewal-study.html"];
     for (const tool of tools) expect(existsSync(PUBLIC_DIR + tool.slice(1))).toBe(true);
     const expected = [...ROUTES, ...tools]
       .filter((r) => !NOINDEX.has(r))

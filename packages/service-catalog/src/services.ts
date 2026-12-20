@@ -64,12 +64,20 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "down-dog-yoga": "https://www.downdogapp.com/contact-us/",
   "notability-plus": "https://support.gingerlabs.com/en-us/articles/16636498-troubleshooting-payment-issues-apple-app-store",
   "clue-plus": "https://support.helloclue.com/hc/en-us/articles/115005209523-How-can-I-cancel-my-subscription",
   "simplifi-by-quicken": "https://support.simplifi.quicken.com/en/articles/3412542-how-to-cancel-and-get-a-refund-for-quicken-simplifi"
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "down-dog-yoga": [
+    "Check your receipt to find who billed you. Use the email address that bought the Down Dog membership.",
+    "For a web purchase, open Account in Down Dog and tap the subscription at the top to open Membership.",
+    "Switch off Auto Renew and check the membership details for the end date.",
+    "For mobile store purchases, use Subscriptions in your Apple Account or Google Play instead. Pick Down Dog and follow the cancellation prompts.",
+    "Keep the confirmation. If you cannot find the membership, compare the email on your receipt with the one you used to sign in."
+  ],
   zapier: [
     "Sign in to the Zapier account that holds the paid plan. Open Billing and usage.",
     "Choose Manage and select Free. Zapier uses this plan change instead of a separate Cancel button.",

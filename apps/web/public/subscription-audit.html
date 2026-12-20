@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head><meta data-zeno-csp http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-CkA75Rv6/D1vSkTWg6SKhndvWmOigxZLS8cVjdXlld0='">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free subscription audit and renewal checklist | Zeno</title>
+<meta name="description" content="Review monthly and annual bills, spot duplicate tools and calculate which renewals deserve a closer look. No bank connection, file upload or signup required.">
+<link rel="canonical" href="https://zenoapp.in/subscription-audit.html">
+<link rel="stylesheet" href="/review-tools.css">
+</head>
+<body>
+<header><a href="/">zeno</a><a href="/#waitlist">Join the launch list</a></header>
+<main>
+<h1>Which subscription should you review first?</h1>
+<p class="lead">Check one plan at a time against what you actually used. Leave names and receipts off the page. This audit runs in your browser.</p>
+<section>
+<h2>Review one recurring charge</h2>
+<div class="grid">
+<label>Amount per bill<input type="number" id="price" min="0" max="9999999" step=".01" inputmode="decimal" placeholder="Enter a price"></label>
+<label>Currency<select id="currency"><option>USD</option><option>INR</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option></select></label>
+<label>Billing frequency<select id="cycle"><option value="12">Monthly</option><option value="1">Yearly</option><option value="4">Quarterly</option></select></label>
+<label>Uses in the last 30 days<input type="number" min="0" step="1" max="999999" id="uses" placeholder="Optional"></label>
+</div>
+<label><input type="checkbox" id="duplicate">Another plan covers this job</label>
+<label><input type="checkbox" id="critical">Someone relies on it or it protects important data</label>
+<output aria-live="polite" id="answer">Enter the amount from your receipt.</output>
+<button type="button" id="reset">Review another charge</button>
+<small>Annual estimate at the same price. Cost per use divides the monthly average by your recent uses. An annual payment can still be due all at once.</small>
+<noscript>Enable JavaScript for calculations or use the steps below.</noscript>
+</section>
+<h2>Find recurring charges you may have missed</h2>
+<ol><li>Review 13 months of statements on your own device to catch annual plans. Match recurring amounts to receipts, including app store and payment processor charges.</li>
+<li>Check which account pays. Two similar charges may cover different people. Verify who uses each plan before treating it as a duplicate.</li>
+<li>Record the next charge date and any notice period. A rarely opened backup service can still be essential.</li>
+<li>After making a change, save the confirmation and check the following statement. This calculator cannot stop a payment.</li></ol>
+<p>For example, a $120 yearly plan averages $10 per month. At two uses last month, that works out to $5 per use. Seasonal usage may make a different month more representative.</p>
+<p><a href="/cancel">Find cancellation instructions</a> or <a href="/ai-subscriptions.html">compare AI plans</a>.</p>
+<footer><h2>Want reminders for the plans you keep?</h2>
+<p>Zeno is building a subscription tracker for Android. Join the waitlist for a launch email.</p>
+<a class="action" href="/#waitlist">Join the Zeno waitlist</a> <a href="/legal/privacy">Privacy</a></footer>
+</main>
+<script>
+const get=id=>document.getElementById(id);
+const price=get('price'),uses=get('uses'),currency=get('currency');
+function calculate(){
+ const out=get('answer');
+ if(!price.value||!price.validity.valid||!uses.validity.valid){
+  out.textContent='Enter a non-negative price with up to two decimals and a whole number of uses if known.';return;
+ }
+ const year=Math.round(price.valueAsNumber*100)*Number(get('cycle').value)/100;
+ const fmt=new Intl.NumberFormat('en',{style:'currency',currency:currency.value});
+ const cost=uses.valueAsNumber>0?' About '+fmt.format(year/12/uses.valueAsNumber)+' per use.':'';
+ const advice=get('critical').checked?'Check data access and other users before changing this plan.':
+ get('duplicate').checked?'Try the alternative on one real task before renewing both plans.':
+ uses.valueAsNumber===0?'Check for seasonal or background use before the next renewal.':'Compare the annual cost with the work this plan supports.';
+ out.textContent=fmt.format(year)+' per year.'+cost+' '+advice;
+}
+document.querySelector('section').oninput=calculate;
+currency.onchange=()=>{price.value='';calculate()};
+get('reset').onclick=()=>{
+ price.value=uses.value='';get('duplicate').checked=get('critical').checked=false;
+ get('cycle').value='12';get('answer').textContent='Enter the amount from your receipt.';price.focus();
+};
+</script>
+</body>
+</html>

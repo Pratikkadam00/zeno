@@ -209,6 +209,9 @@ export default async function CancellationGuidePage({ params }: { params: Promis
           Deciding which tools to keep? <a href="/ai-subscriptions.html">Compare AI subscription costs</a> before your next renewal.
         </p>
       )}
+      {["chatgpt-plus", "claude-pro", "down-dog-yoga"].includes(service.slug) && (
+        <p><a href="/trial-reminder.html">Add a review date to your calendar</a> before your next charge.</p>
+      )}
       {service.slug === "zapier" && (
         <p>
           Reviewing tools after a client project? Use the <a href="/work-tools.html">free subscription cost calculator</a> to

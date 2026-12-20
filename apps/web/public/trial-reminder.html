@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head><meta data-zeno-csp http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-m6uWItsLgt+Xx5lAM67UcxIPWeXMygk6aOILNi5eNS4='">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Free trial reminder and cancellation date calculator | Zeno</title>
+<meta name="description" content="Choose a review date before a trial ends. Download a private calendar event for Apple Calendar, Google Calendar or Outlook. No email or account needed.">
+<link rel="canonical" href="https://zenoapp.in/trial-reminder.html">
+<link rel="stylesheet" href="/review-tools.css">
+</head>
+<body>
+<header><a href="/">zeno</a><a href="/#waitlist">Join the launch list</a></header>
+<main>
+<h1>When should you review a free trial?</h1>
+<p class="lead">Use the first paid date from your receipt. Pick how many calendar days early you want to check the plan, then save a reminder.</p>
+<section>
+<h2>Choose a review date</h2>
+<div class="grid"><label>First paid date<input type="date" id="end" required></label>
+<label>Review before the charge<select id="lead"><option value="2">2 days</option><option value="3">3 days</option><option value="7">7 days</option><option value="14">14 days</option></select></label></div>
+<output id="review" aria-live="polite">Select a date to see when to review.</output>
+<button id="download" type="button" disabled>Download calendar event (.ics)</button>
+<small>One all-day event titled “Review renewal”. This page sends no email or alert. Import the file into your calendar and check the notification settings. Importing it twice may create a duplicate.</small>
+<noscript>Enable JavaScript to create a calendar file.</noscript>
+</section>
+<h2>Check the cancellation cutoff first</h2>
+<p><a href="/renewal-study.html">Compare cancellation steps and deadlines for five services</a>, including ChatGPT and Claude.</p>
+<p>A review date is a planning aid. The time zone, exact charge time and notice required depend on the provider. If a trial ends on a Monday, a two-day buffer puts the review on Saturday. Choose an earlier day if you need weekday support.</p>
+<p>Open the receipt to find who billed you. Follow the provider’s instructions and check for an end date. Deleting an app does not stop a <a href="https://support.google.com/googleplay/answer/7018481?hl=en">Google Play subscription</a>.</p>
+<p>For AI trials, check the account that started the plan. See the <a href="/cancel/chatgpt-plus">ChatGPT Plus guide</a> or the <a href="/cancel/claude-pro">Claude Pro guide</a>. To review existing bills, try the <a href="/subscription-audit.html">subscription audit</a>.</p>
+<footer><h2>Want reminders for the plans you keep?</h2>
+<p>Zeno is building a subscription tracker for Android. Join the waitlist for a launch email.</p>
+<a class="action" href="/#waitlist">Join the Zeno waitlist</a> <a href="/legal/privacy">Privacy</a></footer>
+</main>
+<script>
+const end=document.querySelector('#end'),lead=document.querySelector('#lead'),button=document.querySelector('#download'),review=document.querySelector('#review');
+const key=d=>d.toISOString().slice(0,10);
+const day=86400000;
+function update(){
+ const now=new Date();
+ const today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+ end.min=key(new Date(today));end.max='9999-12-31';
+ button.disabled=true;
+ if(!end.value||!end.validity.valid){review.textContent='Select today or a future billing date.';return}
+ const date=new Date(end.valueAsNumber-Number(lead.value)*day);
+ if(date.getTime()<today){review.textContent='Your review window has started. Check the billing terms now.';return}
+ review.textContent='Review on '+date.toLocaleDateString('en',{dateStyle:'full',timeZone:'UTC'})+'.';
+ button.disabled=false;
+ return date;
+}
+end.oninput=lead.onchange=update;
+button.onclick=()=>{
+ const date=update();if(!date)return;
+ const compact=d=>key(d).replaceAll('-','');
+ const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+ const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Zeno//Trial review//EN','BEGIN:VEVENT',
+ 'UID:'+crypto.randomUUID()+'@zenoapp.in','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+compact(date),
+ 'DTEND;VALUE=DATE:'+compact(new Date(date.getTime()+day)),'SUMMARY:Review renewal','TRANSP:TRANSPARENT','END:VEVENT','END:VCALENDAR',''];
+ const url=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/calendar;charset=utf-8'}));
+ const a=document.createElement('a');a.href=url;a.download='review-renewal.ics';a.click();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+};
+update();
+</script>
+</body>
+</html>

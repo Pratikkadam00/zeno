@@ -163,7 +163,13 @@ const PAGES = [
   "/press",
   "/pro",
   "/roadmap",
-  "/subscription-tracker"
+  "/subscription-tracker",
+  "/work-tools.html",
+  "/ai-subscriptions.html",
+  "/subscription-audit.html",
+  "/trial-reminder.html",
+  "/renewal-study.html",
+  "/subby-alternative.html"
 ];
 // Guides share one template; these cover each difficulty, a long name and a
 // guide with a cancellation link and one without.
@@ -181,7 +187,23 @@ for (const path of [...PAGES, ...GUIDES]) {
     expect(response?.status()).toBe(200);
     checkHeaders(response, path);
     expect.soft(scriptPolicyProblems(await response!.text(), path), "script policy").toEqual([]);
-    expect.soft(await scriptsRan(page), "inline scripts ran").toEqual({ themeScript: true, hydrated: true });
+    if (path.endsWith(".html")) {
+      // Static articles and calculators have no React runtime or theme script.
+      await expect(page.locator("main h1")).toHaveCount(1);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://zenoapp.in" + path);
+      if (path === "/ai-subscriptions.html") await expect(page.locator("#totals")).toContainText("$360.00");
+      if (path === "/work-tools.html") await expect(page.locator("#result")).toContainText("$660.00");
+      if (path === "/subscription-audit.html") {
+        await page.fill("#price", "10");
+        await expect(page.locator("#answer")).toContainText("$120.00");
+      }
+      if (path === "/trial-reminder.html") {
+        await page.fill("#end", "2032-03-02");
+        await expect(page.locator("#download")).toBeEnabled();
+      }
+    } else {
+      expect.soft(await scriptsRan(page), "inline scripts ran").toEqual({ themeScript: true, hydrated: true });
+    }
     expect.soft(w.consoleErrors, "console errors").toEqual([]);
     expect.soft(w.outside, "requests to other hosts").toEqual([]);
     expect.soft(await axe(page), "axe violations").toEqual([]);
@@ -191,7 +213,12 @@ for (const path of [...PAGES, ...GUIDES]) {
     // The theme is chosen in the browser (lib/theme.ts); set it before load.
     await page.addInitScript(() => localStorage.setItem("zeno-theme", "dark"));
     await page.goto(path, { waitUntil: "networkidle" });
-    expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
+    if (!path.endsWith(".html")) {
+      expect(await page.evaluate(() => document.documentElement.classList.contains("dark"))).toBe(true);
+    } else {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await expect(page.locator("main h1")).toBeVisible();
+    }
     expect.soft(await axe(page), "axe violations (dark)").toEqual([]);
   });
 }

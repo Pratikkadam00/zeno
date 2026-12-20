@@ -32,7 +32,19 @@ export default function HomePage() {
   // document by default; when a wide, motion-friendly, capable browser is
   // detected post-hydration it leafs them as page-turn sheets instead.
   const sheets: Sheet[] = [
-    { id: "cover", label: "COVER", node: <Hero /> },
+    { id: "cover", label: "COVER", node: (
+      <>
+        <Hero />
+        <nav aria-label="Free subscription tools" style={{ padding: "20px 7%", textAlign: "center", color: "var(--ink)", background: "var(--paper)" }}>
+          <strong>Try it without signing up</strong>
+          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "12px 24px", marginTop: 10 }}>
+            <a style={{ textDecoration: "underline" }} href="/subscription-audit.html">Review a subscription</a>
+            <a style={{ textDecoration: "underline" }} href="/trial-reminder.html">Set a trial reminder</a>
+            <a style={{ textDecoration: "underline" }} href="/ai-subscriptions.html">Compare AI costs</a>
+          </div>
+        </nav>
+      </>
+    ) },
     { id: "case", label: "THE CATALOGUE", node: <TheCase stats={stats} /> },
     { id: "how", label: "HOW IT WORKS", node: <Method /> },
     { id: "refusal", label: "BANK LOGIN", node: <Refusal /> },

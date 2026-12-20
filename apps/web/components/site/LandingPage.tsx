@@ -41,6 +41,12 @@ export function LandingPage({ landing }: { landing: Landing }) {
           see your annual software bill and the cost per project. No signup required.
         </p>
       )}
+      {landing.path === "/free-trial-reminders" && (
+        <p><a href="/trial-reminder.html">Create a free calendar reminder</a> before the trial ends. No signup required.</p>
+      )}
+      {landing.path === "/cancel-subscriptions" && (
+        <p>Unsure what to cancel? <a href="/subscription-audit.html">Review one recurring charge</a> or <a href="/renewal-study.html">compare five providers’ renewal rules</a>.</p>
+      )}
       {landing.sections.map((section) => {
         const List = section.ordered ? "ol" : "ul";
         return (

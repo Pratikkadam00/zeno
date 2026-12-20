@@ -7,6 +7,16 @@ const spotifyNote = {
 };
 
 export const billingNotes: Partial<Record<string, { url: string; text: string; checked?: string }>> = {
+  "down-dog-yoga": {
+    url: "https://www.downdogapp.com/contact-us/",
+    checked: "21 December 2026",
+    text: "Bought on the website? Open Membership through the Account tab. If your subscription is missing, check the email you purchased with."
+  },
+  "claude-pro": {
+    url: "https://support.claude.com/en/articles/8325617-cancel-your-pro-max-or-ultra-subscription",
+    checked: "21 December 2026",
+    text: "For a web plan, open Settings, then Billing. Claude asks you to cancel at least 24 hours before the next billing date."
+  },
   zapier: {
     url: "https://help.zapier.com/hc/en-us/articles/44507749747341-Cancel-your-Zapier-plan",
     checked: "20 December 2026",

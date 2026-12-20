@@ -4,6 +4,7 @@ import { findServiceBySlug, isGeneralCancelGuide } from "@zeno/service-catalog";
 
 describe("provider-specific search descriptions", () => {
   it.each([
+    ["down-dog-yoga", "Auto Renew", "Membership"],
     ["zapier", "switching to Free", "extra task charges"],
     ["geforce-now", "NVIDIA", "Switch to Free"],
     ["notability-plus", "Apple", "expiry date"],

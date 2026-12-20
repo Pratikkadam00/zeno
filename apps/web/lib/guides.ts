@@ -18,6 +18,7 @@ export const INDEX_GENERAL_GUIDES = true;
  * renewal date so you can cancel before the next charge.
  */
 export function guideDescription(name: string, difficulty: string, general: boolean): string {
+  if (!general && name === "Down Dog Yoga") return "Step-by-step guide to cancel Down Dog Yoga. Turn off Auto Renew in Membership for web purchases or use Apple or Google Play for app store billing.";
   if (!general && name === "Zapier") return "Step-by-step guide to cancel Zapier by switching to Free. See when your paid plan ends and why extra task charges can still appear on your next bill.";
   if (!general && name === "GeForce NOW") return "Step-by-step guide to cancel GeForce NOW with NVIDIA in the US. Switch to Free before renewal and check when access to paid membership features ends.";
   if (!general && name === "Notability Plus") return "Step-by-step guide to cancel Notability Plus through Apple. Check which account paid, review your notes and confirm the expiry date on your iPhone.";
