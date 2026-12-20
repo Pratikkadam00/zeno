@@ -15,6 +15,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const lastModified = new Date("2026-10-05");
 
   const staticRoutes: MetadataRoute.Sitemap = [
+    { url: `${BASE}/ai-subscriptions.html`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/work-tools.html`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE}/`, lastModified, changeFrequency: "weekly", priority: 1 },
     // The hub for the ~600 cancel/[slug] guides below — the biggest owned SEO

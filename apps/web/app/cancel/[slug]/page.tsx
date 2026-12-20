@@ -204,6 +204,11 @@ export default async function CancellationGuidePage({ params }: { params: Promis
         }}
       />
 
+      {["chatgpt-plus", "claude-pro", "cursor-pro", "github-copilot"].includes(service.slug) && (
+        <p>
+          Deciding which tools to keep? <a href="/ai-subscriptions.html">Compare AI subscription costs</a> before your next renewal.
+        </p>
+      )}
       {service.slug === "zapier" && (
         <p>
           Reviewing tools after a client project? Use the <a href="/work-tools.html">free subscription cost calculator</a> to

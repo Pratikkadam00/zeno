@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI subscription calculator | Compare tool costs | Zeno</title>
+<meta name="description" content="Compare ChatGPT, Claude, Cursor and Copilot subscriptions using your own prices. See yearly costs and what changes if you drop a plan at renewal.">
+<link rel="canonical" href="https://zenoapp.in/ai-subscriptions.html">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:980px;padding:20px;color:#173932;background:#f7f6ef;font:17px/1.5 system-ui}
+a{color:inherit;text-underline-offset:3px}
+header,.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{border-bottom:1px solid #b9c4bc;padding-bottom:14px}
+header a:first-child{font:bold 36px Georgia;letter-spacing:-2px;text-decoration:none}
+small{font:600 13px monospace;letter-spacing:.04em}
+h1{font:normal clamp(38px,6vw,64px)/1.03 Georgia;letter-spacing:-.04em;max-width:760px;margin:32px 0 12px}
+p,li{max-width:68ch}
+section{margin:26px 0;padding:clamp(12px,3vw,28px);background:white;border-radius:18px;border:1px solid #c5cec7}
+input,select,button{color:inherit;font:inherit;font-size:16px;min-width:0;max-width:100%;border:1px solid #879e95;border-radius:8px;background:white;padding:10px}
+button,.cta{cursor:pointer;background:#173932;color:white;padding:12px 16px;border-radius:9px;text-decoration:none;display:inline-block}
+.row{display:grid;grid-template-columns:1.4fr 1fr 1fr .7fr;gap:12px;align-items:center;border-top:1px solid #d9ded8;padding:14px 0}
+input[type=checkbox]{width:22px;height:22px;vertical-align:middle;accent-color:#173932}
+output{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:#dcf3c3;padding:16px;border-radius:10px;margin:12px 0}
+output strong{display:block;font: bold clamp(20px,3vw,30px) Georgia;overflow-wrap:anywhere}
+@media(max-width:650px){body{padding:12px}.row{grid-template-columns:1fr 1fr;gap:8px}.row label{grid-area:1/2;text-align:right}output{grid-template-columns:1fr}output span{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}header a:last-child{font-size:14px}}
+</style>
+</head>
+<body>
+<header><a href="/">zeno</a><a href="/work-tools.html">Cost per project</a></header>
+<main>
+<h1>Which AI subscriptions are worth keeping?</h1>
+<p>Enter what you pay for each tool. Untick a plan to compare next year’s bill if you skip that renewal. No account required.</p>
+<section aria-label="AI subscription calculator">
+<div class="bar"><small id="mode">EXAMPLE ONLY</small>
+<select aria-label="Currency" id="currency"><option>USD</option><option>INR</option><option>GBP</option><option>EUR</option><option>CAD</option><option>AUD</option></select></div>
+<p>These are sample amounts, not current prices. Use one currency. Switching currency clears the amounts.</p>
+<div id="tools"></div>
+<output id="totals" aria-live="polite"></output>
+<div class="bar"><button type="button" id="clear">Clear amounts</button><a href="#method">How it works</a></div>
+<noscript>Enable JavaScript for live totals or use the example below.</noscript>
+</section>
+<h2 id="method">Monthly plans and annual renewals</h2>
+<p>Suppose you pay $20 a month for a chatbot and $120 a year for a coding assistant. Together they cost $360 a year. If you skip the coding assistant’s next renewal, the following full year costs $240.</p>
+<p>The calculator multiplies monthly prices by 12 and counts each annual bill once. The difference assumes unchanged prices over a full year after renewal. It excludes usage fees, partial refunds and amounts already committed. Nothing here cancels a plan.</p>
+<h2>Try one week without the overlap</h2>
+<ol>
+<li>Pick a task you do often, such as reviewing a client proposal or fixing a test.</li>
+<li>Use only the tool you plan to keep. Record when you need the second tool and why.</li>
+<li>Before renewal, compare those tasks with the annual difference. Check whether a client, team member or automation depends on the plan.</li>
+</ol>
+<p>Check the billing steps for <a href="/cancel/chatgpt-plus">ChatGPT Plus</a>, <a href="/cancel/claude-pro">Claude Pro</a>, <a href="/cancel/cursor-pro">Cursor Pro</a> or <a href="/cancel/github-copilot">GitHub Copilot</a>.</p>
+<h2>Remember the plans you keep</h2>
+<p>Calculator amounts stay in this tab. Join the launch list to hear when Zeno’s subscription tracker is available.</p>
+<a class="cta" href="/#waitlist">Join the Zeno waitlist</a>
+</main>
+<script>
+const tools=document.querySelector('#tools');
+const currency=document.querySelector('#currency');
+const mode=document.querySelector('#mode');
+const totals=document.querySelector('#totals');
+const plans=['ChatGPT','Claude','Cursor','GitHub Copilot','Other AI tool'];
+const rows=plans.map((name,i)=>{
+  const row=document.createElement('div');
+  row.className='row';
+  row.innerHTML='<b></b><input type="number" inputmode="decimal" min="0" max="9999999" step="0.01" placeholder="0"><select><option value="12">Monthly</option><option value="1">Yearly</option></select><label><input type="checkbox" checked> Keep</label>';
+  row.querySelector('b').textContent=name;
+  const [price,cycle,keep]=row.querySelectorAll('input,select');
+  price.setAttribute('aria-label',name+' price');
+  cycle.setAttribute('aria-label',name+' billing cycle');
+  keep.setAttribute('aria-label','Keep '+name);
+  if(i===0)price.value='20';
+  if(i===2){price.value='120';cycle.value='1';keep.checked=false}
+  tools.append(row);
+  return {price,cycle,keep};
+});
+function calculate(){
+  let current=0,selected=0;
+  for(const {price,cycle,keep} of rows){
+    if(!price.validity.valid){totals.textContent='Enter positive amounts or zero, with up to two decimal places and a maximum of 9,999,999.';return}
+    const cents=Math.round(Number(price.value)*100)*Number(cycle.value);
+    current+=cents;
+    if(keep.checked)selected+=cents;
+  }
+  const format=new Intl.NumberFormat('en',{style:'currency',currency:currency.value});
+  totals.replaceChildren();
+  for(const [label,value] of [['All plans / year',current],['Kept plans / year',selected],['Annual difference',current-selected]]){
+    const item=document.createElement('span');
+    item.textContent=label;
+    const number=document.createElement('strong');
+    number.textContent=format.format(value/100);
+    item.append(number);totals.append(item);
+  }
+}
+function clearAmounts(){
+  for(const {price,keep} of rows){price.value='';keep.checked=true}
+  mode.textContent='YOUR COMPARISON';calculate();
+}
+tools.addEventListener('input',()=>{mode.textContent='EDITABLE COMPARISON';calculate()});
+currency.onchange=clearAmounts;
+document.querySelector('#clear').onclick=clearAmounts;
+calculate();
+</script>
+</body>
+</html>
