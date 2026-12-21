@@ -19,7 +19,7 @@ import { useZenoFonts } from "../src/theme/fonts";
 import { HiddenWhileLocked } from "../src/security/HiddenWhileLocked";
 import { LockOverlay } from "../src/security/LockOverlay";
 import { useLockStore } from "../src/security/lock-store";
-import { isAuthVerifyLink } from "../src/utils/deep-link";
+import { isAuthVerifyLink, isOnRoute, launchLinkTarget } from "../src/utils/deep-link";
 import { ZenoThemeProvider, useZenoTheme } from "../src/theme/theme-provider";
 import { initErrorReporting } from "../src/monitoring/report";
 
@@ -73,6 +73,9 @@ function RootStack() {
   const statusBarStyle = scheme === "dark" ? "light" : "dark";
   const { subscriptions, notificationSettings, quietHours, remindersEnabled, widgetSnapshot, hydrated, runCancellationVerification } = useSubscriptionStore();
   const segments = useSegments();
+  const [launchTarget, setLaunchTarget] = useState<string | null>(null);
+  const launchLinkRead = useRef(false);
+  const launchHandled = useRef(false);
   const appState = useRef<AppStateStatus>(AppState.currentState);
   const {
     status,
@@ -162,7 +165,16 @@ function RootStack() {
       router.replace("/dashboard");
     };
 
-    void Linking.getInitialURL().then(handleUrl);
+    void Linking.getInitialURL().then((url) => {
+      // F246: remember where a link that started the app points. The effect
+      // below opens it once the session is known.
+      // Read once per app start: this effect can run again, the launch cannot.
+      if (!launchLinkRead.current) {
+        launchLinkRead.current = true;
+        setLaunchTarget(launchLinkTarget(url));
+      }
+      return handleUrl(url);
+    });
     const subscription = Linking.addEventListener("url", ({ url }) => {
       void handleUrl(url);
     });
@@ -191,6 +203,22 @@ function RootStack() {
       router.replace("/dashboard");
     }
   }, [canUseApp, segments, status]);
+
+  // F246: a zeno:// link that cold-started the app used to end on the ledger
+  // (measured on the release build, 2026-10-18 and 2026-12-22). Once the
+  // session is known, open the screen the link named, on top of the ledger so
+  // Back returns there. The lock cover sits over all of it, as before. A
+  // person who cannot use the app yet (onboarding, sign-in) drops the link.
+  useEffect(() => {
+    if (status === "loading" || !launchTarget || launchHandled.current) {
+      return;
+    }
+    // Handled once per app start, whatever the session turned out to be.
+    launchHandled.current = true;
+    if (canUseApp && !isOnRoute(segments, launchTarget)) {
+      router.push(launchTarget as never);
+    }
+  }, [canUseApp, launchTarget, segments, status]);
 
   // App-lifecycle setup, deliberately SEPARATE from the data effect below:
   // when this lived in one effect with data deps, every store mutation re-ran

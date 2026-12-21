@@ -250,6 +250,65 @@ describe("root layout, the auth gate", () => {
   });
 });
 
+describe("root layout, a link that started the app (F246)", () => {
+  it("opens the screen the link names, on top of the ledger", async () => {
+    linking.initial.url = "zeno://subscription/add";
+    auth({ status: "local_only", isAuthenticated: false, accountId: null });
+    await mount();
+    expect(routerModule.router.push).toHaveBeenCalledTimes(1);
+    expect(routerModule.router.push).toHaveBeenCalledWith("/subscription/add");
+  });
+
+  it("from onboarding's route: the ledger first, then the linked screen", async () => {
+    linking.initial.url = "zeno://settings";
+    routerModule.segments.current = [];
+    await mount();
+    expect(routerModule.router.replace).toHaveBeenCalledWith("/dashboard");
+    expect(routerModule.router.push).toHaveBeenCalledWith("/settings");
+    expect(routerModule.router.replace.mock.invocationCallOrder[0]).toBeLessThan(routerModule.router.push.mock.invocationCallOrder[0]!);
+  });
+
+  it("does nothing when the router is already there", async () => {
+    linking.initial.url = "zeno://subscription/sub_1";
+    routerModule.segments.current = ["subscription", "[id]"];
+    await mount();
+    expect(routerModule.router.push).not.toHaveBeenCalled();
+  });
+
+  it("waits for the session, and opens once", async () => {
+    linking.initial.url = "zeno://notifications";
+    auth({ status: "loading", isAuthenticated: false, accountId: null });
+    const r = await mount();
+    expect(routerModule.router.push).not.toHaveBeenCalled();
+    await act(async () => { auth({}); });
+    expect(routerModule.router.push).toHaveBeenCalledTimes(1);
+    expect(routerModule.router.push).toHaveBeenCalledWith("/notifications");
+    r.rerender(<SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}><RootLayout /></SafeAreaProvider>);
+    expect(routerModule.router.push).toHaveBeenCalledTimes(1);
+  });
+
+  it("signed out: the link is dropped, and is not replayed after sign-in", async () => {
+    linking.initial.url = "zeno://settings";
+    auth({ status: "anonymous", isAuthenticated: false, accountId: null });
+    routerModule.segments.current = [];
+    await mount();
+    await act(async () => { auth({}); });
+    expect(routerModule.router.push).not.toHaveBeenCalled();
+  });
+
+  it.each(["zeno://auth/verify?token=abc123", "zeno://login", "zeno://settings/../login", "https://zenoapp.in/settings"])("%s opens nothing extra", async (url) => {
+    linking.initial.url = url;
+    await mount();
+    expect(routerModule.router.push).not.toHaveBeenCalled();
+  });
+
+  it("a link arriving while the app is open is the router's own job: no push from here", async () => {
+    await mount();
+    await act(async () => { linking.listeners[0]!({ url: "zeno://settings" }); });
+    expect(routerModule.router.push).not.toHaveBeenCalled();
+  });
+});
+
 describe("root layout, the magic link", () => {
   it("a sign-in link that opened the app is verified, then the ledger opens", async () => {
     linking.initial.url = "zeno://auth/verify?token=abc123";

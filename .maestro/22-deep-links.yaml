@@ -36,8 +36,32 @@ tags: [links, security]
 - tapOn: "Enter PIN"
 - inputText: "2580"
 - assertNotVisible: "Zeno is locked"
-# Not asserted: WHICH screen opens after that PIN. A link that cold-starts the
-# app lands on the ledger, not on the screen it named, with or without the
-# lock (F246, measured 2026-10-18). Sign-in links are not affected: the root
-# layout reads the launch URL itself for zeno://auth/verify. When F246 is
-# fixed, assert "Add subscription" here.
+# F246 (fixed 2026-12-22): after the PIN, the screen the link named is open, on
+# top of the ledger, so Back returns there. Before the fix this landed on the
+# ledger, with or without the lock.
+- extendedWaitUntil:
+    visible: "Search services"
+    timeout: 15000
+- back
+- extendedWaitUntil:
+    visible: "Your ledger"
+    timeout: 15000
+- assertNotVisible: "Search services"
+# The same without a lock: a cold start from a link opens its screen once.
+- runFlow: common/fresh-local-start.yaml
+- stopApp
+- openLink: "zeno://settings"
+- extendedWaitUntil:
+    visible: "Home currency"
+    timeout: 20000
+- back
+- extendedWaitUntil:
+    visible: "Your ledger"
+    timeout: 15000
+- assertNotVisible: "Home currency"
+# An unknown id from a cold start says so, and does not crash.
+- stopApp
+- openLink: "zeno://subscription/does-not-exist"
+- extendedWaitUntil:
+    visible: "Subscription not found"
+    timeout: 20000
