@@ -1,8 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { guideDescription } from "./guides";
+import { billingReviews } from "./billing-reviews";
 import { findServiceBySlug, isGeneralCancelGuide } from "@zeno/service-catalog";
 
 describe("provider-specific search descriptions", () => {
+  it.each(Object.entries(billingReviews))("%s has sourced steps and an accurate search preview", (slug, review) => {
+    const service = findServiceBySlug(slug)!;
+    expect(isGeneralCancelGuide(service.name, service.cancellationGuideSteps)).toBe(false);
+    expect(review!.description).toContain(service.name);
+    expect(review!.description.length).toBeGreaterThanOrEqual(140);
+    expect(review!.description.length).toBeLessThanOrEqual(160);
+    expect(review!.faqs).toHaveLength(3);
+    expect(new Set(review!.faqs.map(faq => faq.q)).size).toBe(3);
+    for (const url of [service.cancellationUrl, ...review!.references.map(ref => ref.url)]) {
+      expect(new URL(url!).protocol).toBe("https:");
+    }
+  });
+
   it.each([
     ["down-dog-yoga", "Auto Renew", "Membership"],
     ["zapier", "switching to Free", "extra task charges"],

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { findServiceBySlug, isGeneralCancelGuide, services } from "@zeno/service-catalog";
 import { isGuessedCancelUrl } from "@/lib/guides";
+import { billingReviews } from "@/lib/billing-reviews";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -21,8 +22,34 @@ beforeAll(async () => {
 }, 60_000);
 
 describe("the cancel guides: one per catalog service", () => {
+  it.each([
+    ["obsidian-sync", "obsidian.md", "remote data immediately"],
+    ["topaz-video-ai", "docs.topazlabs.com", "annual plans"],
+    ["wasabi", "docs.wasabi.com", "cannot recover"],
+    ["gta-plus", "support.rockstargames.com", "Epic Games"],
+    ["natural-cycles", "help.naturalcycles.com", "24 hours"],
+    ["angel-studios-guild", "support.angel.com", "gifted membership"],
+    ["nba-league-pass", "support.watch.nba.com", "confirmation email"],
+    ["m1-plus", "help.m1.com", "ended in 2024"],
+    ["linkedin-learning", "www.linkedin.com", "Teams billing"],
+  ])("%s cites the provider, covers its exception and avoids template claims", (slug, host, fact) => {
+    const { doc, meta } = guides.find(g => g.slug === slug)!;
+    const page = doc.querySelector("main")!;
+    expect(page.textContent).toContain(fact);
+    expect(page.textContent).not.toMatch(/General steps\.|The usual price|Usually yes/);
+    expect(page.querySelector(`a[href^="https://${host}/"]`)).toBeTruthy();
+    expect(meta.description).toBe(billingReviews[slug]!.description);
+    expect(page.querySelector("h1")!.textContent).toBe(billingReviews[slug]!.title);
+    expect(page.querySelector('a[href="/#waitlist"]')).toBeTruthy();
+  });
   it("offers working billing routes before provider steps and cites the Songsterr exception", () => {
-    for (const { doc } of guides) {
+    for (const { doc, slug } of guides) {
+      if (billingReviews[slug]) {
+        expect(doc.querySelector('nav[aria-label="Choose your billing provider"]')).toBeNull();
+        expect(doc.querySelector("main")!.textContent).toContain(billingReviews[slug]!.lead);
+        expect(doc.querySelector("main")!.textContent).toContain(billingReviews[slug]!.checked);
+        continue;
+      }
       const nav = doc.querySelector('nav[aria-label="Choose your billing provider"]')!;
       expect(doc.querySelector("main")!.innerHTML.indexOf(nav.outerHTML)).toBeLessThan(doc.querySelector("main")!.innerHTML.indexOf("<ol"));
       for (const href of ["#apple", "#google", "#direct"]) {
@@ -51,9 +78,10 @@ describe("the cancel guides: one per catalog service", () => {
   it("each: its own title, description and canonical, as an article with a social card", () => {
     for (const { slug, meta } of guides) {
       const name = findServiceBySlug(slug)!.name;
-      expect(meta.title).toEqual({ absolute: `How to cancel ${name} | Zeno` });
+      const title = (billingReviews[slug]?.title ?? `How to cancel ${name}`) + " | Zeno";
+      expect(meta.title).toEqual({ absolute: title });
       expect(meta.alternates?.canonical).toBe(`/cancel/${slug}`);
-      expect(meta.openGraph).toMatchObject({ title: `How to cancel ${name} | Zeno`, url: siteUrl(`/cancel/${slug}`), type: "article" });
+      expect(meta.openGraph).toMatchObject({ title, url: siteUrl(`/cancel/${slug}`), type: "article" });
       expect(String(meta.description)).toContain(name);
     }
   });
@@ -65,7 +93,8 @@ describe("the cancel guides: one per catalog service", () => {
       // Apple's and Google's own steps (lib/guide-content.ts), lists of their own.
       const steps = [...doc.querySelector("main ol")!.querySelectorAll("li")].map((li) => li.textContent);
       expect([slug, steps]).toEqual([slug, service.cancellationGuideSteps]);
-      expect(doc.querySelector("main")!.textContent).toContain(`Difficulty: ${service.cancellationDifficulty.replace("_", " ")}`);
+      if (billingReviews[slug]) expect(doc.querySelector("main")!.textContent).not.toContain("Difficulty:");
+      else expect(doc.querySelector("main")!.textContent).toContain(`Difficulty: ${service.cancellationDifficulty.replace("_", " ")}`);
     }
   });
 
@@ -102,7 +131,7 @@ describe("the cancel guides: one per catalog service", () => {
       const service = findServiceBySlug(slug)!;
       const blocks = jsonLd(doc);
       const howTo = blocks.find((b) => b["@type"] === "HowTo")!;
-      expect(howTo.name).toBe(`How to cancel ${service.name}`);
+      expect(howTo.name).toBe(billingReviews[slug]?.title ?? `How to cancel ${service.name}`);
       expect(howTo.step).toEqual(service.cancellationGuideSteps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, text })));
       const crumbs = blocks.find((b) => b["@type"] === "BreadcrumbList")!.itemListElement as { name: string; item: string }[];
       expect(crumbs.map((c) => [c.name, c.item])).toEqual([
@@ -119,7 +148,8 @@ describe("the cancel guides: one per catalog service", () => {
     for (const { slug, doc } of guides) {
       const service = findServiceBySlug(slug)!;
       const guessed = isGuessedCancelUrl(service.website, service.cancellationUrl);
-      const text = guessed || service.cancellationUrl === service.website ? `Open ${service.name}'s website →` : `Open ${service.name} cancellation page →`;
+      const text = billingReviews[slug] ? `Read ${service.name} support guidance →`
+        : guessed || service.cancellationUrl === service.website ? `Open ${service.name}'s website →` : `Open ${service.name} cancellation page →`;
       const link = [...doc.querySelectorAll("a")].find((a) => a.textContent === text);
       if (guessed) {
         general += 1;
@@ -141,7 +171,10 @@ describe("the cancel guides: one per catalog service", () => {
     for (const { slug, doc } of guides) {
       const service = findServiceBySlug(slug)!;
       const h2s = [...doc.querySelectorAll("main h2")].map((h) => h.textContent);
-      expect([slug, h2s]).toEqual([slug, expect.arrayContaining([
+      if (billingReviews[slug]) {
+        expect(h2s).toContain(`Questions about ${service.name} billing`);
+        expect(doc.querySelector("main")!.textContent).not.toContain("You keep " + service.name);
+      } else expect([slug, h2s]).toEqual([slug, expect.arrayContaining([
         `Before you cancel: check how you pay ${service.name}`,
         `What happens after you cancel ${service.name}`,
         `How to confirm ${service.name} is cancelled`,
@@ -163,7 +196,7 @@ describe("the cancel guides: one per catalog service", () => {
     for (const { slug, doc } of guides) {
       const service = findServiceBySlug(slug)!;
       const text = doc.querySelector("main")!.textContent ?? "";
-      expect([slug, text.includes(`What ${service.name} costs`)]).toEqual([slug, Boolean(service.defaultMonthlyPrice)]);
+      expect([slug, text.includes(`What ${service.name} costs`)]).toEqual([slug, !billingReviews[slug] && Boolean(service.defaultMonthlyPrice)]);
     }
   });
 

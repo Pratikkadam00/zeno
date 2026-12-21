@@ -64,6 +64,15 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "obsidian-sync": "https://obsidian.md/help/Help+and+support",
+  "topaz-video-ai": "https://docs.topazlabs.com/sales-account-licensing/your-account/managing-your-subscriptions2.20",
+  "wasabi": "https://docs.wasabi.com/docs/deleting-an-account",
+  "gta-plus": "https://support.rockstargames.com/articles/6Rxf9J6yBYRq0ePEOP2el4/how-to-cancel-gta",
+  "natural-cycles": "https://help.naturalcycles.com/hc/en-us/articles/360003315113-Subscription-renewal-cancellation-and-refund-policy",
+  "angel-studios-guild": "https://support.angel.com/hc/en-us/articles/41498182511639-How-Do-I-Cancel-My-Guild-Membership",
+  "nba-league-pass": "https://support.watch.nba.com/hc/en-us/articles/115000590674-Cancelling-your-NBA-League-Pass",
+  "m1-plus": "https://help.m1.com/en/articles/9331935-historical-m1-plus-billing",
+  "linkedin-learning": "https://www.linkedin.com/help/learning/answer/a703768",
   "down-dog-yoga": "https://www.downdogapp.com/contact-us/",
   "notability-plus": "https://support.gingerlabs.com/en-us/articles/16636498-troubleshooting-payment-issues-apple-app-store",
   "clue-plus": "https://support.helloclue.com/hc/en-us/articles/115005209523-How-can-I-cancel-my-subscription",
@@ -71,6 +80,60 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "obsidian-sync": [
+    "Open the local vault on your device. Check recent notes and attachments and save a separate copy before changing the plan.",
+    "Sign in to your Obsidian account and check the plan on the Sync dashboard.",
+    "If you want to stop renewal without losing remote data early, use the email link under Contact Obsidian support. Ask which action preserves access until expiry.",
+    "Wait for confirmation of the end date and renewal status. A support request alone does not confirm cancellation."
+  ],
+  "topaz-video-ai": [
+    "Use these steps for month-to-month or prepaid annual subscriptions. For an annual commitment billed monthly, contact Topaz support about your plan.",
+    "Sign in to the Studio account and find Billing & Licenses. Check that you have selected the right plan.",
+    "Choose Cancel Subscription, then select it again in the panel. Review the details and choose Cancel anyway.",
+    "Give a reason and continue. Once confirmed, select Done and check for the Cancelled status."
+  ],
+  "wasabi": [
+    "Stop if you need to retain data. Copy it elsewhere, test that you can restore it and check with everyone who uses the account.",
+    "For a trial or a paid account you control as Root, open Settings in the Wasabi Management Console. Select Delete Account only if you intend permanent closure.",
+    "Review the warning. The confirmation panel asks for the 12-digit account ID, password, reason and a code if multi-factor authentication is enabled.",
+    "Only confirm Delete Account once your backups are safe. Wasabi returns you to sign-in after deletion."
+  ],
+  "gta-plus": [
+    "Find the purchase receipt and identify the store that sold the membership.",
+    "For PlayStation, Microsoft or Steam, follow the matching account link in Rockstar’s cancellation guide. For Epic Games or Rockstar purchases, use its shared management link.",
+    "Sign in with the purchasing account and turn off automatic renewal for GTA+. Complete the store prompts.",
+    "Save the store confirmation and check when the membership ends under that store’s terms."
+  ],
+  "natural-cycles": [
+    "Check the receipt. For App Store purchases, open your Apple Account subscriptions and cancel Natural Cycles there.",
+    "For direct billing, use the Manage Account link in the Natural Cycles policy and sign in.",
+    "Open Billing and choose Cancel current subscription. Complete the prompts.",
+    "Review the subscription status and save the date your paid period ends."
+  ],
+  "angel-studios-guild": [
+    "Sign in at angel.com/account using the email from the Guild confirmation.",
+    "Open Membership & Payments. Find your Guild plan and choose Manage Membership.",
+    "Choose Cancel Membership and repeat the selection at the bottom. Use the next button to reach the original purchase platform.",
+    "Finish cancellation on that platform and save its confirmation. Review each gifted membership separately."
+  ],
+  "nba-league-pass": [
+    "Check who charged you. For a TV provider or app store purchase, use the matching platform in the NBA help link.",
+    "For NBA.com billing, sign in with your NBA ID. Open My Account and find Manage Plan beside Subscription.",
+    "Select Cancel Subscription and then Continue. Pick a reason and follow the prompts.",
+    "Choose Cancel Subscription again to finish. Look for a confirmation email from the NBA."
+  ],
+  "m1-plus": [
+    "Compare the charge description and date with your M1 statement.",
+    "Sign in to M1 and select the profile icon. Open Settings.",
+    "Choose Platform Fee and check the waiver status for the relevant billing cycle.",
+    "If the charge is still unclear, ask M1 support to identify it. Avoid closing an investment account just to look for a Plus cancellation option."
+  ],
+  "linkedin-learning": [
+    "Sign in on the Learning homepage and open your profile photo menu. Check whether this is an individual or Teams purchase.",
+    "For an individual Learning account, open Settings and choose Manage under the Learning account type.",
+    "On My Premium, open Manage Premium account. Choose Cancel subscription and complete the remaining prompts.",
+    "For Teams billing instead, open Purchases & Payments, then Purchases. Use Cancel Subscription under Actions and confirm in the pop-up."
+  ],
   "down-dog-yoga": [
     "Check your receipt to find who billed you. Use the email address that bought the Down Dog membership.",
     "For a web purchase, open Account in Down Dog and tap the subscription at the top to open Membership.",
