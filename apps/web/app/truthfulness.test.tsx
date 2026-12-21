@@ -59,7 +59,11 @@ describe("the rail: never said", () => {
     ["automatic or background discovery", /(automatic(ally)?\s+(discover|detect|find|scan)\w*|(discover|detect|find|scan)\w*\s+automatically|(scans?|discovery|finds?)\s+in the background)/i],
     ["'no Plaid, ever'", /no plaid,?\s+ever|never (use|touch) plaid/i],
     ["the invented $219/yr figure", /\$\s?219\s*(\/\s*(yr|year)|(a|per) year)/i],
-    ["unverified 'real' cancellation flows (F166 era wording)", /real cancellation (flow|steps)|statement shows no charge|until the charge actually stops/i]
+    ["unverified 'real' cancellation flows (F166 era wording)", /real cancellation (flow|steps)|statement shows no charge|until the charge actually stops/i],
+    // Retired 2026-12-22 (owner): the app has no way to grant it.
+    ["the founding-member free-Pro promise", /founding[- ](waitlist )?members?\b[^.]*\bpro\b|pro free for \d+ months|\d+ months of pro/i],
+    // Pre-launch: the app is not in a store, so nothing may say it can be had there today.
+    ["the app or Pro being available in a store today", /is available (inside|in) the zeno app|available (now )?(on|in|through) the app store|download (zeno|the app) (now|today) (on|from)/i]
   ];
 
   it.each(BANNED)("%s", (_what, pattern) => {
@@ -78,6 +82,11 @@ describe("the rail: never said", () => {
       ["Zeno is 100% on-device.", false],
       ["Zeno automatically discovers your subscriptions", false],
       ["It scans in the background", false],
+      ["Founding members get 3 months of Pro free.", false],
+      ["Founding-waitlist members get Pro free for 3 months at launch.", false],
+      ["It is available inside the Zeno app, through the App Store or Google Play", false],
+      ["Billed by Apple (through the App Store) or Google", true],
+      ["Join the waitlist and you'll be among the first invited", true],
       ["no background collection, no bank login", true],
       ["Scans run when you tap scan", true]
     ] as const) {

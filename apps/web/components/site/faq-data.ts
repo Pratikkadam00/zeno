@@ -10,7 +10,7 @@ const SERVICE_COUNT = services.length;
 export const FAQS = [
   {
     q: "When does Zeno launch?",
-    a: "We&rsquo;re finishing the iOS and Android apps now. Join the waitlist and you&rsquo;ll be among the first invited when Zeno reaches the App Store and Google Play. Founding members get 3 months of Pro free."
+    a: "We&rsquo;re finishing the iOS and Android apps now. Join the waitlist and you&rsquo;ll be among the first invited when Zeno reaches the App Store and Google Play."
   },
   {
     q: "Do I have to connect my bank?",

@@ -195,6 +195,10 @@ the number and "yes", or the option you prefer.
   already takes the PIN.
 
 ### D13 · the founding-member promise: "3 months of Pro free at launch"
+- **2026-12-22, owner decision: the promise is removed from the website** (pricing footnote,
+  FAQ, closing section), and `truthfulness.test.tsx` now fails if it returns. Still yours:
+  people who joined the waitlist while the promise was shown were told they would get it.
+  The store-code route below is how to honour it for them at launch.
 - **Today:** the homepage (pricing footnote, FAQ, closing section) promises founding
   waitlist members 3 months of Pro free at launch. Nothing in the app or the waitlist
   can deliver it yet; it is a promise to every person who signs up.

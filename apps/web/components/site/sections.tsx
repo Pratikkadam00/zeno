@@ -303,7 +303,7 @@ export function Pricing() {
         </div>
         <PrintIn delay={0.1}>
           <p className={styles.priceFootnote}>
-            Founding-waitlist members get Pro free for 3 months at launch. Cancel any time from your App Store or Google Play account. No call, no form.
+            Cancel any time from your App Store or Google Play account. No call, no form.
             Prices in USD, billed by the App Store or Google Play.
           </p>
         </PrintIn>
@@ -376,7 +376,7 @@ export function FinalCTA() {
           <MaskLines className={styles.h2} delay={0.08} lines={["Stop paying for things", "you forgot about."]} />
           <PrintIn delay={0.26}>
             <p className={styles.lead} style={{ textAlign: "center" }}>
-              The audit is free. The waitlist is open. Founding members get 3 months of Pro when we launch.
+              The audit is free. The waitlist is open. One email when Zeno launches, and nothing else.
             </p>
           </PrintIn>
           <div className={styles.finalForm}>
