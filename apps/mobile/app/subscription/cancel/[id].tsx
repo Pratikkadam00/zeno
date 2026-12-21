@@ -350,6 +350,7 @@ export default function SubscriptionCancelScreen() {
               // The user still needs to check their statement after renewal.
               <View
                 style={styles.successCard}
+                testID="cancel-outcome"
                 onLayout={({ nativeEvent }) => scroll.current?.scrollTo({ y: nativeEvent.layout.y, animated: true })}
               >
                 <Stamp tone="neutral" size="md" angle={-4} sub={`REPORTED ${formatShortDate(new Date().toISOString()).toUpperCase()}`} animate>

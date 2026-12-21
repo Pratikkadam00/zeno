@@ -74,3 +74,18 @@ export function withPriceChange(
   const prior = history[subscription.id] ?? [{ at: subscription.createdAt, amountMinor: subscription.price.amountMinor }];
   return { ...history, [subscription.id]: [...prior, { at, amountMinor }] };
 }
+
+/**
+ * A cadence or currency change starts a new comparison period: the marked
+ * entry is added after whatever is recorded, and a plan with nothing recorded
+ * first gets its price before the change as the baseline (as withPriceChange
+ * does), so the correction is never the only point.
+ */
+export function withPeriodChange(
+  history: Record<string, PriceHistoryEntry[]>,
+  subscription: Subscription,
+  entry: PriceHistoryEntry
+): Record<string, PriceHistoryEntry[]> {
+  const prior = history[subscription.id] ?? [{ at: subscription.createdAt, amountMinor: subscription.price.amountMinor }];
+  return { ...history, [subscription.id]: [...prior, entry] };
+}

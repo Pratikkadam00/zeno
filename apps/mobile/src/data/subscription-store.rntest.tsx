@@ -299,6 +299,24 @@ describe("mutations", () => {
     expect(result.current.priceHikes[0]).toMatchObject({ previousMinor: 49_900, currentMinor: 59_900 });
   });
 
+  it("a cadence change on a plan with no recorded history (the database would not open) starts its history there", async () => {
+    mockOpen.mockRejectedValue(new Error("key mismatch"));
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    const r = renderHook(() => store.useSubscriptionStore(), { wrapper });
+    await waitFor(() => expect(r.result.current.hydrated).toBe(true));
+    const plan = r.result.current.subscriptions[0]!;
+    const next = plan.billingCycle === "annual" ? "monthly" : "annual";
+    act(() => r.result.current.updateSubscription(plan.id, { billingCycle: next }));
+    expect(r.result.current.subscriptions.find((s) => s.id === plan.id)!.billingCycle).toBe(next);
+    expect(r.result.current.priceHikes.filter((h) => h.subscription.id === plan.id)).toEqual([]);
+  });
+
+  it("a plan found in email stays marked as found in email when it is edited", async () => {
+    const { result } = await mounted([sub({ id: "m", source: "email" })]);
+    act(() => result.current.updateSubscription("m", { name: "Renamed", source: "manual" }));
+    expect(result.current.subscriptions.find((s) => s.id === "m")).toMatchObject({ name: "Renamed", source: "email" });
+  });
+
   it("C01: a currency and cycle changed together carry both marks; the same currency again is no change", async () => {
     const { result } = await mounted([sub({ id: "a", price: { amountMinor: 1000, currency: "USD" } })]);
     act(() => result.current.updateSubscription("a", { currency: "USD" }));

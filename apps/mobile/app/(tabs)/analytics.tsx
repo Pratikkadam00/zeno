@@ -8,7 +8,7 @@ import { AlarmClock, AlertTriangle, ArrowDown, ArrowUp, BarChart3, ChevronRight,
 import { useBudgetStore } from "../../src/data/budget-store";
 import { budgetStatus, computeBudgetForecast } from "../../src/finance/budget";
 import { useSubscriptionStore } from "../../src/data/subscription-store";
-import { describeSaving, generateInsights } from "../../src/insights/insightsEngine";
+import { comparisonPair, describeSaving, generateInsights } from "../../src/insights/insightsEngine";
 import type { Insight } from "../../src/insights/insightsEngine";
 import { currencySymbol, formatMoney } from "../../src/utils/format";
 import { categoryLabel, formatShortDate, getCategoryColor, getDaysRemaining, getUrgencyBadge, withAlpha } from "../../src/utils/subscription-ui";
@@ -209,7 +209,9 @@ export default function AnalyticsScreen() {
                         </View>
                       ) : null}
                       {insight.type === "duplicate" ? (
-                        <ToolComparison plans={subscriptions.filter(plan => insight.subscriptionIds?.includes(plan.id))} />
+                        comparisonPair(subscriptions, insight.subscriptionIds) ? (
+                          <ToolComparison plans={comparisonPair(subscriptions, insight.subscriptionIds)!} />
+                        ) : null
                       ) : insight.actionLabel ? (
                         <Pressable accessibilityRole="button" onPress={() => insight.actionRoute && router.push(insight.actionRoute as never)}>
                           <Text style={styles.insightAction}>{insight.actionLabel}</Text>
@@ -327,11 +329,10 @@ export default function AnalyticsScreen() {
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
 
-function ToolComparison({ plans }: { plans: Subscription[] }) {
+function ToolComparison({ plans }: { plans: [Subscription, Subscription] }) {
   const { theme } = useZenoTheme();
   const [open, setOpen] = useState(false);
   const [tasks, setTasks] = useState<Record<string, string>>({});
-  if (plans.length !== 2) return null;
   if (!open) return <Button variant="ghost" size="md" onPress={() => setOpen(true)}>Compare</Button>;
   const ready = plans.every(plan => tasks[plan.id]?.trim());
   return (

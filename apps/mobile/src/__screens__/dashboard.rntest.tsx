@@ -168,6 +168,15 @@ describe("Ledger tab, needs attention", () => {
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/sub_hiked");
   });
 
+  it("a price rise on a plan with no yearly figure (an unknown schedule) gets no row, and no made-up yearly amount", async () => {
+    const hiked = sub({ id: "sub_hiked", name: "Spotify", billingCycle: "unknown", price: { amountMinor: 1199, currency: "USD" } });
+    resetFakes({ rows: [hiked] });
+    fakeStorage.meta.set("price.history.v1", JSON.stringify({ sub_hiked: [{ at: iso(-60), amountMinor: 999 }, { at: iso(-5), amountMinor: 1199 }] }));
+    await show(<DashboardScreen />);
+    expect(screen.queryByLabelText(/Spotify went up/)).toBeNull();
+    expect(screen.queryByText(/\/year/)).toBeNull();
+  });
+
   it("a trial ending today says 'today', and one day says 'in 1 day'", async () => {
     resetFakes({ rows: [sub({ id: "t0", name: "Today", billingCycle: "trial", nextRenewalDate: iso(0) }), sub({ id: "t1", name: "Tomorrow", billingCycle: "trial", nextRenewalDate: iso(1) })] });
     await show(<DashboardScreen />);

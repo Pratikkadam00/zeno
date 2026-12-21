@@ -38,7 +38,12 @@ export default function DashboardScreen() {
   const { theme } = useZenoTheme();
   const insets = useSafeAreaInsets();
   const { subscriptions, totalMonthlyMinor, upcoming, endingTrials, priceHikes: allHikes, homeCurrency, fx, spendSummary } = useSubscriptionStore();
-  const priceHikes = allHikes.filter(({ subscription }) => annualAmountMinor(1, subscription.billingCycle) !== null);
+  // Only a rise with a yearly figure gets a row: a trial or an unknown
+  // schedule has no "per year" to state.
+  const priceHikes = allHikes.flatMap((hike) => {
+    const yearly = annualAmountMinor(hike.increaseMinor, hike.subscription.billingCycle);
+    return yearly === null ? [] : [{ ...hike, yearly }];
+  });
   const { plan, setPlan } = useAuthStore();
 
   // Memoized so insight generation and budget forecasting only re-run when the
@@ -273,8 +278,7 @@ export default function DashboardScreen() {
               })}
               {priceHikes.slice(0, 3).map((hike) => {
                 const sub = hike.subscription;
-                const yearly = annualAmountMinor(hike.increaseMinor, sub.billingCycle);
-                if (yearly === null) return null;
+                const yearly = hike.yearly;
                 const money = (amount: number) => formatMoney(amount, sub.price.currency);
                 return (
                   <AttentionRow

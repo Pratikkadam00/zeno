@@ -2,6 +2,7 @@ import type { Subscription } from "@zeno/shared";
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Alert } from "react-native";
 import FamilyScreen from "../../app/family";
+import { Button } from "../components/zeno";
 import { renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
 
 /**
@@ -112,6 +113,17 @@ describe("family, not in a household", () => {
     await press("Join household");
     expect(api.createHousehold).not.toHaveBeenCalled();
     expect(api.joinHousehold).not.toHaveBeenCalled();
+  });
+
+  it("without permission nothing is sent even if a press reaches the handlers (the buttons are disabled, and the handlers refuse too)", async () => {
+    await open();
+    await typeCode("ABCD2345");
+    const handlers = screen.UNSAFE_getAllByType(Button).filter((b) => ["Create household", "Join household"].includes(String(b.props.children)));
+    expect(handlers.map((b) => b.props.disabled)).toEqual([true, true]);
+    await act(async () => { for (const b of handlers) (b.props.onPress as () => void)(); });
+    expect(api.createHousehold).not.toHaveBeenCalled();
+    expect(api.joinHousehold).not.toHaveBeenCalled();
+    expect(screen.queryByText("Working…")).toBeNull();
   });
 
   it("F148: create shares the EMAIL's name (never the account id) and this member's monthly total", async () => {

@@ -1,8 +1,9 @@
-import type { Subscription } from "@zeno/shared";
+import type { PriceHistoryEntry, Subscription } from "@zeno/shared";
 import { describe, expect, it } from "vitest";
 import {
   applySubscriptionChange,
   withNotificationSettingsEntry,
+  withPeriodChange,
   withPriceChange,
   withUpdatedNotificationSettings,
   withoutNotificationSettingsEntry
@@ -119,5 +120,22 @@ describe("withPriceChange", () => {
     expect(withPriceChange({}, sub, 1200, "2026-03-01T00:00:00.000Z")).toEqual({
       a: [{ at: "2026-02-01T00:00:00.000Z", amountMinor: 1000 }, { at: "2026-03-01T00:00:00.000Z", amountMinor: 1200 }]
     });
+  });
+});
+
+describe("withPeriodChange", () => {
+  const plan = { id: "a", createdAt: "2026-01-01T00:00:00.000Z", price: { amountMinor: 49_900, currency: "USD" } } as Subscription;
+  const entry: PriceHistoryEntry = { at: "2026-03-01T00:00:00.000Z", amountMinor: 49_900, currencyChanged: true, currency: "INR", previousCurrency: "USD" };
+
+  it("adds the marked entry after what is already recorded, leaving other plans alone", () => {
+    const history = { a: [{ at: "2026-02-01T00:00:00.000Z", amountMinor: 49_900 }], b: [{ at: "2026-02-01T00:00:00.000Z", amountMinor: 100 }] };
+    const next = withPeriodChange(history, plan, entry);
+    expect(next.a).toEqual([history.a[0], entry]);
+    expect(next.b).toBe(history.b);
+    expect(history.a).toHaveLength(1);
+  });
+
+  it("a plan with nothing recorded first gets its price before the change as the baseline", () => {
+    expect(withPeriodChange({}, plan, entry).a).toEqual([{ at: plan.createdAt, amountMinor: 49_900 }, entry]);
   });
 });

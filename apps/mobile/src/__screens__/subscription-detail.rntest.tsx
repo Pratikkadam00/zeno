@@ -151,6 +151,37 @@ describe("detail, editing (F115)", () => {
     share.mockRestore();
   });
 
+  it("a share that fails says so, and cancelling the question shares nothing", async () => {
+    await open("sub_x", [sub({ project: { client: "Studio", reimbursable: false } })]);
+    const share = jest.spyOn(Share, "share").mockRejectedValue(new Error("no share sheet"));
+    await press("Export client CSV");
+    expect(alert.mock.calls.at(-1)?.[0]).toBe("Share client CSV?");
+    expect(alert.mock.calls.at(-1)?.[2]?.[0]).toMatchObject({ text: "Cancel", style: "cancel" });
+    expect(share).not.toHaveBeenCalled();
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+    expect(alert).toHaveBeenLastCalledWith("Couldn’t share the CSV", "Try again from this subscription.");
+    share.mockRestore();
+  });
+
+  it("client details need a client: an end date or a reimbursable flag alone is refused, and nothing is saved", async () => {
+    await open("sub_x", [sub({})]);
+    await press("Add client details");
+    fireEvent.changeText(screen.getByLabelText("Project end date"), "2027-03-01");
+    await press("Save changes");
+    expect(alert).toHaveBeenLastCalledWith("Enter a client name", "Add a client or clear the project details.");
+    expect(stored("sub_x")?.project).toBeUndefined();
+  });
+
+  it("who bills the plan: choosing a route saves it, and Unsure clears it", async () => {
+    await open("sub_x", [sub({})]);
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Google Play" })); });
+    expect(stored("sub_x")?.billedThrough).toBe("play_store");
+    expect(screen.getByRole("radio", { name: "Google Play" }).props.accessibilityState).toMatchObject({ checked: true });
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Unsure" })); });
+    expect(stored("sub_x")?.billedThrough ?? null).toBeNull();
+    expect(screen.getByRole("radio", { name: "Unsure" }).props.accessibilityState).toMatchObject({ checked: true });
+  });
+
   it("F118: the form opens filled with the subscription's own values, even when it loaded after the page (a cold start)", async () => {
     // The harness store starts from the seed and loads sub_x from storage
     // AFTER the first render, as on a cold start from a notification or link.
@@ -481,6 +512,11 @@ describe("detail, other cycles and edges", () => {
     await open("old", [sub({ id: "old", createdAt: iso(0), lastChargedDate: "2026-09-05T00:00:00Z" })]);
     expect(screen.getByText(/Last recorded charge on 2026-09-05/)).toBeTruthy();
     expect(screen.getByText("1 ENTRY")).toBeTruthy();
+  });
+
+  it("a recorded charge dated in the future is not shown as a charge that happened", async () => {
+    await open("fut", [sub({ id: "fut", lastChargedDate: iso(5) })]);
+    expect(screen.getByText(/^No charges logged yet\./)).toBeTruthy();
   });
 
   it("an unreadable charge date gives no history rather than a made-up one", async () => {

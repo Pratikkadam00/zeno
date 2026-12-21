@@ -1,7 +1,7 @@
 import type { Subscription } from "@zeno/shared";
 import { dayLabelInDays } from "../utils/day-label";
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Alert, Linking } from "react-native";
+import { Alert, Linking, ScrollView } from "react-native";
 import SubscriptionCancelScreen from "../../app/subscription/cancel/[id]";
 import { fakeNotificationsModule, fakeStorage, renderScreen, resetFakes, routeParams, routerMock, unnamedControls } from "../test-support/screen-harness";
 
@@ -117,6 +117,11 @@ describe("cancel guide, a catalog service (the seed's Netflix)", () => {
     expect(fakeStorage.rows.get("sub_netflix")?.status).toBe("pending");
     expect(fakeNotificationsModule.cancelNotificationsForSubscription).toHaveBeenCalledWith("sub_netflix");
     expect(screen.getByLabelText(/^Netflix cancellation pending\. .* If it stops, you keep \$185\.88 a year\.$/)).toBeTruthy();
+    // The outcome is brought into view where it lands on the page.
+    const scrollTo = jest.spyOn(ScrollView.prototype, "scrollTo").mockImplementation(() => {});
+    fireEvent(screen.getByTestId("cancel-outcome"), "layout", { nativeEvent: { layout: { x: 0, y: 640, width: 390, height: 300 } } });
+    expect(scrollTo).toHaveBeenCalledWith({ y: 640, animated: true });
+    scrollTo.mockRestore();
     expect(screen.getByText("Every month")).toBeTruthy();
     expect(screen.getByText("+$15.49")).toBeTruthy();
     expect(screen.getByText("+$185.88")).toBeTruthy();

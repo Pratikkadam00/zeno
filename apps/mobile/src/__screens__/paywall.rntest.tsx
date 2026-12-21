@@ -183,6 +183,9 @@ describe("paywall, buying", () => {
     await open();
     await press(/^Family plan/);
     expect(screen.getByText("Access pending")).toBeTruthy();
+    // The way to reach Zeno while waiting: a blank email, nothing from the ledger.
+    await act(async () => { fireEvent.press(screen.getByRole("link")); });
+    expect(openURL).toHaveBeenLastCalledWith(expect.stringMatching(/^mailto:[^?]+(\?subject=[^&]*)?$/));
     await press("Restore purchases");
     expect(screen.getByText(/Family access is still pending/)).toBeTruthy();
     expect(routerMock.back).not.toHaveBeenCalled();

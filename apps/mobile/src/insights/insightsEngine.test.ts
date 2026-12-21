@@ -1,7 +1,7 @@
 import type { ExchangeRates, FxContext, Subscription } from "@zeno/shared";
 import { dayLabelInDays } from "../utils/day-label";
 import { describe, expect, it } from "vitest";
-import { detectAnnualSavings, detectCancellationReminders, detectDuplicates, detectHighSpend, detectTrialEnding, detectUnused, generateInsights, generateSpendSummary } from "./insightsEngine";
+import { comparisonPair, detectAnnualSavings, detectCancellationReminders, detectDuplicates, detectHighSpend, detectTrialEnding, detectUnused, generateInsights, generateSpendSummary } from "./insightsEngine";
 
 const now = "2026-05-25T00:00:00.000Z";
 
@@ -299,3 +299,21 @@ describe("insightsEngine — FX conversion (Phase 5.2 gap fix)", () => {
   });
 });
 
+
+describe("comparisonPair", () => {
+  const a = subscription({ id: "a", name: "Netflix" });
+  const b = subscription({ id: "b", name: "Max" });
+
+  it("gives the two plans, in the insight's order", () => {
+    expect(comparisonPair([b, a], ["a", "b"])?.map((plan) => plan.name)).toEqual(["Netflix", "Max"]);
+  });
+
+  it("nothing to compare once either plan is gone, or when the ids are not two different plans", () => {
+    expect(comparisonPair([a], ["a", "b"])).toBeNull();
+    expect(comparisonPair([b], ["a", "b"])).toBeNull();
+    expect(comparisonPair([a, b], ["a"])).toBeNull();
+    expect(comparisonPair([a, b], ["a", "b", "a"])).toBeNull();
+    expect(comparisonPair([a, b], ["a", "a"])).toBeNull();
+    expect(comparisonPair([a, b], undefined)).toBeNull();
+  });
+});

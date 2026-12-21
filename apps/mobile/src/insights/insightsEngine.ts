@@ -611,3 +611,13 @@ function roundMoney(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+
+/** The two plans a duplicate insight is about, or null when either is no
+ *  longer in the list (deleted since the insight was made): a comparison of
+ *  one plan is not a comparison. */
+export function comparisonPair(subscriptions: readonly Subscription[], ids: readonly string[] | undefined): [Subscription, Subscription] | null {
+  if (ids?.length !== 2 || ids[0] === ids[1]) return null;
+  const first = subscriptions.find((plan) => plan.id === ids[0]);
+  const second = subscriptions.find((plan) => plan.id === ids[1]);
+  return first && second ? [first, second] : null;
+}

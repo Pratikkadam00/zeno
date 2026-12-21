@@ -63,6 +63,12 @@ describe("long-term budget preview", () => {
     expect(screen.getByText("$4,395.00")).toBeTruthy();
     fireEvent.press(screen.getByRole("checkbox", { name: "Exclude Box from forecast" }));
     expect(screen.getByText("$3,900.00")).toBeTruthy();
+    expect(screen.getByRole("checkbox", { name: "Exclude Box from forecast" }).props.accessibilityState).toMatchObject({ checked: true });
+    // Ticking it again puts the plan back in the preview.
+    fireEvent.press(screen.getByRole("checkbox", { name: "Exclude Box from forecast" }));
+    expect(screen.getByText("$4,395.00")).toBeTruthy();
+    fireEvent.press(screen.getByRole("checkbox", { name: "Exclude Box from forecast" }));
+    expect(screen.getByText("$3,900.00")).toBeTruthy();
     await press("Yearly");
     expect(screen.getByText("$3,350.00")).toBeTruthy();
     await press("Reset preview");

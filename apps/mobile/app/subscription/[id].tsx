@@ -258,10 +258,10 @@ export default function SubscriptionDetailScreen() {
     }
   }
 
-  function shareClient() {
-    if (!sub.project) return;
-    const { count, csv } = clientExport(subscriptions, sub.project.client);
-    Alert.alert("Share client CSV?", `${sub.project.client} · ${count} plan(s). Includes prices, dates and reimbursement flags. Personal notes are excluded.`, [
+  // Offered only on a plan that has client details, which the caller passes in.
+  function shareClient(clientName: string) {
+    const { count, csv } = clientExport(subscriptions, clientName);
+    Alert.alert("Share client CSV?", `${clientName} · ${count} plan(s). Includes prices, dates and reimbursement flags. Personal notes are excluded.`, [
       { text: "Cancel", style: "cancel" },
       { text: "Share CSV", onPress: () => {
         void Share.share({ message: csv, title: "Zeno client subscriptions" })
@@ -712,7 +712,7 @@ export default function SubscriptionDetailScreen() {
                   {sub.project.endDate && sub.nextRenewalDate && sub.status === "active" && sub.nextRenewalDate.slice(0, 10) > sub.project.endDate ? (
                     <Text style={styles.urgencyTitle}>Next renewal falls after the project ends.</Text>
                   ) : null}
-                  <Button variant="secondary" size="md" onPress={shareClient}>Export client CSV</Button>
+                  <Button variant="secondary" size="md" onPress={() => shareClient(sub.project!.client)}>Export client CSV</Button>
                 </> : null}
                 <Button variant="ghost" size="md" onPress={() => startEditing(true)}>{sub.project ? "Edit client details" : "Add client details"}</Button>
               </View>

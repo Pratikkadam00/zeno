@@ -307,8 +307,10 @@ export default function DiscoverScreen() {
       ]);
   }
   function addSelected() {
+    // Runs from the confirmation confirmAdd() opened, with the selection and
+    // the free slots that confirmAdd() already checked: what was listed in the
+    // question is what is added.
     const toAdd = results.filter(row => row.selected);
-    if (toAdd.length > remainingFreeSlots) return;
     for (const result of toAdd) {
       const service = result.serviceId ? services.find((s) => s.id === result.serviceId) : undefined;
       const currency = toCurrencyCode(result.currency);

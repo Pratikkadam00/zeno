@@ -9,7 +9,7 @@ import { openZenoDatabase, readAppMeta, writeAppMeta, type ZenoDatabase } from "
 import { clearAllSubscriptions, listSubscriptions, softDeleteSubscription, upsertSubscription } from "../storage/subscription-repository";
 import { rollRenewalForward } from "../utils/subscription-ui";
 import { hydrateNotificationSettings, hydratePriceHistory, normalizeCoachConsent, normalizeHomeCurrency, normalizeQuietHours, parseCachedRates, type CachedExchangeRates } from "./subscription-hydration";
-import { applySubscriptionChange, withNotificationSettingsEntry, withPriceChange, withUpdatedNotificationSettings, withoutNotificationSettingsEntry } from "./subscription-mutations";
+import { applySubscriptionChange, withNotificationSettingsEntry, withPeriodChange, withPriceChange, withUpdatedNotificationSettings, withoutNotificationSettingsEntry } from "./subscription-mutations";
 import { seedSubscriptions } from "./seed-subscriptions";
 
 type CreateSubscriptionInput = {
@@ -462,15 +462,14 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
           // The new currency when it really differs, else null.
           const correctedCurrency = current && changes.currency && changes.currency !== current.price.currency ? changes.currency : null;
           const nextHistory = current && (cycleChanged || correctedCurrency)
-            ? { ...priceHistoryRef.current, [id]: [...(priceHistoryRef.current[id] ?? []),
-                {
-                  at,
-                  amountMinor: changes.amountMinor ?? current.price.amountMinor,
-                  ...(cycleChanged ? { cycleChanged: true } : {}),
-                  ...(correctedCurrency
-                    ? { currencyChanged: true, currency: correctedCurrency, previousCurrency: current.price.currency }
-                    : {})
-                }] }
+            ? withPeriodChange(priceHistoryRef.current, current, {
+                at,
+                amountMinor: changes.amountMinor ?? current.price.amountMinor,
+                ...(cycleChanged ? { cycleChanged: true } : {}),
+                ...(correctedCurrency
+                  ? { currencyChanged: true, currency: correctedCurrency, previousCurrency: current.price.currency }
+                  : {})
+              })
             : current && changes.amountMinor !== undefined
               ? withPriceChange(priceHistoryRef.current, current, changes.amountMinor, at)
               : null;

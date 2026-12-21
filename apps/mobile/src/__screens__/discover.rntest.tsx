@@ -131,6 +131,32 @@ describe("Discover, before any scan", () => {
   });
 });
 
+describe("Discover, Google's sign-in window", () => {
+  it("a refusal from Google is said, with CSV as the other way", async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
+    mockAuth.prompt.mockResolvedValueOnce({ type: "error" });
+    await renderScreen(<DiscoverScreen />);
+    await press("Connect Gmail");
+    expect(screen.getByText("Google didn’t authorize this inbox. Try again or choose a CSV file.")).toBeTruthy();
+  });
+
+  it("closing Google's window is not an error", async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
+    mockAuth.prompt.mockResolvedValueOnce({ type: "dismiss" });
+    await renderScreen(<DiscoverScreen />);
+    await press("Connect Gmail");
+    expect(screen.queryByText(/Google didn’t authorize|Couldn’t open Google/)).toBeNull();
+  });
+
+  it("a window that cannot open is said, not thrown", async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
+    mockAuth.prompt.mockRejectedValueOnce(new Error("no browser"));
+    await renderScreen(<DiscoverScreen />);
+    await press("Connect Gmail");
+    expect(screen.getByText("Couldn’t open Google sign-in. Try again or choose a CSV file.")).toBeTruthy();
+  });
+});
+
 describe("Discover, Gmail", () => {
   it("after Google approves, the inbox is connected and scanned; a failed connection is shown", async () => {
     mockGmail.connect.mockResolvedValueOnce({ address: "new@gmail.test", token: "t" });
@@ -199,6 +225,47 @@ describe("Discover, bank CSV", () => {
     expect(screen.getByText("Netflix")).toBeTruthy();
     expect(screen.getAllByText(/₹/).length).toBeGreaterThan(0);
   });
+  const ambiguous = "Date,Narration,Withdrawal (INR)\n05/01/2026,Netflix,499\n05/02/2026,Netflix,499";
+  const pickAmbiguous = async () => {
+    mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: "file://x.csv", file: { text: async () => ambiguous } }] });
+    await renderScreen(<DiscoverScreen />);
+    await press("Import CSV file");
+    expect(alert.mock.calls.at(-1)?.[0]).toBe("Which date comes first?");
+  };
+
+  it("month-first reads the dates the other way round: a US statement's monthly charge is found", async () => {
+    // 05/01 and 06/01: a month apart read month-first, one day apart read day-first.
+    const us = "Date,Description,Amount\n05/01/2026,NETFLIX.COM,-15.49\n06/01/2026,NETFLIX.COM,-15.49\n07/01/2026,NETFLIX.COM,-15.49";
+    expect(parseCSV(us, "USD", "MDY").subscriptions).toHaveLength(1);
+    expect(parseCSV(us, "USD", "DMY").subscriptions).toHaveLength(0);
+    mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: "file://x.csv", file: { text: async () => us } }] });
+    await renderScreen(<DiscoverScreen />);
+    await press("Import CSV file");
+    expect(alert.mock.calls.at(-1)?.[0]).toBe("Which date comes first?");
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[2]?.onPress?.(); });
+    expect(screen.getByText("Found 1 subscriptions")).toBeTruthy();
+  });
+
+  it.each([
+    ["Cancel", () => alert.mock.calls.at(-1)?.[2]?.[0]?.onPress?.()],
+    ["dismissing the question", () => alert.mock.calls.at(-1)?.[3]?.onDismiss?.()]
+  ])("%s imports nothing and leaves the screen ready for another file", async (_n, answer) => {
+    await pickAmbiguous();
+    await act(async () => { answer(); });
+    expect(screen.queryByText("Netflix")).toBeNull();
+    expect(screen.queryByText(/^Found \d+ subscriptions$/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Import CSV file" }).props.accessibilityState?.disabled).not.toBe(true);
+  });
+
+  it("a file that mixes day-first and month-first dates is refused with the reason", async () => {
+    const mixed = "Date,Narration,Withdrawal (INR)\n25/01/2026,Netflix,499\n02/25/2026,Netflix,499";
+    mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: "file://x.csv", file: { text: async () => mixed } }] });
+    await renderScreen(<DiscoverScreen />);
+    await press("Import CSV file");
+    expect(screen.getByText("This file mixes date formats. Use YYYY-MM-DD for all dates and try again.")).toBeTruthy();
+    expect(screen.queryByText("Netflix")).toBeNull();
+  });
+
   const csv = [
     "Date,Description,Amount",
     `${iso(-75).slice(0, 10)},NETFLIX.COM,-15.49`,
@@ -372,6 +439,20 @@ describe("Discover, the results receipt", () => {
     expect(alert.mock.calls.at(-1)?.[1]).not.toContain("A ·");
     await confirmDates();
     expect([...fakeStorage.rows.values()].slice(-2).map(row => row.name)).toEqual(["B", "C"]);
+  });
+
+  it("what the date check listed is what is added, even if another plan is ticked behind the open question", async () => {
+    resetFakes({ rows: tracked(8) });
+    await withScanResults([found({ name: "A" }), found({ name: "B" }), found({ name: "C" })]);
+    fireEvent.press(screen.getByRole("checkbox", { name: "Deselect A" }));
+    await press("Add 2 subscriptions");
+    expect(alert.mock.calls.at(-1)?.[0]).toBe("Confirm renewal dates");
+    expect(alert.mock.calls.at(-1)?.[1]).not.toContain("A ·");
+    await act(async () => { fireEvent.press(screen.getByRole("checkbox", { name: "Select A" })); });
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+    // Ten, the free limit: B and C as confirmed, never the third.
+    expect(fakeStorage.rows.size).toBe(10);
+    expect([...fakeStorage.rows.values()].map((row) => row.name)).not.toContain("A");
   });
 
   it("at the cap nothing is added, and the user is told to upgrade", async () => {
@@ -572,6 +653,22 @@ describe("F244: arriving from the quick-pick arc", () => {
     await renderScreen(<DiscoverScreen />, { settleMs: 300 });
     expect(mockAuth.prompt).toHaveBeenCalledTimes(1);
     expect(routerMock.setParams).toHaveBeenCalledWith({ action: undefined });
+  });
+
+  it("?action=email in a build with no Gmail says so, and offers CSV instead of opening Google", async () => {
+    routeParams.current = { action: "email" };
+    await renderScreen(<DiscoverScreen />, { settleMs: 300 });
+    expect(screen.getByText("Gmail is unavailable in this build. Try a CSV statement instead.")).toBeTruthy();
+    expect(mockAuth.prompt).not.toHaveBeenCalled();
+  });
+
+  it("?action=email before Google's request is ready says to try again in a moment", async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
+    mockAuth.request = null;
+    routeParams.current = { action: "email" };
+    await renderScreen(<DiscoverScreen />, { settleMs: 300 });
+    expect(screen.getByText("Gmail is still loading. Try again in a moment.")).toBeTruthy();
+    expect(mockAuth.prompt).not.toHaveBeenCalled();
   });
 
   it("any other value does nothing", async () => {
