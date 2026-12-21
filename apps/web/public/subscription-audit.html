@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta data-zeno-csp http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-CkA75Rv6/D1vSkTWg6SKhndvWmOigxZLS8cVjdXlld0='">
+<head><meta data-zeno-csp http-equiv="Content-Security-Policy" content="script-src 'self' 'sha256-ESyS2lTnu/krUh0jhOcjwjpLhz7/ovBJc0+lMJ6Lgvw='">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Free subscription audit and renewal checklist | Zeno</title>
@@ -56,6 +56,8 @@ function calculate(){
  out.textContent=fmt.format(year)+' per year.'+cost+' '+advice;
 }
 document.querySelector('section').oninput=calculate;
+// A visitor can type while the rest of the page is still loading.
+if(price.value)calculate();
 currency.onchange=()=>{price.value='';calculate()};
 get('reset').onclick=()=>{
  price.value=uses.value='';get('duplicate').checked=get('critical').checked=false;
