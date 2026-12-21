@@ -1,6 +1,7 @@
 import type { GuideFaq } from "./guide-content";
 // cspell:words Rockstar supabase krea
 // cspell:words wynk airtel runescape mixcloud domestika krisp oura tradingview
+// cspell:words Khanmigo pubg loopcloud
 
 type BillingReview = {
   title: string;
@@ -14,6 +15,122 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "khan-academy": {
+    title: "Khan Academy donations and Khanmigo cancellation",
+    description: "Step-by-step guide to stop a recurring Khan Academy donation or cancel Khanmigo. Check the receipt date, find the right account and confirm the change.",
+    lead: "Check whether your receipt is for a donation or a Khanmigo subscription. The two payments have different controls.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is the donation missing?", a: "Check the address used to donate. Khan Academy says most newer recurring gifts use its donation portal." },
+      { q: "Does cancelling Khanmigo stop donations?", a: "These payments are managed separately. Check your donation settings if you also make a recurring gift." },
+      { q: "How long can I use Khanmigo?", a: "Access continues to the end of your billing period. Cancel before the renewal date to avoid another payment." }
+    ],
+    references: [
+      { label: "Khanmigo cancellation instructions", url: "https://support.khanacademy.org/hc/en-us/articles/21192603565453-How-do-I-cancel-my-Khanmigo-subscription" }
+    ]
+  },
+  "sofi-plus": {
+    title: "How to cancel SoFi Plus in the app or online",
+    description: "Step-by-step guide to cancel SoFi Plus on the web or in the app. Find Membership & Rewards and check how long your benefits last after cancellation.",
+    lead: "Use the Plus membership controls. SoFi provides separate paths for the app and website.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Where is the app shortcut?", a: "Look for the Plus icon at the top of Home, then open the gear icon." },
+      { q: "When do my benefits stop?", a: "SoFi says benefits continue until the end of the billing cycle if you cancel during it." },
+      { q: "Do I need to close an account?", a: "The published Plus instructions use membership settings. You can follow those steps without requesting account closure." }
+    ],
+    references: []
+  },
+  "etsy-plus": {
+    title: "How to cancel Etsy Plus and return to Standard",
+    description: "Step-by-step guide to cancel Etsy Plus in Shop Manager. Check the date your shop returns to Etsy Standard and what happens to unused monthly credits.",
+    lead: "Your shop returns to Etsy Standard when the Plus cycle ends. Check your credits before that date.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will my shop close?", a: "Etsy says the shop returns to Standard when the Plus term ends." },
+      { q: "Can I use the current benefits until then?", a: "Yes. Your subscription dashboard shows the final day of access." },
+      { q: "Do unused credits carry over?", a: "Etsy Plus credits expire each cycle. Review the remaining credits before the cycle ends." }
+    ],
+    references: []
+  },
+  "pubg-plus": {
+    title: "Is PUBG Plus a recurring charge?",
+    description: "Step-by-step guide to checking a PUBG Plus purchase. Identify the BATTLEGROUNDS upgrade, compare it with your receipt and investigate a repeating charge.",
+    lead: "PUBG describes BATTLEGROUNDS Plus as a one-time upgrade. There is no monthly renewal to cancel for that purchase.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is there no monthly cancellation button?", a: "The official announcement describes Plus as a single purchase." },
+      { q: "Does the original launch price still apply?", a: "Do not rely on the launch price. PUBG later announced changes to the purchase options, including in-game currencies." },
+      { q: "What should I check for a second charge?", a: "Compare both receipts and transaction dates. The product name and merchant can help you distinguish separate purchases." }
+    ],
+    references: [
+      { label: "PUBG update on Plus purchase options", url: "https://pubg.com/en/news/10041?category=notice" }
+    ]
+  },
+  "make-com": {
+    title: "How to cancel Make.com and protect team access",
+    description: "Step-by-step guide to cancel Make.com as an owner or admin. Review which team stays, check the Free plan limits and find the confirmation email.",
+    lead: "Free supports one team. Check which team you want to retain and whether you already own another Free organisation before confirming.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can a regular team member cancel?", a: "Make restricts cancellation to owners and admins." },
+      { q: "Do unused credits move to Free?", a: "Make says unused credits do not transfer when you move to Free." },
+      { q: "What if I have several organisations?", a: "Only one can have the Free plan. Review the warning carefully because scenarios cannot run in an unlicensed organisation." }
+    ],
+    references: []
+  },
+  "loopcloud": {
+    title: "How to check Loopcloud renewal and save your files",
+    description: "Step-by-step guide to reviewing Loopcloud renewal with support. Back up cloud files and check what happens to your points and purchased samples.",
+    lead: "Back up your own cloud files before cancelling. Loopcloud says stored files may be deleted after a retention period of up to 90 days.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "What happens to unused points?", a: "Loopcloud freezes unused points until you subscribe again." },
+      { q: "Can I keep the samples I bought?", a: "Yes. The FAQ distinguishes purchased samples from your own uploaded cloud files." },
+      { q: "Is there a verified cancel button?", a: "The public FAQ explains retention but does not establish a current button sequence. Ask support to confirm the route for your plan." }
+    ],
+    references: [
+      { label: "Loopcloud account and plan options", url: "https://www.loopcloud.com/cloud/subscriptions/plans" }
+    ]
+  },
+  "raycast-pro": {
+    title: "How to cancel Raycast Pro on the web or iOS",
+    description: "Step-by-step guide to cancel Raycast Pro from Account Settings or the iOS App Store. Check when you return to Free and what happens to AI credits.",
+    lead: "Raycast directs iOS purchases to Apple. For subscriptions started on the website, use Raycast Account Settings.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "When will I return to Free?", a: "Raycast keeps paid benefits active through the current term, then moves you to Free." },
+      { q: "Can I use remaining AI credits on Free?", a: "The manual says you need an active paid subscription to use credits." },
+      { q: "Can Raycast cancel my Apple purchase?", a: "Raycast says an iOS subscription must be managed through your iOS device." }
+    ],
+    references: []
+  },
+  "melodics": {
+    title: "How to cancel Melodics before the next payment",
+    description: "Step-by-step guide to cancel Melodics online or with Apple. Find the correct account, check the renewal deadline and see when trial or paid access ends.",
+    lead: "Melodics recommends allowing at least 24 hours before renewal. Check whether Apple or Melodics took your payment.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is the cancel option missing?", a: "Check whether you used a different account or paid through the App Store." },
+      { q: "Does my trial stop immediately?", a: "Melodics says access continues through the trial or the period already paid for." },
+      { q: "How early should I cancel?", a: "Allow at least 24 hours before the next renewal to avoid another charge." }
+    ],
+    references: []
+  },
+  "nike-run-club": {
+    title: "Is Nike Run Club part of a paid membership?",
+    description: "Step-by-step guide to checking a charge you associate with Nike Run Club. Review Nike’s free membership and identify the merchant on your receipt.",
+    lead: "Nike lists Run Club among its membership apps and says membership is free. Check what was billed before trying to cancel anything.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Is there a standard Nike membership fee?", a: "Nike says membership is free." },
+      { q: "Why does the receipt matter?", a: "The merchant and product identify what you paid for. Using Run Club alone cannot explain a recurring charge." },
+      { q: "Should I delete my Nike account?", a: "Identify the billed product first. Removing a Nike account cannot verify the status of a separate subscription." }
+    ],
+    references: [
+      { label: "Nike Run Club overview", url: "https://www.nike.com/nrc-app" }
+    ]
+  },
   "wynk-music": {
     title: "How to check a Wynk Music charge with Airtel",
     description: "Step-by-step guide to checking a Wynk Music charge on your Airtel bill. Identify the active service, request cancellation and confirm whether it will renew.",

@@ -23,6 +23,15 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["khan-academy", "support.khanacademy.org", "Manage Donation"],
+    ["sofi-plus", "support.sofi.com", "Membership & Rewards"],
+    ["etsy-plus", "help.etsy.com", "Your subscription"],
+    ["pubg-plus", "pubg.com", "one-time upgrade"],
+    ["make-com", "help.make.com", "My Plan"],
+    ["loopcloud", "www.loopcloud.com", "Cloud Storage"],
+    ["raycast-pro", "manual.raycast.com", "Manage Subscription"],
+    ["melodics", "support.melodics.com", "24 hours"],
+    ["nike-run-club", "www.nike.com", "membership is free"],
     ["wynk-music", "www.airtel.in", "Help & Support"],
     ["wow-presents-plus", "www.wowpresentsplus.com", "Confirm Cancellation"],
     ["runescape-membership", "support.runescape.com", "Jagex Account Management"],

@@ -74,6 +74,11 @@ describe("catalog invariants — every one of the entries", () => {
 
   // F171: 39 guides have steps written for their service; the rest are the
   // five general steps with the name filled in. The site says which (D16).
+  it("does not treat the one-time PUBG Plus upgrade as a monthly subscription price", () => {
+    expect(services.find(s => s.slug === "pubg-plus")!.defaultMonthlyPrice).toBeNull();
+    expect(findServiceBySlug("pubg-plus")!.defaultMonthlyPrice).toBeUndefined();
+  });
+
   it("sends Clue and Simplifi readers to official billing instructions", () => {
     for (const [slug, host, step] of [
       ["clue-plus", "support.helloclue.com", "Paddle"],
@@ -98,8 +103,8 @@ describe("catalog invariants — every one of the entries", () => {
 
   it("distinguishes general and researched guides independently of the name", () => {
     const general = services.filter((s) => isGeneralCancelGuide(s.name, s.cancelGuide));
-    expect(general.length).toBe(430);
-    expect(services.length - general.length).toBe(79);
+    expect(general.length).toBe(421);
+    expect(services.length - general.length).toBe(88);
     expect(isGeneralCancelGuide("Netflix", findServiceBySlug("netflix")!.cancellationGuideSteps)).toBe(false);
     const twitch = services.find((s) => s.slug === "twitch")!;
     expect(isGeneralCancelGuide(twitch.name, twitch.cancelGuide)).toBe(true);

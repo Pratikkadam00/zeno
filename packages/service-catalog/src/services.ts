@@ -64,6 +64,15 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "khan-academy": "https://support.khanacademy.org/hc/en-us/articles/202483820-How-can-I-manage-or-cancel-my-recurring-donation",
+  "sofi-plus": "https://support.sofi.com/hc/en-us/articles/33190212205965-How-do-I-cancel-SoFi-Plus",
+  "etsy-plus": "https://help.etsy.com/hc/en-us/articles/360001589928-What-is-Etsy-Plus?segment=selling",
+  "pubg-plus": "https://pubg.com/en-asia/news/383",
+  "make-com": "https://help.make.com/cancel-your-subscription",
+  "loopcloud": "https://www.loopcloud.com/cloud/faq",
+  "raycast-pro": "https://manual.raycast.com/billing",
+  "melodics": "https://support.melodics.com/en/articles/6880119-how-to-manage-your-melodics-plan-and-payments",
+  "nike-run-club": "https://www.nike.com/membership/",
   "wynk-music": "https://www.airtel.in/contact-us/",
   "wow-presents-plus": "https://www.wowpresentsplus.com/help/articles/how-do-i-cancel-my-subscription",
   "runescape-membership": "https://support.runescape.com/hc/en-gb/articles/43699154194705-Managing-Subscriptions",
@@ -103,6 +112,60 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "khan-academy": [
+    "For a recurring donation started in September 2022 or later, use the donation portal linked in Khan Academy’s article. Sign in with the donor email.",
+    "Look under Recurring Donation for Khan Academy and open Manage Donation. Complete cancellation and save the confirmation.",
+    "For donations started before September 2022, contact the donation team using the email in the official guide.",
+    "For Khanmigo instead, open the Khanmigo tab in Settings. Select Cancel Khanmigo Subscription, confirm in the prompt and refresh to see the end date."
+  ],
+  "sofi-plus": [
+    "Sign in to the SoFi account with the Plus membership.",
+    "In the app, tap Plus at the top of Home and open the gear icon. You can also reach it through your profile under Membership & Rewards.",
+    "On the website, open your profile and choose Membership & Rewards. Select Manage your Membership on the left.",
+    "Follow the membership cancellation prompts on your chosen device. Save the result and check the current billing cycle end date."
+  ],
+  "etsy-plus": [
+    "Sign in to the seller account and open Shop Manager on Etsy.com.",
+    "Choose Settings and open Your subscription.",
+    "Select the cancellation option for Etsy Plus and finish the prompts.",
+    "Read the last day of Plus access in the subscription dashboard. Check your payment account after that date for the subscription fee."
+  ],
+  "pubg-plus": [
+    "Open the purchase receipt and check the exact product title and platform.",
+    "Compare the title with BATTLEGROUNDS Plus in the official product announcement. Check the purchase date against the transaction history.",
+    "If you see a recurring charge, check its merchant and product separately. A Plus upgrade receipt alone does not explain repeated charges.",
+    "Ask the billing platform to identify any charge you cannot match. Keep the transaction reference for that enquiry."
+  ],
+  "make-com": [
+    "Sign in as the organisation owner or an admin. Choose Org in the sidebar and open Subscription under My Plan.",
+    "In Manage, choose Cancel subscription. Give a reason, review the features you will lose and continue.",
+    "If asked, select the team to retain. Check the warning about other Free organisations and the effect on running scenarios.",
+    "Acknowledge the changes and confirm cancellation. Look for the email from Make and check your billing cycle end date."
+  ],
+  "loopcloud": [
+    "Save a local copy of the content you placed in Cloud Storage. Verify that the files open before changing your plan.",
+    "Open My Account and check which Loopcloud plan is active. Record the account email and renewal details.",
+    "Use the Support link on the official FAQ to request help stopping renewal if the account controls are unclear. Ask for the effective date.",
+    "Check for written confirmation. Treat the plan as active until you can verify that renewal has stopped."
+  ],
+  "raycast-pro": [
+    "Check where the plan began. In Raycast, Settings under Account also identifies a team that manages your plan.",
+    "For a website purchase, follow the Account Settings link in the billing manual and choose the option to cancel your subscription.",
+    "For iOS billing, open Raycast settings and tap Subscription. Choose Manage Subscription and finish cancellation in the App Store.",
+    "Check the next renewal date and save the cancellation result. If a team manages billing, ask the person with billing permission to review the plan."
+  ],
+  "melodics": [
+    "For a direct purchase, open the subscription link in the Melodics support article and sign in with the account that holds your plan.",
+    "Choose Cancel subscription and follow the prompts on the subscription page.",
+    "For an Apple purchase, open Settings on your iPhone or iPad. Tap your name, then Subscriptions. Choose Melodics and cancel there.",
+    "Review the end date of your trial or paid period and save the confirmation."
+  ],
+  "nike-run-club": [
+    "Find the transaction date, amount and merchant on your receipt. Look for the exact product or service name.",
+    "Compare the description with Nike’s official membership page. Standard Nike membership has no recurring fee.",
+    "If the receipt identifies another paid service, review that service with the billing provider listed on the receipt.",
+    "If the charge is still unclear, ask the merchant to identify the purchase. Keep the transaction reference and avoid sharing full payment details."
+  ],
   "wynk-music": [
     "Find the date, description and amount on the Airtel bill. Check whether the item is a separate recurring charge or part of a bundle.",
     "Use Help & Support in the Airtel app or call 121 from your Airtel number. Airtel lists a charge for advisor access.",
@@ -913,7 +976,7 @@ RuneScape Membership|gaming|https://www.runescape.com|12.49
 Old School RuneScape|gaming|https://oldschool.runescape.com|12.49
 Fortnite Crew|gaming|https://www.fortnite.com/fortnite-crew|11.99
 GTA+|gaming|https://www.rockstargames.com/gta-plus|7.99
-PUBG Plus|gaming|https://pubg.com|12.99
+PUBG Plus|gaming|https://pubg.com|
 Meta Quest+|gaming|https://www.meta.com/quest/meta-quest-plus|7.99
 Shadow PC|gaming|https://shadow.tech|29.99
 Boosteroid|gaming|https://boosteroid.com|9.89
