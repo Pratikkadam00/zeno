@@ -36,6 +36,12 @@
       "package": "plist",
       "reason": "Uncontrolled recursion in the binary property-list parser (first seen by the audit gate 2026-12-22). Not in the API's or the website's production dependencies (npm ls plist --omit=dev: none, 2026-12-22) and not in the app bundle (no plist code in the release APK's index.android.bundle, same day). It is reached only through Node-side iOS build tooling (expo -> @expo/config-plugins -> xcode -> simple-plist 1.3.1 -> plist 3.1.1), which reads this repository's own generated Info.plist and project files, never attacker-supplied input. The fix is plist 5.0.1+, a semver-major that simple-plist (^3.0.5) and Expo 56's tooling do not accept; it clears with the Expo SDK upgrade.",
       "expires": "2027-01-31"
+    },
+    {
+      "advisory": "GHSA-wp8c-jm64-5g84",
+      "package": "parse5",
+      "reason": "Denial of service when parsing HTML with a wrongly paired low surrogate (first seen by the audit gate 2026-12-22). Test tooling only: parse5 7.3.0 is reached solely through jsdom 20.0.3, the browser stand-in the website's vitest suite and jest-expo's jest-environment-jsdom run in (npm ls parse5 --omit=dev: none, 2026-12-22). It is not in the API, the website's production build or the app bundle, and the only HTML it parses is this repository's own rendered test output, never input from a visitor. The fix is parse5 8.1.1+, which npm reaches only through jsdom 31, a semver-major that jest-environment-jsdom 29 (jest-expo 56) does not accept; it clears with the Expo SDK upgrade or a tested jsdom upgrade for the website suite.",
+      "expires": "2027-01-31"
     }
   ]
 }
