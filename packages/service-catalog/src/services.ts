@@ -64,6 +64,12 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "bolt-new": "https://support.bolt.new/account-and-subscription/billing",
+  "fathom": "https://help.fathom.video/en/articles/5290753",
+  "goodnotes-pro": "https://support.goodnotes.com/hc/en-us/articles/7942745861775-Cancel-Trial-or-Subscription-on-Android-Windows-or-Web",
+  "splice-sounds": "https://support.splice.com/en/articles/8652611-how-do-i-cancel-my-splice-plan",
+  "landr-studio": "https://support.landr.com/hc/en-us/articles/6578740378007-How-do-I-cancel-my-LANDR-Studio-subscription",
+  "v0-by-vercel": "https://v0.app/docs/account",
   "pluralsight": "https://help.pluralsight.com/hc/en-us/articles/24357203231508-Canceling-an-individual-subscription",
   "sketch": "https://www.sketch.com/support/subscriptions/manage/cancel-trial-or-subscription/",
   "lovable": "https://docs.lovable.dev/introduction/manage-subscription",
@@ -150,6 +156,42 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "bolt-new": [
+    "Log in to Bolt. In the sidebar on the homepage, click your account or workspace name, then click Subscription.",
+    "On the Billing & usage page, under Billing details, click Cancel subscription. Click Yes, cancel.",
+    "Select a reason and click Continue cancelling. In the Before you go dialog, click Cancel subscription.",
+    "Check Billing & usage for the end date. Until then, Resume subscription under Billing details undoes the cancellation."
+  ],
+  "fathom": [
+    "Check your plan type. Fathom says a Team plan is cancelled by emailing success@fathom.video.",
+    "For an individual plan, log in to your Fathom account and head to Settings. Scroll down to Premium Features.",
+    "Click Downgrade to Free. Then click Cancel Plan to complete the downgrade.",
+    "Note your billing date. Fathom says the subscription ends then and no further charges are attempted."
+  ],
+  "goodnotes-pro": [
+    "Use the Goodnotes app from the store where you first subscribed: Galaxy Store, Google Play, Microsoft Store or the web. Sign in with the same account and sign-in method.",
+    "Open the Goodnotes menu on the upper right. Tap your name to open Manage Account, then Subscription.",
+    "Tap Manage Subscription, then Cancel Subscription. A Google Play plan can also be cancelled in the Google Play app under Payments and Subscriptions.",
+    "Do this at least one day before the renewal date. An App Store plan is cancelled on your iPhone or iPad; Goodnotes has a separate article for it."
+  ],
+  "splice-sounds": [
+    "Decide whether a pause is enough. Splice says you can pause a plan for up to two months without being charged.",
+    "Spend the credits you want to use. Splice says unspent credits expire 28 days after the final billing period.",
+    "Sign in and visit the plans page. Select the cancel button for your subscription.",
+    "Go through the cancellation survey to the end. The plan stays active until the current billing period ends."
+  ],
+  "landr-studio": [
+    "Sign in to LANDR and open your account settings.",
+    "Go to Plans & Credits and find your LANDR Studio plan.",
+    "Click Manage on the plan and choose to cancel it. LANDR's article does not list the screens after this, so follow what is shown.",
+    "Return to Plans & Credits and check the plan no longer shows a renewal. Contact LANDR support through its help centre if it does."
+  ],
+  "v0-by-vercel": [
+    "Select the scope whose subscription you want to cancel, using the dropdown at the top left of the page.",
+    "Open the user menu in the bottom-left corner and click Settings.",
+    "Click Billing in the sidebar. In the Current Plan section, click Cancel Plan.",
+    "Check the Current Plan section afterwards. v0 says the account moves to the free plan at the end of the current billing period."
+  ],
   "pluralsight": [
     "Check where you subscribed. A plan bought through Apple or Google is managed on that platform, not on Pluralsight's website.",
     "Sign in to your Skills account. Click your avatar in the navigation menu and click Account settings, then the Subscription & Billing tab.",

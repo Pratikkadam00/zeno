@@ -23,6 +23,12 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["bolt-new", "support.bolt.new", "Continue cancelling"],
+    ["fathom", "help.fathom.video", "Premium Features"],
+    ["goodnotes-pro", "support.goodnotes.com", "Manage Account"],
+    ["splice-sounds", "support.splice.com", "cancellation survey"],
+    ["landr-studio", "support.landr.com", "Plans & Credits"],
+    ["v0-by-vercel", "v0.app", "Current Plan section"],
     ["pluralsight", "help.pluralsight.com", "Confirm cancellation"],
     ["sketch", "www.sketch.com", "Switch Workspace"],
     ["lovable", "docs.lovable.dev", "Downgrade to free"],

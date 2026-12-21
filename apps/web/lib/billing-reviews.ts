@@ -7,6 +7,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words incogni coveron surfshark tunnelbear resubscribing
 // cspell:words trainerroad udio jottacloud
 // cspell:words pluralsight ideogram
+// cspell:words goodnotes landr
 
 type BillingReview = {
   title: string;
@@ -20,6 +21,78 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "bolt-new": {
+    title: "How to cancel a Bolt.new subscription",
+    description: "Step-by-step guide to cancel Bolt.new from the Billing & usage page. The plan stays active until the billing period ends, then drops to the Free plan.",
+    lead: "Bolt says a cancelled plan stays active until the end of the billing period and unused tokens remain available during that time.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Is downgrading to Free different from cancelling?", a: "No. Bolt's billing article says downgrading to the Free plan is the same as cancelling." },
+      { q: "Can I undo a cancellation?", a: "Before it takes effect, yes. Bolt says to click Resume subscription under Billing details." },
+      { q: "What happens to my tokens?", a: "Bolt says unused tokens stay available until the period ends. After that the limit drops to the Free-tier level." }
+    ],
+    references: []
+  },
+  "fathom": {
+    title: "How to cancel Fathom Premium",
+    description: "Step-by-step guide to cancel Fathom Premium from Settings by downgrading to Free. Team plans are cancelled by email, and charges stop at the billing date.",
+    lead: "Fathom says the subscription ends at the end of the billing date and no further charges are attempted. Team plans are cancelled by email.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "When does Fathom Premium end?", a: "Fathom says at the end of the billing date, after you click Cancel Plan or Downgrade to Free." },
+      { q: "Can I cancel immediately?", a: "Fathom says to contact help@fathom.video if you need the plan cancelled at once." },
+      { q: "How do I cancel a Team plan?", a: "Not in Settings. Fathom says to reach out to success@fathom.video." }
+    ],
+    references: []
+  },
+  "goodnotes-pro": {
+    title: "How to cancel Goodnotes on Android, Windows or web",
+    description: "Step-by-step guide to cancel Goodnotes Pro in the app you subscribed from. Cancel at least one day before renewal; deleting the account does not cancel it.",
+    lead: "Goodnotes says deleting your account or uninstalling the app does not cancel the renewal. Cancel at least one day before the renewal date.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Does deleting my Goodnotes account cancel the subscription?", a: "No. Goodnotes says deleting the account or uninstalling the app will not cancel the renewal." },
+      { q: "Why is there no Manage Subscription option?", a: "Goodnotes says you may be signed in to a different account, or using the app from a different store than you subscribed in." },
+      { q: "How late can I cancel?", a: "Goodnotes says anytime at least one day before each renewal date. You keep access until the subscription expires." }
+    ],
+    references: []
+  },
+  "splice-sounds": {
+    title: "How to cancel or pause a Splice plan",
+    description: "Step-by-step guide to cancel Splice Sounds from the plans page. Unspent credits expire 28 days after the final billing period; a pause keeps them instead.",
+    lead: "Splice says unspent credits expire 28 days after the final billing period. Sounds you already purchased stay yours to use and re-download.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "What happens to my Splice credits?", a: "Splice says unspent credits expire 28 days after the final billing period. Resubscribing within 28 days restores them." },
+      { q: "Can I pause instead of cancelling?", a: "Yes. Splice says you can pause for up to two months, with no charge and no credit spending during the pause." },
+      { q: "Do I keep the sounds I downloaded?", a: "Splice says you can still use, access and re-download sounds you have already purchased." }
+    ],
+    references: []
+  },
+  "landr-studio": {
+    title: "How to cancel a LANDR Studio plan",
+    description: "Step-by-step guide to cancel LANDR Studio in your account settings under Plans & Credits. Monthly and yearly plans auto-renew until you change them there.",
+    lead: "LANDR says Studio plans auto-renew by default. Monthly and yearly plans are cancelled in your account settings under Plans & Credits.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Does LANDR Studio renew by itself?", a: "Yes. LANDR says Studio plans are set to auto-renew by default." },
+      { q: "Where is the cancel option?", a: "LANDR says in your account settings under Plans & Credits. Click Manage on your plan." },
+      { q: "Does this cover yearly plans?", a: "Yes. LANDR's article says both monthly and yearly plans can be cancelled there." }
+    ],
+    references: []
+  },
+  "v0-by-vercel": {
+    title: "How to cancel a v0 subscription",
+    description: "Step-by-step guide to cancel V0 by Vercel from Settings, then Billing. Select the right team or personal scope first; the plan ends with the billing period.",
+    lead: "v0 says cancelling moves the account to the free plan at the end of the current billing period. Select the right scope first.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Why can't I find my v0 plan?", a: "Check the scope. v0 says to select the team or personal scope whose subscription you want to cancel, top left." },
+      { q: "When does the paid plan stop?", a: "v0 says the account moves to the free plan at the end of the current billing period." },
+      { q: "Where is Cancel Plan?", a: "In Settings, under Billing, in the Current Plan section." }
+    ],
+    references: []
+  },
   "pluralsight": {
     title: "How to cancel a Pluralsight Skills subscription",
     description: "Step-by-step guide to cancel Pluralsight from the Subscription & Billing tab. Apple and Google purchases are cancelled in those stores, not on the website.",
