@@ -6,6 +6,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words viaplay benzinga beatport smugmug flickr resubscription
 // cspell:words incogni coveron surfshark tunnelbear resubscribing
 // cspell:words trainerroad udio jottacloud
+// cspell:words pluralsight ideogram
 
 type BillingReview = {
   title: string;
@@ -19,6 +20,54 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "pluralsight": {
+    title: "How to cancel a Pluralsight Skills subscription",
+    description: "Step-by-step guide to cancel Pluralsight from the Subscription & Billing tab. Apple and Google purchases are cancelled in those stores, not on the website.",
+    lead: "Pluralsight says cancelling stops the next charge and paid access continues until the expiration date. Cancelling a free trial ends access immediately.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "What can I access after cancelling?", a: "Pluralsight says paid content and features stay available until your subscription's expiration date." },
+      { q: "Is cancelling the same as deleting my account?", a: "No. Pluralsight says you can still log in, and your history and certificates of completion stay." },
+      { q: "What happens if I cancel a free trial?", a: "Pluralsight says you lose access to paid content and features immediately." }
+    ],
+    references: []
+  },
+  "sketch": {
+    title: "How to cancel Sketch and keep your documents",
+    description: "Step-by-step guide to cancel Sketch as a Workspace Admin from Settings, then Billing. Download documents within 90 days, before the Workspace is deleted.",
+    lead: "Sketch says documents become read-only after cancellation and the Workspace is permanently deleted 90 days later. Download what you need first.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Who can cancel a Sketch subscription?", a: "A Workspace Admin, from the web app. Sketch says to contact support if you no longer have the Admin email address." },
+      { q: "How long do my documents stay?", a: "Sketch says it permanently deletes the Workspace and all documents 90 days after cancellation or expiration." },
+      { q: "Can I come back?", a: "Within 90 days, if you have not deleted the Workspace yourself. Sketch says to contact its support team." }
+    ],
+    references: []
+  },
+  "lovable": {
+    title: "How to cancel Lovable by downgrading to Free",
+    description: "Step-by-step guide to cancel Lovable. There is no cancel button: open Plans & credit usage, select Manage, then Downgrade to free. iOS plans go through Apple.",
+    lead: "Lovable says there is no cancel button. You cancel by downgrading to Free, and the paid plan stays active until the billing period ends.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Where is the cancel button?", a: "There is none. Lovable says you cancel by selecting Manage on your plan card, then Downgrade to free." },
+      { q: "What happens to my unused credits?", a: "Lovable says monthly and rollover credits cannot be used on Free. Top-up and bonus credits stay usable until they expire." },
+      { q: "I subscribed in the iOS app. How do I cancel?", a: "Through Apple. Lovable says the plan card then shows Managed by App Store, and only the member who subscribed can cancel." }
+    ],
+    references: []
+  },
+  "ideogram": {
+    title: "How to cancel Ideogram before the next renewal",
+    description: "Step-by-step guide to cancel Ideogram from Wallet & Billing. Cancel at least 5 days before the renewal date; iOS app subscriptions are cancelled with Apple.",
+    lead: "Ideogram says to cancel at least 5 days before your renewal date, or the next charge may still be processed. It does not offer refunds.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "How late can I cancel?", a: "Ideogram's terms require cancelling five days before the renewal date. Later than that, the next charge may still go through." },
+      { q: "Does Cancel downgrade stop my subscription?", a: "No. Ideogram says that only removes a scheduled move to a lower plan. Use Manage billing to stop renewal." },
+      { q: "I subscribed in the iOS app. Can I cancel on the website?", a: "No. Ideogram says cancelling on the website will not stop Apple's charges. Cancel in the App Store." }
+    ],
+    references: []
+  },
   "hey-email": {
     title: "How to cancel HEY email and close the account",
     description: "Step-by-step guide to cancel Hey Email from Billing & Invoices in a desktop browser. Cancelling stops renewal; closing the account is a separate step.",

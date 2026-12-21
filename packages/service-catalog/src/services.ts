@@ -64,6 +64,10 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "pluralsight": "https://help.pluralsight.com/hc/en-us/articles/24357203231508-Canceling-an-individual-subscription",
+  "sketch": "https://www.sketch.com/support/subscriptions/manage/cancel-trial-or-subscription/",
+  "lovable": "https://docs.lovable.dev/introduction/manage-subscription",
+  "ideogram": "https://docs.ideogram.ai/plans-and-billing/billing-and-subscriptions/cancelling-your-subscription",
   "hey-email": "https://help.hey.com/article/749-how-do-i-cancel-my-hey-account",
   "trainerroad": "https://support.trainerroad.com/hc/en-us/articles/115002725763-How-to-Cancel-Your-Subscription-or-Delete-Your-Account",
   "monarch-money": "https://help.monarch.com/hc/en-us/articles/22342836013204-Canceling-Your-Subscription",
@@ -146,6 +150,30 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "pluralsight": [
+    "Check where you subscribed. A plan bought through Apple or Google is managed on that platform, not on Pluralsight's website.",
+    "Sign in to your Skills account. Click your avatar in the navigation menu and click Account settings, then the Subscription & Billing tab.",
+    "Click Cancel, then Yes, cancel my plan, then Confirm cancellation. The steps shown are Pluralsight's for the United States; other regions have their own tab in the article.",
+    "Check the expiration date on the same tab. If it says you have the Free limited library, there is no subscription to cancel."
+  ],
+  "sketch": [
+    "Log in to Sketch on the web as an Admin. Click the Switch Workspace icon in the top left corner and check the right Workspace name is showing.",
+    "Click the Settings icon at the top of the left sidebar, then click Billing.",
+    "Click Cancel Subscription and confirm. The confirmation prompt gives the exact date your access ends.",
+    "Download the documents you need. Sketch says they are read-only after cancellation and the Workspace is deleted after 90 days."
+  ],
+  "lovable": [
+    "On the web, go to Workspace settings, then Plans & credit usage. Workspace owners and admins can do this. On a phone, use the browser, not the Lovable app.",
+    "Select Manage on your plan card. If the card says Managed by App Store, cancel through Apple instead.",
+    "Select Downgrade to free and complete the downgrade flow. The credits dropdown cannot be used for this.",
+    "Check the plan card for the pending change. Until the period ends, the dialog shows Cancel downgrade if you change your mind."
+  ],
+  "ideogram": [
+    "Check where you subscribed. An iOS app subscription is cancelled in the App Store. For a team, switch to the team's workspace; only the team owner can cancel.",
+    "Click your avatar at the bottom of the sidebar and select Wallet & Billing. Note the Renews on date and cancel at least 5 days before it.",
+    "Click Manage billing on the plan card. In the billing portal, open your plan under Active plans and click Cancel plan, then Cancel plan again to confirm.",
+    "Wait for the Plan canceled page, which shows the date your access ends. The cancellation is done once you see it."
+  ],
   "hey-email": [
     "In a desktop browser, go to app.hey.com/accounts and click your HEY email address. Click Export Your Data first to save your emails and contacts.",
     "Click Billing & Invoices, then Close your account. Click OK, cancel my subscription.",
