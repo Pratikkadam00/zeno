@@ -64,6 +64,21 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "wynk-music": "https://www.airtel.in/contact-us/",
+  "wow-presents-plus": "https://www.wowpresentsplus.com/help/articles/how-do-i-cancel-my-subscription",
+  "runescape-membership": "https://support.runescape.com/hc/en-gb/articles/43699154194705-Managing-Subscriptions",
+  "educative": "https://www.educative.io/faq/subscription-faq",
+  "eight-sleep": "https://help.eightsleep.com/en_us/can-i-cancel-my-autopilot-membership-Bkbr7s9rn",
+  "mixcloud-premium": "https://help.mixcloud.com/hc/en-us/articles/360004030660-How-do-I-cancel-my-subscription",
+  "rise-sleep": "https://help.risescience.com/hc/en-us/articles/4405170267287-How-do-I-cancel-my-RISE-subscription",
+  "domestika-plus": "https://support.domestika.org/hc/en-us/articles/4417474796817-I-don-t-want-to-renew-my-Domestika-Plus-how-can-I-do-this",
+  "sleep-cycle-premium": "https://support.sleepcycle.com/hc/en-us/articles/207392945-How-To-Cancel-a-Premium-Subscription",
+  "krisp": "https://help.krisp.ai/hc/en-us/articles/4404752755730-Cancel-the-subscription-for-your-Krisp-account",
+  "garmin-connect-plus": "https://support.garmin.com/en-AU/?faq=6c11hgZZ2I3ynVwjJ9JQD9",
+  "seeking-alpha-premium": "https://help.seekingalpha.com/premium/how-can-i-manage-my-subscription",
+  "roll20-plus": "https://help.roll20.net/hc/en-us/articles/28498997049879-Cancelling-and-Refunding-Subscriptions",
+  "oura-membership": "https://support.ouraring.com/hc/en-us/articles/4409086524819-Oura-Membership",
+  "tradingview-essential": "https://www.tradingview.com/support/solutions/43000471719-i-d-like-to-cancel-the-automatic-renewal-of-my-subscription-that-was-purchased-through-the-website/",
   "magnific-ai": "https://www.magnific.com/ai/docs/subscriptions-and-refunds",
   "supabase-pro": "https://supabase.com/docs/guides/platform/manage-your-subscription",
   "render": "https://render.com/docs/team-members",
@@ -88,6 +103,96 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "wynk-music": [
+    "Find the date, description and amount on the Airtel bill. Check whether the item is a separate recurring charge or part of a bundle.",
+    "Use Help & Support in the Airtel app or call 121 from your Airtel number. Airtel lists a charge for advisor access.",
+    "Ask which service is active and whether it renews. If it is a separate paid add-on, ask to stop that renewal and confirm any effect on the rest of the plan.",
+    "Keep the request reference and check the next bill. For a complaint about an Airtel mobile charge, Airtel lists 198."
+  ],
+  "wow-presents-plus": [
+    "Check who billed you. For Apple, Google Play, Roku or Amazon purchases, open the matching store link in the WOW help article.",
+    "For web billing, sign in and open your avatar menu. Under Billing and Subscription, choose Manage Subscription and start cancellation.",
+    "Decline the pause offer and continue with cancellation. You can skip the optional survey.",
+    "Choose Confirm Cancellation. Look for the confirmation window and email, or check that settings show Canceled."
+  ],
+  "runescape-membership": [
+    "Find the original payment provider. For Steam, Apple, Google or BoaCompra purchases, use the matching provider link in the RuneScape support article.",
+    "For a linked character, open Jagex Account Management. Choose Subscriptions and use Manage beside the character you pay for.",
+    "For an older account, use Account Settings and choose the RuneScape username option below the main login. Enter the original login name or email.",
+    "Follow the cancellation prompts for that membership. Save the renewal status and check the character name again."
+  ],
+  "educative": [
+    "Sign in to the Educative account used for the subscription.",
+    "Open the account’s Transactions page. Match the subscription to the payment on your receipt.",
+    "Use the option to stop automatic renewal for that subscription and complete any prompts.",
+    "Check the end date and save confirmation that another billing period is no longer scheduled."
+  ],
+  "eight-sleep": [
+    "In the Eight Sleep app, open the gear icon and choose Profile.",
+    "Scroll to Manage Autopilot plan. Open Autopilot plan and select Cancel plan.",
+    "Continue through all the prompts. Leaving after the first selection can leave the process unfinished.",
+    "Save the confirmation and current cycle end date. Review any alarms or schedules you rely on before that date."
+  ],
+  "mixcloud-premium": [
+    "Sign in on the Mixcloud website. On desktop, open your profile picture, choose Settings and select Payments.",
+    "Open My billing info to enter the payment portal.",
+    "Check which plan is Premium and choose Cancel plan beside that entry.",
+    "Read the effective date, then choose Cancel plan again to confirm. Keep a copy of the result."
+  ],
+  "rise-sleep": [
+    "Open RISE and tap your profile icon in the upper right.",
+    "Open Subscription and select Cancel Subscription Renewal.",
+    "For a website purchase, confirm inside RISE. If the app opens Apple or Google Play, finish cancellation with that store.",
+    "Check that renewal is off before removing the app or deleting the account."
+  ],
+  "domestika-plus": [
+    "Sign in to the profile that holds your Plus membership.",
+    "On the website, open Subscriptions in your account. Choose the cancellation option for Plus and follow the prompts.",
+    "On Android, use Manage subscription under Domestika Plus. If you purchased on iOS, finish the process in the App Store when redirected.",
+    "Look for confirmation and check the end of your paid period in the account."
+  ],
+  "sleep-cycle-premium": [
+    "For Paddle, open the purchase confirmation email and follow its subscription cancellation link. Complete the prompts in the Paddle portal.",
+    "For FastSpring, use its cancellation service or open Profile in Sleep Cycle. Choose More, Account, Manage account, then Subscription and Cancel.",
+    "For Apple or Google Play, select Sleep Cycle in the purchasing store account’s subscriptions and cancel there.",
+    "For Huawei AppGallery, open Account centre and find subscription payments under Payment and purchases. Select Sleep Cycle and stop renewal."
+  ],
+  "krisp": [
+    "Sign in to the Krisp dashboard and check that you have the correct account or team.",
+    "Open Settings and go to Billing. Find Plan Details.",
+    "Open Manage Subscription and choose Downgrade beneath your current plan. Complete the prompts.",
+    "Check when the current cycle ends and let teammates know when their paid access will change."
+  ],
+  "garmin-connect-plus": [
+    "Sign in to the Garmin Account Management Portal through the official help page.",
+    "Open Subscription & Service Plans. Find Garmin Connect+ and choose Manage.",
+    "Select Cancel Plan. Choose Confirm to complete the request.",
+    "Review the updated plan status and keep the confirmation for your records."
+  ],
+  "seeking-alpha-premium": [
+    "Sign in to Seeking Alpha and choose Account Settings from the profile menu.",
+    "Open Show Details if the subscription information is collapsed. Check the Premium plan and its next billing date.",
+    "Use the cancellation option for Premium and finish the prompts.",
+    "Review the updated subscription status. If it is unclear, use the subscription support address in Seeking Alpha’s help article."
+  ],
+  "roll20-plus": [
+    "Sign in to the Roll20 account that owns the Plus subscription.",
+    "Follow the subscription link in Roll20’s cancellation article and choose the Free tier.",
+    "Finish the change and check the expiry date. Keep the confirmation that Plus will no longer renew.",
+    "If you need a refund, review the separate support form and eligibility period in the same article."
+  ],
+  "oura-membership": [
+    "Open the menu on the Today screen of the Oura app. Choose Settings.",
+    "Scroll to Account and choose Manage membership to open Membership Hub.",
+    "Choose Cancel membership and complete the confirmation process. Avoid the separate option to delete the account and data.",
+    "Return to the hub. Check for a cancelled status and the option to reactivate."
+  ],
+  "tradingview-essential": [
+    "Sign in to the TradingView account that purchased Essential on the website.",
+    "Open Settings and billing and choose Subscriptions.",
+    "Find Essential and choose Cancel subscription. Complete the prompts before the renewal deadline.",
+    "Check that automatic renewal is off and save the date the current paid period ends."
+  ],
   "magnific-ai": [
     "Check the receipt. If Apple or Google billed you, select Magnific in that store’s subscriptions and complete cancellation there.",
     "For a web plan, sign in and open your profile picture. Choose Plan & billing.",

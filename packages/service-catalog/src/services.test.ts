@@ -98,8 +98,8 @@ describe("catalog invariants — every one of the entries", () => {
 
   it("distinguishes general and researched guides independently of the name", () => {
     const general = services.filter((s) => isGeneralCancelGuide(s.name, s.cancelGuide));
-    expect(general.length).toBe(445);
-    expect(services.length - general.length).toBe(64);
+    expect(general.length).toBe(430);
+    expect(services.length - general.length).toBe(79);
     expect(isGeneralCancelGuide("Netflix", findServiceBySlug("netflix")!.cancellationGuideSteps)).toBe(false);
     const twitch = services.find((s) => s.slug === "twitch")!;
     expect(isGeneralCancelGuide(twitch.name, twitch.cancelGuide)).toBe(true);

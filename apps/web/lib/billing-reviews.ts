@@ -1,5 +1,6 @@
 import type { GuideFaq } from "./guide-content";
 // cspell:words Rockstar supabase krea
+// cspell:words wynk airtel runescape mixcloud domestika krisp oura tradingview
 
 type BillingReview = {
   title: string;
@@ -13,6 +14,188 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "wynk-music": {
+    title: "How to check a Wynk Music charge with Airtel",
+    description: "Step-by-step guide to checking a Wynk Music charge on your Airtel bill. Identify the active service, request cancellation and confirm whether it will renew.",
+    lead: "Start with the latest bill. We could not verify a current Wynk cancellation menu. These steps cover charges billed by Airtel in India.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Does a Wynk offer mean I am paying for Apple Music?", a: "Airtel announced Apple Music offers for Wynk Premium users. That announcement alone cannot identify the subscription on your bill." },
+      { q: "What if another provider billed me?", a: "Use the provider named on the receipt. Airtel can only clarify its own billing." },
+      { q: "How can I check that it stopped?", a: "Ask for the effective date and written confirmation. Compare the next bill with the last charge." }
+    ],
+    references: [
+      { label: "Airtel announcement about Wynk Premium", url: "https://www.airtel.in/press-release/08-2024/airtel-and-apple-enter-into-a-strategic-partnership-to-bring-exclusive-offers" }
+    ]
+  },
+  "wow-presents-plus": {
+    title: "How to cancel WOW Presents Plus instead of pausing",
+    description: "Step-by-step guide to cancel WOW Presents Plus on the website. Skip the pause offer, complete the final confirmation and find the route for TV payments.",
+    lead: "Pausing only delays renewal. If you subscribed on the website, finish cancellation in a browser.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can I stop a website plan in the app?", a: "WOW requires web subscribers to cancel on the website." },
+      { q: "Will I lose access today?", a: "WOW says viewing continues until the next billing date after cancellation." },
+      { q: "What if I only paused?", a: "A pause lasts for the selected period. Return to the billing settings and finish cancellation if you want renewal off." }
+    ],
+    references: []
+  },
+  "runescape-membership": {
+    title: "How to cancel RuneScape Membership by character",
+    description: "Step-by-step guide to cancel RuneScape Membership for the right character. Find Jagex subscriptions, legacy sign-in and the Steam or mobile billing route.",
+    lead: "The same Jagex account can list different characters. Check which character has the membership before you change it.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is my character missing?", a: "Check whether you signed in with the original RuneScape login or the Jagex account linked to that character." },
+      { q: "Where do Steam payments go?", a: "Jagex directs Steam purchases to Steam subscription management." },
+      { q: "What if I cannot sign in?", a: "Use the login help or Talk to us option on the official subscription page before making changes to another account." }
+    ],
+    references: []
+  },
+  "educative": {
+    title: "How to cancel Educative automatic renewal",
+    description: "Step-by-step guide to cancel Educative renewal from the Transactions page. Check how long you keep course access and what happens to your current payment.",
+    lead: "Look in Transactions for the renewal control. Ending renewal lets you finish courses during the time you have already paid for.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Do I need to finish my course first?", a: "No. Educative says course access continues through the current subscription period." },
+      { q: "Will cancelling an annual plan refund the remaining months?", a: "Educative’s subscription FAQ says cancelling during a paid term does not refund that payment." },
+      { q: "What date should I record?", a: "Keep the end of the original paid term so you know when subscription access ends." }
+    ],
+    references: []
+  },
+  "eight-sleep": {
+    title: "How to cancel Eight Sleep Autopilot in the app",
+    description: "Step-by-step guide to cancel Eight Sleep Autopilot in the app. Find the plan under Profile and check which Pod controls remain after membership ends.",
+    lead: "Manual temperature control remains available. Scheduled adjustments and other Autopilot features depend on membership.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can I still change the temperature?", a: "Eight Sleep says the manual dial remains available for each side of the bed." },
+      { q: "What happens to my alarms?", a: "Membership features such as vibration and thermal alarms, automatic adjustments and sleep reports become unavailable after the paid term." },
+      { q: "When does cancellation take effect?", a: "The current billing cycle remains active. Cancellation applies to the next cycle." }
+    ],
+    references: []
+  },
+  "mixcloud-premium": {
+    title: "How to cancel Mixcloud Premium in a browser",
+    description: "Step-by-step guide to cancel Mixcloud Premium on desktop or in a mobile browser. Find My billing info, choose the right plan and confirm the end date.",
+    lead: "Use a browser on your phone or computer. Mixcloud does not offer direct cancellation in its mobile app.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can I use my phone?", a: "Yes. Open the Mixcloud website in a mobile browser and use the payment settings." },
+      { q: "Why are several plans listed?", a: "The portal lists current subscriptions. Match the plan you want to stop before choosing cancellation." },
+      { q: "When will Premium end?", a: "Mixcloud says the change takes effect at the next renewal date. Complete it before the payment is due." }
+    ],
+    references: []
+  },
+  "rise-sleep": {
+    title: "How to cancel Rise Sleep renewal in the RISE app",
+    description: "Step-by-step guide to cancel Rise Sleep through the RISE app, Apple or Google Play. Find a missing web subscription and confirm where to stop renewal.",
+    lead: "Web purchases are managed inside the RISE app. They do not appear in your phone’s store subscriptions.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is the plan missing from Apple or Google?", a: "Check whether you bought it on the RISE website. Those plans are managed through the app." },
+      { q: "Can I delete my account to stop payment?", a: "RISE says deleting the account or app leaves the subscription active." },
+      { q: "Which confirmation should I keep?", a: "Keep the confirmation from the place where you completed cancellation, either RISE or your app store." }
+    ],
+    references: []
+  },
+  "domestika-plus": {
+    title: "How to stop Domestika Plus renewal",
+    description: "Step-by-step guide to cancel Domestika Plus on the web, Android or iPhone. Find the renewal setting and check the date your paid Plus membership ends.",
+    lead: "Where you started Plus determines where to finish. An iOS purchase sends you to the App Store.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "When do Plus benefits end?", a: "You remain a Plus member until the end of the period you paid for." },
+      { q: "Can I check the date again?", a: "Domestika shows the date in your account after cancellation." },
+      { q: "Can I turn renewal back on?", a: "Domestika lets you reactivate renewal in the same profile section." }
+    ],
+    references: []
+  },
+  "sleep-cycle-premium": {
+    title: "How to cancel Sleep Cycle Premium by receipt",
+    description: "Step-by-step guide to cancel Sleep Cycle Premium with Paddle, FastSpring or your app store. Use your receipt to find the billing provider and stop renewal.",
+    lead: "Check the merchant on your receipt. Sleep Cycle web orders can be billed by Paddle or FastSpring, each with its own cancellation route.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is Premium missing from my app store?", a: "A web reseller may have taken the payment. Check the merchant in the purchase confirmation." },
+      { q: "Can I just remove the app?", a: "No. You need to stop the subscription with the provider that billed you." },
+      { q: "Who handles app store refunds?", a: "Direct Apple and Google Play refund requests to the store where you purchased Premium." }
+    ],
+    references: []
+  },
+  "krisp": {
+    title: "How to cancel a Krisp subscription or team plan",
+    description: "Step-by-step guide to cancel Krisp using Downgrade in the billing dashboard. Check when paid features end and what happens to other members of your team.",
+    lead: "Krisp uses a downgrade to stop the paid plan. On a team account, the change also affects teammates.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why can I still use paid features?", a: "Krisp applies the downgrade at the end of your current cycle." },
+      { q: "Does this affect my teammates?", a: "Yes. Team members also move off the paid plan." },
+      { q: "Who can restore a paid team plan?", a: "Krisp says a team administrator can subscribe again for the team." }
+    ],
+    references: []
+  },
+  "garmin-connect-plus": {
+    title: "How to cancel Garmin Connect+ in the account portal",
+    description: "Step-by-step guide to cancel Garmin Connect+ in the Garmin Account Management Portal. Find the service plan, choose Cancel Plan and confirm the change.",
+    lead: "Garmin separates changing the billing interval from ending a subscription. Use Cancel Plan to stop Connect+.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Does switching to monthly stop renewal?", a: "No. Changing the payment interval is a separate action from cancelling." },
+      { q: "Which plan should I choose?", a: "Look specifically for Garmin Connect+ before opening Manage." },
+      { q: "Is selecting Cancel Plan the final step?", a: "Garmin lists a separate Confirm action after you choose to cancel." }
+    ],
+    references: []
+  },
+  "seeking-alpha-premium": {
+    title: "How to cancel Seeking Alpha Premium",
+    description: "Step-by-step guide to cancel Seeking Alpha Premium in Account Settings. Reveal hidden subscription details and check your next billing date before you cancel.",
+    lead: "Use Show Details if you cannot see the subscription controls in your account.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Do annual plans end immediately?", a: "Seeking Alpha says both monthly and annual cancellations take effect at the end of the current billing period." },
+      { q: "Where can I find past charges?", a: "Account Settings includes previous invoices and subscription history." },
+      { q: "Will the plan stop by itself?", a: "Seeking Alpha says subscriptions renew automatically unless you cancel. Check the status before the billing date." }
+    ],
+    references: []
+  },
+  "roll20-plus": {
+    title: "How to cancel Roll20 Plus by switching to Free",
+    description: "Step-by-step guide to cancel Roll20 Plus by selecting Free. Check which game features pause and how the lower storage limit affects your uploaded assets.",
+    lead: "Choose Free to stop renewal. Review your storage usage first so you know whether you can upload more assets after the change.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "When does Plus access end?", a: "You can use Plus until the existing subscription expires." },
+      { q: "What happens to my maps?", a: "Roll20 hides subscription features after the downgrade. It says features such as Dynamic Lighting lines return if you subscribe again." },
+      { q: "Can I still use files over the new limit?", a: "Existing uploads remain usable. If you exceed the lower quota, you need to free space before adding new assets." }
+    ],
+    references: []
+  },
+  "oura-membership": {
+    title: "How to cancel Oura Membership and keep your data",
+    description: "Step-by-step guide to cancel Oura Membership in Membership Hub. Check whether renewal is off and understand how account deletion affects your saved data.",
+    lead: "Choose membership cancellation if you want to keep your data. Deleting the account permanently removes the account and its data.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will I lose my history?", a: "Oura retains your data if you keep the account. Your saved information becomes available again when you rejoin." },
+      { q: "Can I stop during the complimentary month?", a: "Oura says you can avoid the charge by cancelling before the complimentary month ends." },
+      { q: "When does paid access end?", a: "After the complimentary month, monthly and annual plans continue through the current paid cycle." }
+    ],
+    references: []
+  },
+  "tradingview-essential": {
+    title: "How to cancel TradingView Essential on the web",
+    description: "Step-by-step guide to stop TradingView Essential renewal for a website purchase. Find Subscriptions, check the billing deadline and confirm your paid access.",
+    lead: "TradingView advises cancelling at least 24 hours before your next billing date. These instructions cover subscriptions bought on its website.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can I still use my paid features?", a: "TradingView says you can use the plan for the rest of the paid period." },
+      { q: "Should I wait until the billing date?", a: "Allow at least 24 hours before the next billing date, as TradingView recommends." },
+      { q: "Does this cover a mobile store purchase?", a: "These steps cover website billing only. Check the original receipt for the store that took the payment." }
+    ],
+    references: []
+  },
   "magnific-ai": {
     title: "How to cancel Magnific AI and check your credits",
     description: "Step-by-step guide to cancel Magnific AI in Plan & billing or through your app store. Check when credits expire and what happens to your saved creations.",

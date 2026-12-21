@@ -23,6 +23,21 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["wynk-music", "www.airtel.in", "Help & Support"],
+    ["wow-presents-plus", "www.wowpresentsplus.com", "Confirm Cancellation"],
+    ["runescape-membership", "support.runescape.com", "Jagex Account Management"],
+    ["educative", "www.educative.io", "Transactions page"],
+    ["eight-sleep", "help.eightsleep.com", "Manage Autopilot plan"],
+    ["mixcloud-premium", "help.mixcloud.com", "My billing info"],
+    ["rise-sleep", "help.risescience.com", "Cancel Subscription Renewal"],
+    ["domestika-plus", "support.domestika.org", "Manage subscription"],
+    ["sleep-cycle-premium", "support.sleepcycle.com", "FastSpring"],
+    ["krisp", "help.krisp.ai", "Downgrade"],
+    ["garmin-connect-plus", "support.garmin.com", "Subscription & Service Plans"],
+    ["seeking-alpha-premium", "help.seekingalpha.com", "Show Details"],
+    ["roll20-plus", "help.roll20.net", "Free tier"],
+    ["oura-membership", "support.ouraring.com", "Membership Hub"],
+    ["tradingview-essential", "www.tradingview.com", "Settings and billing"],
     ["magnific-ai", "www.magnific.com", "Danger zone"],
     ["supabase-pro", "supabase.com", "Change subscription plan"],
     ["render", "render.com", "Update Plan"],
