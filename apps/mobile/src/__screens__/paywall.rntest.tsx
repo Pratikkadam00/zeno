@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Alert, Linking, Platform, ToastAndroid } from "react-native";
+import { Alert, Linking, Platform, StyleSheet, ToastAndroid } from "react-native";
 import PaywallScreen from "../../app/paywall";
 import { fakeStorage, renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
 
@@ -82,6 +82,14 @@ describe("paywall, prices", () => {
     expect(screen.getByText("billed as $29.99/year")).toBeTruthy();
     expect(screen.getByText("Up to 5 members · $6.99/mo")).toBeTruthy();
     expect(unnamedControls(r.toJSON() as never)).toEqual([]);
+  });
+
+  it("the big price has room for its digits (on Android a baseline row cut the top off the number)", async () => {
+    await open();
+    const digits = screen.getByText("2");
+    const style = StyleSheet.flatten(digits.props.style) as { fontSize: number; lineHeight: number };
+    expect(style.lineHeight).toBeGreaterThanOrEqual(style.fontSize);
+    expect(StyleSheet.flatten(digits.parent!.parent!.props.style).alignItems).toBe("flex-end");
   });
 
   it("monthly and lifetime show their own price and terms", async () => {

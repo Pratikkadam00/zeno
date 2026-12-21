@@ -577,9 +577,11 @@ function createStyles(theme: ThemeTokens) {
 
     // Price display
     priceBlock:    { alignItems: "center", paddingVertical: 24, paddingHorizontal: 20 },
-    priceRow:      { flexDirection: "row", alignItems: "baseline", gap: 4 },
+    // Bottom-aligned, not baseline: on Android a baseline row that holds the
+    // cents/period column measured the big number 35dp tall and cut its top off.
+    priceRow:      { flexDirection: "row", alignItems: "flex-end", gap: 4 },
     priceDollarSign:{ fontSize: 24, fontFamily: fonts.mono.regular, color: theme.mutedText, marginBottom: 8 },
-    priceDollars:  { fontSize: 56, fontFamily: fonts.mono.bold, color: theme.text, letterSpacing: -3, fontVariant: ["tabular-nums"] },
+    priceDollars:  { fontSize: 56, lineHeight: 64, fontFamily: fonts.mono.bold, color: theme.text, letterSpacing: -3, fontVariant: ["tabular-nums"] },
     priceRight:    { flexDirection: "column", alignItems: "flex-start", marginBottom: 8, gap: 2 },
     priceCents:    { fontSize: 24, fontFamily: fonts.mono.regular, color: theme.mutedText },
     pricePer:      { fontSize: 14, fontFamily: fonts.sans.regular, color: theme.quietText, marginTop: 2 },
