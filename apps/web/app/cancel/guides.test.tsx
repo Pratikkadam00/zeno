@@ -23,6 +23,21 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["pdf-expert-premium", "support.readdle.com", "View My Account"],
+    ["vercel-pro", "vercel.com", "Cancel Pro Now"],
+    ["beatstars-pro", "help.beatstars.com", "Manage Subscription"],
+    ["boosteroid", "help.boosteroid.com", "Plan details"],
+    ["nytimes-games", "support.apple.com", "NYT Games"],
+    ["carrd-pro", "carrd.com", "Current Plan"],
+    ["ultimate-guitar-pro", "support.apple.com", "Ultimate Guitar"],
+    ["ticktick-premium", "help.ticktick.com", "Manage Subscription"],
+    ["gamma", "help.gamma.app", "Resubscribe"],
+    ["linktree-pro", "linktr.ee", "Cancel plan"],
+    ["dropout", "watch.dropout.tv", "Confirm Cancellation"],
+    ["google-photos-storage", "support.google.com", "Cancel membership"],
+    ["crunchyroll-premium", "help.crunchyroll.com", "Membership Info"],
+    ["liveone", "support.liveone.com", "Downgrade to Basic"],
+    ["linear", "linear.app", "250 issues"],
     ["khan-academy", "support.khanacademy.org", "Manage Donation"],
     ["sofi-plus", "support.sofi.com", "Membership & Rewards"],
     ["etsy-plus", "help.etsy.com", "Your subscription"],

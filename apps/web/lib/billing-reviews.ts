@@ -2,6 +2,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words Rockstar supabase krea
 // cspell:words wynk airtel runescape mixcloud domestika krisp oura tradingview
 // cspell:words Khanmigo pubg loopcloud
+// cspell:words Readdle beatstars boosteroid Bancontact Paysafecard nytimes Wordle carrd ticktick linktree Linktrees crunchyroll liveone
 
 type BillingReview = {
   title: string;
@@ -15,6 +16,205 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "pdf-expert-premium": {
+    title: "How to cancel PDF Expert Premium on Mac or iPhone",
+    description: "Step-by-step guide to cancel PDF Expert Premium on Mac, iPhone or iPad. Find the right billing account for a website purchase or an App Store subscription.",
+    lead: "Check where you bought the plan. Readdle recommends cancelling at least 24 hours before renewal.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Where is the renewal date?", a: "Check account details or the billing section for a website plan. Apple lists App Store plans in Subscriptions." },
+      { q: "Can Readdle cancel my Apple purchase?", a: "Apple manages App Store billing. Use the Apple Account shown on your receipt." },
+      { q: "What if Cancel is missing beside my website plan?", a: "Readdle says this means renewal is already off for that plan. Check that the account matches your receipt." }
+    ],
+    references: []
+  },
+  "vercel-pro": {
+    title: "How to cancel Vercel Pro and move to Hobby",
+    description: "Step-by-step guide to cancel Vercel Pro and downgrade to Hobby. Review project access, team membership, stores and domains before confirming the change.",
+    lead: "The owner making the downgrade stays on the team. Vercel removes other members, so check who needs project access before continuing.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will my teammates keep access?", a: "Only the owner performing the downgrade remains on that team." },
+      { q: "What if I already have a Hobby team?", a: "Vercel may require a merge or deletion. Stop and review both teams and their projects before making that decision." },
+      { q: "Does the downgrade move domains automatically?", a: "No. Vercel instructs you to transfer connected domains and stores before proceeding." }
+    ],
+    references: []
+  },
+  "beatstars-pro": {
+    title: "How to cancel BeatStars Pro instead of pausing",
+    description: "Step-by-step guide to cancel BeatStars Pro from your account or app store. Check the three business day deadline and finish cancellation past the pause offer.",
+    lead: "BeatStars asks you to cancel at least three business days before your recurring billing date. A one-month pause is temporary.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is the cancellation option missing?", a: "BeatStars lists mobile billing and an overdue balance as possible explanations. Check the receipt and payment status." },
+      { q: "Will my account close?", a: "Cancelling the plan leaves the BeatStars account open." },
+      { q: "How long can I use Pro?", a: "Benefits continue through the current billing period." }
+    ],
+    references: []
+  },
+  "boosteroid": {
+    title: "How to cancel Boosteroid or check if it renews",
+    description: "Step-by-step guide to cancel Boosteroid in Plan details. Check which payment methods do not renew and how to confirm cancellation after the survey.",
+    lead: "Check how you paid. Boosteroid lists iDEAL, Bancontact and Paysafecard payments as non-recurring.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is the cancel button missing?", a: "Boosteroid hides it for the non-recurring payment methods listed above. Check your receipt before assuming another payment method works the same way." },
+      { q: "Can I play after cancelling?", a: "Access remains active for the rest of the paid period." },
+      { q: "Is the survey the last step?", a: "After submitting it, check the status in your account to verify cancellation." }
+    ],
+    references: []
+  },
+  "nytimes-games": {
+    title: "How to cancel NYTimes Games through an app store",
+    description: "Step-by-step guide to cancel NYTimes Games through Apple or Google Play. Match the receipt to the right account and check whether renewal is already off.",
+    lead: "These steps cover NYT Games subscriptions billed by Apple or Google Play. For direct newspaper billing, use the publisher contact on your receipt.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why does the store say NYT Games?", a: "The mobile app is listed as NYT Games: Wordle & Crossword. Match the listing with your receipt." },
+      { q: "What does a red expiry message mean on Apple?", a: "Apple says the subscription is already cancelled." },
+      { q: "Can I uninstall the game instead?", a: "Google Play says uninstalling an app leaves the subscription active. Cancel through the billing provider." }
+    ],
+    references: [
+      { label: "Google Play cancellation", url: "https://support.google.com/googleplay/answer/7018481?hl=en" },
+      { label: "NYT Games for iOS", url: "https://apps.apple.com/us/app/nyt-games-wordle-crossword/id307569751" },
+      { label: "NYT Games for Android", url: "https://play.google.com/store/apps/details?id=com.nytimes.crossword" }
+    ]
+  },
+  "carrd-pro": {
+    title: "How to turn off Carrd Pro automatic renewal",
+    description: "Step-by-step guide to cancel Carrd Pro automatic renewal in the dashboard. Check the Current Plan controls and learn how to renew manually later.",
+    lead: "Automatic renewal is optional on Carrd. Check the setting before changing your payment details.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why does Carrd show Turn On Auto-Renew?", a: "That option enables automatic renewal. Leave it alone if you want renewal to stay off." },
+      { q: "Does Carrd use my account balance?", a: "Carrd can use the balance to renew a plan automatically. A saved payment method can also fund that balance." },
+      { q: "Can I renew later?", a: "Yes. Carrd offers Renew Now on the account page for manual renewal." }
+    ],
+    references: []
+  },
+  "ultimate-guitar-pro": {
+    title: "How to cancel Ultimate Guitar Pro on iOS or Android",
+    description: "Step-by-step guide to cancel Ultimate Guitar Pro if Apple or Google Play billed you. Find the correct account and check whether renewal has stopped.",
+    lead: "Use the store named on the receipt. These steps cover app store subscriptions only. Direct website purchases need the billing provider on the receipt.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why can I still open the app?", a: "Opening the app does not show whether another payment is scheduled. Check the subscription record at the store." },
+      { q: "What if Apple shows an expiry date in red?", a: "Apple says a red expiration message means the plan has already been cancelled." },
+      { q: "Can I cancel a website payment in Google Play?", a: "These instructions apply to Google Play purchases. Check the merchant on your website receipt for the correct billing contact." }
+    ],
+    references: [
+      { label: "Google Play cancellation", url: "https://support.google.com/googleplay/answer/7018481?hl=en" },
+      { label: "Ultimate Guitar for iOS", url: "https://apps.apple.com/us/app/ultimate-guitar-chords-tabs/id357828853" },
+      { label: "Ultimate Guitar for Android", url: "https://play.google.com/store/apps/details?id=com.ultimateguitar.ugpro" }
+    ]
+  },
+  "ticktick-premium": {
+    title: "How to cancel TickTick Premium on iPhone or Android",
+    description: "Step-by-step guide to cancel TickTick Premium through Apple or Google Play. Check the store account and find billing details for a Stripe purchase.",
+    lead: "TickTick has separate billing routes. A subscription bought through Stripe may be missing from your mobile store.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can TickTick cancel an Apple plan for me?", a: "TickTick directs iOS customers to manage the subscription through Apple." },
+      { q: "Why does Stripe show payment settings?", a: "The billing portal also handles card changes. Check the actual renewal status before leaving." },
+      { q: "Will uninstalling TickTick stop Google Play billing?", a: "No. Google requires cancellation in the purchasing account." }
+    ],
+    references: [
+      { label: "Google Play cancellation", url: "https://support.google.com/googleplay/answer/7018481?hl=en" },
+      { label: "Apple cancellation", url: "https://support.apple.com/en-us/118428" }
+    ]
+  },
+  "gamma": {
+    title: "How to cancel Gamma and check the right workspace",
+    description: "Step-by-step guide to cancel Gamma from workspace billing on desktop or mobile. Find a missing subscription and verify cancellation with the Reactivate option.",
+    lead: "Check the workspace name first. A Free workspace can sit alongside a paid one under the same login.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is Billing missing?", a: "An upgrade banner in place of Billing usually means this workspace is on Free." },
+      { q: "Why is cancellation disabled?", a: "Gamma says you may need the billing administrator to cancel for this workspace." },
+      { q: "When does the plan switch to Free?", a: "Paid access lasts through the current billing period." }
+    ],
+    references: []
+  },
+  "linktree-pro": {
+    title: "How to cancel Linktree Pro and return to Free",
+    description: "Step-by-step guide to cancel Linktree Pro from Plans or your app store. Pick the right profile, confirm the change and see when paid features end.",
+    lead: "If you have several Linktrees, select the one on the bill before cancelling. Purchases made through a mobile store must be managed there.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will my Linktree disappear?", a: "Linktree says the profile moves to the Free plan when the paid billing cycle ends." },
+      { q: "What if I change my mind?", a: "Before the cycle ends, you can return to Plans and select Reactivate." },
+      { q: "Why is the plan missing?", a: "Check the selected Linktree and whether a mobile store manages billing." }
+    ],
+    references: [
+      { label: "Apple cancellation", url: "https://support.apple.com/en-us/118428" },
+      { label: "Google Play cancellation", url: "https://support.google.com/googleplay/answer/7018481?hl=en" }
+    ]
+  },
+  "dropout": {
+    title: "How to cancel Dropout without pausing your plan",
+    description: "Step-by-step guide to cancel Dropout on the website, skip the pause offer and confirm by email. Find the right route for Roku, Apple, Google or Amazon.",
+    lead: "Dropout website subscribers must finish in a browser. For a TV or mobile purchase, check the original store first.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is the option missing in the app?", a: "A subscription purchased on the Dropout website must be cancelled there." },
+      { q: "Does pausing prevent every future charge?", a: "A pause only suspends renewal for the chosen period. Complete cancellation if you want it stopped." },
+      { q: "When does viewing access end?", a: "Dropout says you can watch until the next billing cycle." }
+    ],
+    references: []
+  },
+  "google-photos-storage": {
+    title: "How to cancel Google Photos Storage in Google One",
+    description: "Step-by-step guide to cancel Google Photos Storage through Google One on Android. Check your storage limit first to avoid blocked backups and email.",
+    lead: "Check your storage before reducing it. If you exceed the new allowance, Photos backups can stop and Gmail can lose the ability to send or receive mail.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Do I lose the extra space right away?", a: "Google says the paid storage lasts through the subscription term." },
+      { q: "What if I am over the limit?", a: "New photo and video backups can stop. Check your usage and make a separate backup before removing any files." },
+      { q: "Can I keep a smaller plan?", a: "Google One also offers storage downgrades. Compare the smaller allowance with your current usage." }
+    ],
+    references: [
+      { label: "Apple cancellation", url: "https://support.apple.com/en-us/118428" }
+    ]
+  },
+  "crunchyroll-premium": {
+    title: "How to cancel Crunchyroll Premium by billing provider",
+    description: "Step-by-step guide to cancel Crunchyroll Premium. Check Membership Info, finish website cancellation and find the right store for a third-party purchase.",
+    lead: "Your billing provider determines where to stop renewal. Signing out or removing the payment method leaves the membership active.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is cancellation missing in the app?", a: "Crunchyroll says the app option depends on how you subscribed. Check Membership Info on the website." },
+      { q: "Can I still watch Premium after cancelling?", a: "Direct subscribers keep benefits until the current billing period ends." },
+      { q: "What if I cannot sign in with my Amazon account?", a: "Check whether the subscription belongs to Prime Video. Manage that purchase with Amazon." }
+    ],
+    references: []
+  },
+  "liveone": {
+    title: "How to cancel LiveOne Plus or Premium",
+    description: "Step-by-step guide to cancel LiveOne on a computer or through Apple or Google Play. Finish the downgrade to Basic and check the expiration date.",
+    lead: "For direct card or PayPal billing, finish the downgrade to Basic. Check the account page for the result.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is there a second downgrade step?", a: "LiveOne lists the move to Basic as the last action for direct billing." },
+      { q: "How do I check that cancellation worked?", a: "The account page should show the cancellation status and expiration date." },
+      { q: "What changes for Tesla listening?", a: "LiveOne says ad-free music without listening limits in Tesla vehicles requires an active Plus or Premium plan." }
+    ],
+    references: [
+      { label: "Apple cancellation", url: "https://support.apple.com/en-us/118428" },
+      { label: "Google Play cancellation", url: "https://support.google.com/googleplay/answer/7018481?hl=en" }
+    ]
+  },
+  "linear": {
+    title: "How to cancel Linear and check Free plan limits",
+    description: "Step-by-step guide to cancel Linear in workspace billing. Check the issue limit and admin access changes before your team moves to the Free plan.",
+    lead: "Review workspace permissions before cancelling. Linear says every member becomes an admin on the Free plan.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Does cancellation delete issues?", a: "Linear says cancelling does not delete existing work. Check the issue limit before relying on creating more." },
+      { q: "When does an annual subscription end?", a: "The change applies at the end of the billing year. Monthly plans change at the end of the billing month." },
+      { q: "Can we get a partial refund?", a: "Linear says it does not offer refunds for cancellations during a subscription period." }
+    ],
+    references: []
+  },
   "khan-academy": {
     title: "Khan Academy donations and Khanmigo cancellation",
     description: "Step-by-step guide to stop a recurring Khan Academy donation or cancel Khanmigo. Check the receipt date, find the right account and confirm the change.",

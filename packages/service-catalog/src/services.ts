@@ -64,6 +64,21 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "pdf-expert-premium": "https://support.readdle.com/pdfexpert/en_US/billing-subscription/check-your-subscription-status",
+  "vercel-pro": "https://vercel.com/docs/plans/pro-plan",
+  "beatstars-pro": "https://help.beatstars.com/hc/en-us/articles/360000499654-How-Do-I-Cancel-My-Paid-Subscription",
+  "boosteroid": "https://help.boosteroid.com/en/content/how-to-cancel-my-subscription-AY4Hp",
+  "nytimes-games": "https://support.apple.com/en-us/118428",
+  "carrd-pro": "https://carrd.com/docs/pro/auto-renewing",
+  "ultimate-guitar-pro": "https://support.apple.com/en-us/118428",
+  "ticktick-premium": "https://help.ticktick.com/articles/7055792921664028672",
+  "gamma": "https://help.gamma.app/en/articles/8568920-how-do-i-manage-or-cancel-my-gamma-subscription",
+  "linktree-pro": "https://linktr.ee/help/articles/5434081-cancel-linktree-plan",
+  "dropout": "https://watch.dropout.tv/help/articles/how-do-i-cancel-my-subscription",
+  "google-photos-storage": "https://support.google.com/googleone/answer/9056360?hl=en",
+  "crunchyroll-premium": "https://help.crunchyroll.com/hc/en-us/articles/17931128982164-How-do-I-cancel-my-membership",
+  "liveone": "https://support.liveone.com/hc/en-us/articles/29678909248539-Can-I-cancel-my-LiveOne-subscription",
+  "linear": "https://linear.app/docs/billing-and-plans",
   "khan-academy": "https://support.khanacademy.org/hc/en-us/articles/202483820-How-can-I-manage-or-cancel-my-recurring-donation",
   "sofi-plus": "https://support.sofi.com/hc/en-us/articles/33190212205965-How-do-I-cancel-SoFi-Plus",
   "etsy-plus": "https://help.etsy.com/hc/en-us/articles/360001589928-What-is-Etsy-Plus?segment=selling",
@@ -112,6 +127,96 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "pdf-expert-premium": [
+    "For an App Store purchase, open your iPhone or iPad settings. Tap your name and open Subscriptions. Choose PDF Expert and cancel there.",
+    "For a website purchase on Mac, sign in to PDF Expert. Open the PDF Expert menu and choose View My Account.",
+    "On iPhone or iPad, a website plan appears under Account in the PDF Expert app settings. Choose Cancel beside the plan.",
+    "If you are using the web version, open your name or email at the bottom left. Use Billing settings to cancel on the billing page."
+  ],
+  "vercel-pro": [
+    "Identify the team in the dashboard switcher. Check whether you already have a Hobby team. Vercel limits each account to one.",
+    "Plan the move before downgrading. Vercel requires connected stores and domains to be transferred first. Confirm they work at the destination.",
+    "Open team Settings and select Billing. Under the Pro plan, choose Cancel Pro. Select a reason and submit it.",
+    "Review the changes with the team owner. Choose Cancel Pro Now only if you are ready for the change in access."
+  ],
+  "beatstars-pro": [
+    "Check whether you paid through Apple or Google Play. If so, use that store to cancel the subscription.",
+    "For desktop billing, sign in and open Subscription in Account Settings. Choose Manage Subscription.",
+    "Scroll down to request cancellation. On the next page select Cancel Subscription.",
+    "If offered a pause, decline it and continue with cancellation. Save the final status before leaving the page."
+  ],
+  "boosteroid": [
+    "Open My Account and locate My Subscription. Choose Plan details.",
+    "For a recurring plan, choose Cancel subscription and then Proceed.",
+    "Complete the short survey and look for the confirmation message.",
+    "Refresh the page if needed. Look for Canceled as the subscription status."
+  ],
+  "nytimes-games": [
+    "Find the receipt for NYT Games and check which company collected the payment. Match the account email before opening a store.",
+    "For Apple billing, open Settings on your iPhone or iPad. Tap your name, open Subscriptions and select NYT Games. Choose Cancel Subscription.",
+    "For Google Play, open Subscriptions in the purchasing account. Select the games subscription, choose cancellation and follow the prompts.",
+    "Verify the end date with the store. If the plan is missing, check another account or a direct publisher receipt."
+  ],
+  "carrd-pro": [
+    "Sign in to Carrd and open the Dashboard. Choose the account avatar in the corner.",
+    "Locate Current Plan and check which renewal option is offered.",
+    "If automatic renewal is enabled, select Turn Off Auto-Renew. Confirm the choice by selecting it again.",
+    "Check the plan controls again. Keep the end date if you might renew manually."
+  ],
+  "ultimate-guitar-pro": [
+    "Check for an Apple or Google Play receipt for Ultimate Guitar. Sign in to the store account that paid for Pro.",
+    "On iPhone or iPad, tap your name in Settings and open Subscriptions. Select Ultimate Guitar and choose Cancel Subscription.",
+    "For Android billing, open your subscriptions in Google Play. Choose Ultimate Guitar and follow the cancellation prompts.",
+    "Check the status before removing the app. Retain the confirmation from the store that processed your payment."
+  ],
+  "ticktick-premium": [
+    "For an iPhone purchase, open your App Store profile and choose Subscriptions. Select TickTick and cancel the subscription.",
+    "If Google Play billed you, select TickTick in Google Play subscriptions and complete the cancellation prompts.",
+    "For a Stripe purchase, open the TickTick web app and choose your avatar. Use Settings, Premium and Manage Subscription to check the plan.",
+    "If the web cancellation control is unclear, ask TickTick to confirm the renewal status. Changing the card alone does not confirm cancellation."
+  ],
+  "gamma": [
+    "Open Settings in the sidebar. On a phone, use the menu at the top left in your browser.",
+    "Check the workspace and plan at the top. If you see Free, use the profile menu to look for another workspace or check your sign-in email.",
+    "In the paid workspace, open Billing and choose Cancel subscription at the bottom. Complete the prompts.",
+    "Return to Billing. Look for Reactivate subscription or Resubscribe. If cancellation is still offered, finish the process."
+  ],
+  "linktree-pro": [
+    "For web billing, open Settings from My Linktree and choose Plans. On the mobile site, use More and then Billing.",
+    "Find the Linktree whose plan you want to stop. Open Manage and choose Cancel plan.",
+    "Confirm the change. Check the billing period end date and save the result.",
+    "If you bought the plan in the Linktree app, cancel through Apple or Google Play using the account that paid."
+  ],
+  "dropout": [
+    "For Apple, Google Play, Roku or Amazon billing, use the matching link in the official help article.",
+    "For web billing, sign in and use your avatar to open settings. Find Manage Subscription under Billing and Subscription.",
+    "Start cancellation. Decline the temporary pause offer and continue. The survey is optional.",
+    "Choose Confirm Cancellation. Check for the confirmation email or look for Canceled in the settings."
+  ],
+  "google-photos-storage": [
+    "Check the Google Account used for your Photos backups. Compare its usage with the allowance available after cancellation.",
+    "For a Google One plan on Android, open the Google One app and choose Settings from its menu.",
+    "Choose Cancel membership and confirm. Wait for the cancellation message before leaving.",
+    "If Apple manages the subscription, open your Apple Account subscriptions and cancel there. Check the storage allowance shared with family members."
+  ],
+  "crunchyroll-premium": [
+    "Sign in to Crunchyroll in a browser and choose your profile. Open Settings and check Membership Info.",
+    "For direct credit card or PayPal billing, choose Cancel Subscription and then the option to finish cancellation.",
+    "Complete the feedback screen by submitting a response or choosing Skip and exit. Save your membership end date.",
+    "If a partner took payment, use that partner. Standalone Prime Video or Roku Channel subscriptions are managed on those platforms."
+  ],
+  "liveone": [
+    "On a computer, use the billing link in LiveOne’s help article and sign in.",
+    "For a direct plan, open Manage Subscription and select Cancel Subscription.",
+    "Choose Downgrade to Basic. Look on the account page for the cancelled status and expiry date.",
+    "For an Apple or Google Play purchase, use the matching store subscription settings instead."
+  ],
+  "linear": [
+    "Confirm you are a workspace admin and have selected the workspace on the bill.",
+    "Review member permissions and count existing issues. Linear warns that workspaces over 250 issues cannot create new ones on Free.",
+    "Open Settings, then Administration and Billing. Use the subscription cancellation option and complete the prompts.",
+    "Save the end date and tell members when the change will happen. Recheck admin access when the workspace changes plans."
+  ],
   "khan-academy": [
     "For a recurring donation started in September 2022 or later, use the donation portal linked in Khan Academy’s article. Sign in with the donor email.",
     "Look under Recurring Donation for Khan Academy and open Manage Donation. Complete cancellation and save the confirmation.",
