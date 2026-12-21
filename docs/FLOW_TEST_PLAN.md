@@ -65,7 +65,7 @@ break the nightly run: F243's first version did, and the run caught it (fixed in
 
 **All nine done 2026-10-18**, each passed on emulator-5554 with a release APK: F-A, F-C, F-E on the build of
 ab85461; F-B, F-D, F-F to F-I on the build carrying the F245 fix. Two findings: **F245** (an import that
-finds nothing said nothing; fixed) and **F246** (a cold-start link drops its target; open, low).
+finds nothing said nothing; fixed) and **F246** (a cold-start link dropped its target; fixed 2026-12-22).
 Measured alongside flow 21 with `adb shell dumpsys alarm`, because Maestro cannot read it: adding Netflix
 left three alarms with Android, an app update kept all three, and the cancel stamp removed all three.
 Writing them found one thing worth knowing for every future flow: on the edit form,

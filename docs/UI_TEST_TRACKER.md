@@ -182,7 +182,7 @@ accessibility audit green.
 | F-F | System kill in the background → locked on return, data intact | ✅ | `19-process-death.yaml` |
 | F-G | Bad CSV files say why and import nothing | ✅ fixed F245 | `20-discover-csv-bad-file.yaml` |
 | F-H | Reminders follow the ledger (Android's alarms agreed: 3 → 3 after update → 0) | ✅ | `21-reminders-follow-the-ledger.yaml` |
-| F-I | `zeno://` links land, unknown id says so, none passes the lock | ✅ · F246 open | `22-deep-links.yaml` |
+| F-I | `zeno://` links land, unknown id says so, none passes the lock | ✅ · F246 fixed 2026-12-22 | `22-deep-links.yaml` |
 | O-1…O-8 | Sign-in end to end, Gmail, purchases, refund, own phone, old Android, iOS | 🔒 | the owner's, `docs/FLOW_TEST_PLAN.md` §4 |
 
 ## Findings from this plan

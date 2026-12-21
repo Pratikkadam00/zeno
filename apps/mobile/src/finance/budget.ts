@@ -79,18 +79,24 @@ function chargeDatesInMonth(sub: Subscription, start: number, end: number): Date
 }
 
 /**
- * The last moment a subscription's charges count, or null if none do. Active
- * and trial plans bill throughout. A plan reported cancelled (pending
- * verification, or verified) stops billing when it was cancelled, not
+ * The last DAY a subscription's charges count (a day label), or null if none
+ * do. Active and trial plans bill throughout. A plan reported cancelled
+ * (pending verification, or verified) stops billing when it was cancelled, not
  * retroactively: the charges it made earlier this month still happened (F189:
  * cancelling on the 3rd wiped the 2nd's charge from "Charged so far").
+ *
+ * F249: it is the user's calendar day of the report that counts, not the
+ * instant. Charges are day labels (UTC midnight), so comparing instants dropped
+ * TODAY's charge for anyone ahead of UTC who cancelled before their clock
+ * passed the UTC day change (00:00 to 05:30 in India): the ledger showed
+ * "Due through today $0.00" for a plan charged that day.
  */
-function billableUntil(sub: Subscription): number | null {
+function billableThroughDay(sub: Subscription): number | null {
   if (sub.price.amountMinor <= 0) return null;
   if (sub.status === "active" || sub.status === "trial") return Number.POSITIVE_INFINITY;
   if ((sub.status === "pending" || sub.status === "cancelled") && sub.cancellationRequestedAt) {
     const at = Date.parse(sub.cancellationRequestedAt);
-    return Number.isNaN(at) ? null : at;
+    return Number.isNaN(at) ? null : todayLabel(new Date(at));
   }
   return null;
 }
@@ -105,9 +111,9 @@ export function computeBudgetForecast(subscriptions: Subscription[], now: Date =
   const remaining: ForecastCharge[] = [];
 
   for (const sub of subscriptions) {
-    const until = billableUntil(sub);
+    const until = billableThroughDay(sub);
     if (until === null) continue;
-    const dates = chargeDatesInMonth(sub, start, end).filter((date) => date.getTime() <= until);
+    const dates = chargeDatesInMonth(sub, start, end).filter((date) => dayLabelOf(date) <= until);
     if (dates.length === 0) continue;
 
     const amountMinor = fx ? convertMinor(sub.price.amountMinor, sub.price.currency, fx.homeCurrency, fx.rates) : sub.price.amountMinor;
@@ -146,9 +152,9 @@ export function computeCategoryForecast(subscriptions: Subscription[], now: Date
   const { start, end } = monthBounds(now);
   const out: Record<string, number> = {};
   for (const sub of subscriptions) {
-    const until = billableUntil(sub);
+    const until = billableThroughDay(sub);
     if (until === null) continue;
-    const charges = chargeDatesInMonth(sub, start, end).filter((date) => date.getTime() <= until).length;
+    const charges = chargeDatesInMonth(sub, start, end).filter((date) => dayLabelOf(date) <= until).length;
     if (charges === 0) continue;
     const amountMinor = fx ? convertMinor(sub.price.amountMinor, sub.price.currency, fx.homeCurrency, fx.rates) : sub.price.amountMinor;
     if (amountMinor === null) continue;

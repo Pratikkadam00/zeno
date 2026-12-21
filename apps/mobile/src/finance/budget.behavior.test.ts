@@ -194,6 +194,22 @@ describe("the user's month and the user's today (\"which today?\", P5)", () => {
     expect(computeBudgetForecast(list, now)).toMatchObject({ committedMinor: 1549, projectedMinor: 1549 });
   });
 
+  // F249: found by flow 05 run at 03:13 in India (21:43 UTC the day before).
+  itZone("a plan charged today and reported cancelled today keeps today's charge, in the early hours ahead of UTC too", () => {
+    const now = new Date("2026-12-21T21:43:00.000Z"); // 03:13 on Dec 22 in Kolkata
+    const list = [sub({ id: "n", status: "pending", cancellationRequestedAt: now.toISOString(), nextRenewalDate: "2027-01-22T00:00:00.000Z", price: { amountMinor: 1549, currency: "USD" } })];
+    process.env.TZ = "Asia/Kolkata";
+    expect(computeBudgetForecast(list, now)).toMatchObject({ committedMinor: 1549, projectedMinor: 1549, remaining: [] });
+    expect(computeCategoryForecast(list, now)).toEqual({ other: 1549 });
+  });
+
+  itZone("behind UTC, a report on the evening of the 21st does not count the 22nd's charge: for that person it is tomorrow's", () => {
+    const now = new Date("2026-12-22T02:00:00.000Z"); // 21:00 on Dec 21 in New York
+    const list = [sub({ id: "n", status: "pending", cancellationRequestedAt: now.toISOString(), nextRenewalDate: "2027-01-22T00:00:00.000Z", price: { amountMinor: 1549, currency: "USD" } })];
+    process.env.TZ = "America/New_York";
+    expect(computeBudgetForecast(list, now)).toMatchObject({ committedMinor: 0, projectedMinor: 0 });
+  });
+
   itZone("23:30 UTC on Jun 30 is still June in New York and already July in Kolkata", () => {
     const now = new Date("2026-06-30T23:30:00.000Z");
     process.env.TZ = "America/New_York";
