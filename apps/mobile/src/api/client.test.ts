@@ -263,24 +263,54 @@ describe("recordFunnelEvent — anonymous, unauthenticated, fire-and-forget", ()
 
   it("posts to /events with NO Authorization header even when signed in", async () => {
     mockToken = "tok_abc";
-    client.recordFunnelEvent("import_completed");
+    client.recordFunnelEvent("free_cap_hit");
     expect(globalFetch).toHaveBeenCalledTimes(1);
     const [url, init] = globalFetch.mock.calls[0] ?? [];
     expect(url).toBe(`${BASE}/events`);
     const headers = (init as { headers?: Record<string, string> })?.headers ?? {};
     expect(headers.Authorization).toBeUndefined();
-    expect(JSON.parse((init as { body: string }).body)).toEqual({ event: "import_completed" });
+    expect(JSON.parse((init as { body: string }).body)).toEqual({ event: "free_cap_hit" });
   });
 
-  it("includes the label when provided", async () => {
-    client.recordFunnelEvent("free_cap_hit", "dashboard");
+  it("includes the label when the event takes one, and nothing else", async () => {
+    client.recordFunnelEvent("import_completed", "csv");
     const init = globalFetch.mock.calls[0]?.[1] as { body: string };
-    expect(JSON.parse(init.body)).toEqual({ event: "free_cap_hit", label: "dashboard" });
+    expect(JSON.parse(init.body)).toEqual({ event: "import_completed", label: "csv" });
+  });
+
+  it("C07: an unsupported label, a missing label or a label where none is taken never leaves the device", async () => {
+    client.recordFunnelEvent("free_cap_hit", "dashboard");
+    client.recordFunnelEvent("import_completed");
+    client.recordFunnelEvent("import_completed", "Netflix 499 INR");
+    client.recordFunnelEvent("share_card_generated", "https://example.com/?email=sam@example.com");
+    expect(globalFetch).not.toHaveBeenCalled();
+  });
+
+  it("C07: the same occurrence is counted once; the occurrence key is not sent", async () => {
+    client.recordFunnelEvent("import_completed", "email", "scan-7");
+    client.recordFunnelEvent("import_completed", "email", "scan-7");
+    expect(globalFetch).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(globalFetch.mock.calls)).not.toContain("scan-7");
+  });
+
+  it("C07: with product events switched off for the build, nothing is sent", async () => {
+    vi.stubEnv("EXPO_PUBLIC_PRODUCT_EVENTS", "off");
+    client.recordFunnelEvent("free_cap_hit");
+    expect(globalFetch).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+    client.recordFunnelEvent("free_cap_hit");
+    expect(globalFetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("C07: a fetch that throws outright (no network stack) does not reach the caller", () => {
+    globalFetch.mockImplementationOnce(() => { throw new Error("fetch is not available"); });
+    expect(() => client.recordFunnelEvent("free_cap_hit")).not.toThrow();
   });
 
   it("never throws when the network rejects (a dropped ping must not surface)", async () => {
     globalFetch.mockRejectedValueOnce(new Error("offline"));
-    expect(() => client.recordFunnelEvent("share_card_generated")).not.toThrow();
+    expect(() => client.recordFunnelEvent("share_card_generated", "found_money")).not.toThrow();
+    expect(globalFetch).toHaveBeenCalledTimes(1);
     // allow the swallowed rejection to settle
     await Promise.resolve();
   });

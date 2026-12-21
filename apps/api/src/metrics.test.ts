@@ -76,3 +76,14 @@ describe("F91: only the allowlist's OWN event names count", () => {
     }
   });
 });
+
+describe("C07: the server's allowlist is the shared event dictionary", () => {
+  it("accepts exactly the collected and legacy events, with exactly their labels, and no proposed event", async () => {
+    const { PRODUCT_EVENTS, acceptedProductEventLabels } = await import("@zeno/shared");
+    const { PRODUCT_EVENT_LABELS } = await import("./metrics");
+    expect(PRODUCT_EVENT_LABELS).toEqual(acceptedProductEventLabels());
+    for (const [name, definition] of Object.entries(PRODUCT_EVENTS)) {
+      if (definition.status === "proposed") expect([name, Object.hasOwn(PRODUCT_EVENT_LABELS, name)]).toEqual([name, false]);
+    }
+  });
+});

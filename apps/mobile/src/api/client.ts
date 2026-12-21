@@ -1,4 +1,5 @@
 import type { ApiEnvelope, CurrencyCode, OpenBankingConnectionIntent } from "@zeno/shared";
+import { createProductEventOutbox } from "@zeno/shared";
 import { useAuthStore } from "../auth/authStore";
 import { getApiBaseUrl } from "./config";
 import { timedFetch } from "./http";
@@ -276,12 +277,23 @@ export async function createOpenBankingIntentViaApi(provider: "plaid" | "mx"): P
 // identical, uncorrelated pings.
 export type FunnelEvent = "import_completed" | "share_card_generated" | "free_cap_hit" | "paywall_access_activated";
 
-export function recordFunnelEvent(event: FunnelEvent, label?: string): void {
-  void fetch(`${getApiBaseUrl()}/events`, {
+// C07: every event goes through the shared outbox. It checks the event and
+// label against the dictionary (packages/shared/src/measurement) BEFORE any
+// request, so an unsupported label never leaves the device; sends nothing when
+// product events are switched off for the build (EXPO_PUBLIC_PRODUCT_EVENTS=off);
+// and never throws or rejects into the caller, so a failed count cannot stop a
+// save, a reminder, a deletion or a purchase.
+const sendProductEvent = createProductEventOutbox({
+  enabled: () => process.env.EXPO_PUBLIC_PRODUCT_EVENTS !== "off",
+  send: (body) => fetch(`${getApiBaseUrl()}/events`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(label ? { event, label } : { event })
-  }).catch(() => {
-    // best-effort — a network failure here must never surface to the user
-  });
+    body: JSON.stringify(body)
+  })
+});
+
+/** `occurrence` is a local key for one thing that happened (never sent): the
+ *  same occurrence is counted once per app session. */
+export function recordFunnelEvent(event: FunnelEvent, label?: string, occurrence?: string): void {
+  sendProductEvent(event, label, occurrence);
 }

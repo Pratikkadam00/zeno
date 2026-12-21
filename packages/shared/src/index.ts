@@ -18,3 +18,4 @@ export * from "./spend/year-in-review";
 export * from "./trials/trial-guardian";
 export * from "./widgets/snapshot";
 export * from "./dates/day-label";
+export * from "./measurement/event-dictionary";

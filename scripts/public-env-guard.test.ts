@@ -21,7 +21,8 @@ const PUBLIC_BY_DESIGN: Record<string, string> = {
   EXPO_PUBLIC_REVENUECAT_ANDROID_KEY: "as above, for Android",
   EXPO_PUBLIC_GOOGLE_CLIENT_ID: "an OAuth client id, sent in the clear in every Google sign-in URL",
   EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID: "as above, for iOS",
-  EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: "as above, for Android"
+  EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID: "as above, for Android",
+  EXPO_PUBLIC_PRODUCT_EVENTS: "an on/off switch (\"off\" stops the four anonymous product counts for a build); it holds no key or address (C07)"
 };
 const SKIP_DIR = new Set(["node_modules", "android", "ios"]);
 const SKIP_FILE = /\.(test|rntest)\.[cm]?[jt]sx?$|\.d\.ts$/;
