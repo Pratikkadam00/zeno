@@ -12,6 +12,7 @@ import { currencySymbol, formatMoney } from "../../src/utils/format";
 import { clientExport } from "../../src/utils/csv-export";
 import { isIsoDay } from "../../src/utils/iso-day";
 import { amountTextToMinor, minorToAmountText, parseRenewalDay } from "../../src/utils/manual-entry";
+import { projectHandoffReview } from "../../src/utils/project-handoff";
 import { formatDaysLabel, formatShortDate, getDaysRemaining } from "../../src/utils/subscription-ui";
 import { useCancellationCheckDue } from "../../src/utils/use-cancellation-check-due";
 import { AlertTriangle, Bell, BellOff, ChevronLeft, CircleCheck, Clock, MoreHorizontal } from "lucide-react-native";
@@ -709,8 +710,8 @@ export default function SubscriptionDetailScreen() {
                 {sub.project ? <>
                   <Text style={styles.urgencyTitle}>{sub.project.client}</Text>
                   <Text style={styles.urgencySub}>{sub.project.reimbursable ? "Reimbursable" : "Not reimbursable"}{sub.project.endDate ? ` · Ends ${sub.project.endDate}` : ""}</Text>
-                  {sub.project.endDate && sub.nextRenewalDate && sub.status === "active" && sub.nextRenewalDate.slice(0, 10) > sub.project.endDate ? (
-                    <Text style={styles.urgencyTitle}>Next renewal falls after the project ends.</Text>
+                  {projectHandoffReview(sub) ? (
+                    <Text style={styles.urgencyTitle}>{projectHandoffReview(sub)!.message}</Text>
                   ) : null}
                   <Button variant="secondary" size="md" onPress={() => shareClient(sub.project!.client)}>Export client CSV</Button>
                 </> : null}

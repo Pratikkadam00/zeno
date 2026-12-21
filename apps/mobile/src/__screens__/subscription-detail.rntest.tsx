@@ -139,6 +139,16 @@ describe("detail, editing (F115)", () => {
     expect(stored("sub_x")?.status).toBe("active");
   });
 
+  it("C08: a renewal on the project's last day gets review wording, not 'after'; a paused plan gets neither", async () => {
+    const day = iso(30).slice(0, 10);
+    const project = { client: "Client A (sample)", endDate: day, reimbursable: false };
+    await open("sub_x", [sub({ nextRenewalDate: `${day}T18:00:00.000Z`, project })]);
+    expect(screen.getByText("Next renewal is on the day the project ends. Check whether you still need it.")).toBeTruthy();
+    expect(screen.queryByText("Next renewal falls after the project ends.")).toBeNull();
+    await open("sub_x", [sub({ status: "paused", nextRenewalDate: iso(60), project })]);
+    expect(screen.queryByText(/Next renewal (falls after|is on the day)/)).toBeNull();
+  });
+
   it("shares only the chosen client's rows after confirmation", async () => {
     const project = { client: "=Studio", reimbursable: true };
     await open("sub_x", [sub({ project, notes: "secret" }), sub({ id: "z", name: "Private", project: { ...project, client: "Other" } })]);
