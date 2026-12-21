@@ -149,6 +149,10 @@ describe("summarizeFoundMoney", () => {
     expect(summary).toEqual({ totals: [{ currency: "USD", amountMinor: 48000 }], includedCount: 3, excludedCount: 0 });
   });
 
+  it("a quarterly plan counts four charges a year", () => {
+    expect(summarizeFoundMoney([{ amount: 30, currency: "USD", billingCycle: "quarterly" }]).totals).toEqual([{ currency: "USD", amountMinor: 12000 }]);
+  });
+
   it("does not fabricate a yearly figure for an unknown cadence", () => {
     const summary = summarizeFoundMoney([
       { amount: 50, currency: "USD", billingCycle: "unknown" },

@@ -144,6 +144,16 @@ const base = (over: Partial<Parsed>): Parsed => ({
 });
 
 describe("processResults — grouping and catalog enrichment", () => {
+  it("two dated receipts whose gap fits no cycle (60 days) confirm nothing: the best one is kept as it was", () => {
+    const out = processResults([
+      base({ lastCharged: "2026-07-01T00:00:00.000Z", amount: 5 }),
+      base({ lastCharged: "2026-08-30T00:00:00.000Z", amount: 6 })
+    ]);
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatchObject({ billingCycle: "unknown", confidence: "medium" });
+    expect(out[0]!.dateEstimated).toBeUndefined();
+  });
+
   it("receipts whose dates are unusable are not collapsed into a cadence (the best one is kept)", () => {
     const out = processResults([base({ lastCharged: "not-a-date", amount: 5 }), base({ lastCharged: "also-bad", amount: 6 })]);
     expect(out).toHaveLength(1);

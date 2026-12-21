@@ -85,6 +85,11 @@ describe("clientExport", () => {
     }
   });
 
+  it("a plan with no renewal date or project end exports empty cells, never a guessed date", () => {
+    const { csv } = clientExport([plan({ nextRenewalDate: undefined, project: b })], b.client);
+    expect(csv.split("\n")[1]).toBe('"Client B (sample)","Design tool (sample)",20.00,USD,monthly,,active,,no');
+  });
+
   it("matches the client tag exactly: a longer or differently cased name is another client", () => {
     const similar = [plan({ project: { client: "Client A (sample) Ltd", reimbursable: false } }), plan({ id: "z", project: { client: "client a (sample)", reimbursable: false } })];
     expect(clientExport(similar, "Client A (sample)").count).toBe(0);

@@ -168,7 +168,8 @@ function parseTransaction(row: string[], columns: ColumnMap, fallback: CurrencyC
   const code = columns.currency === undefined ? "" : row[columns.currency]?.trim().toUpperCase() ?? "";
   const declared = currencyEvidence(code);
   const cell = columns.debit !== undefined && (parseMoney(row[columns.debit]) ?? 0) > 0 ? columns.debit : columns.amount;
-  const marker = currencyEvidence(cell === undefined ? "" : row[cell] ?? "");
+  // A charge was parsed above, so the cell it came from exists in this row.
+  const marker = currencyEvidence(row[cell!]!);
   if (code && (!declared || (marker && declared !== marker))) {
     throw new StatementCurrencyError("Check the Currency column. Use matching USD, INR, GBP, EUR, CAD or AUD amounts.");
   }

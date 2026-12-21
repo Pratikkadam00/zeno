@@ -124,17 +124,10 @@ export function applyFreeCap<T>(selected: T[], remainingSlots: number): FreeCapD
   return { toAdd, skipped: selected.length - toAdd.length };
 }
 
-// Converts a detected item's raw amount (in its own billing cycle) to a yearly
-// figure. "unknown" cadence contributes 0 — we won't fabricate a yearly
-// commitment for a cycle we couldn't determine, mirroring how
-// packages/shared's monthlyAmount treats trial/unknown cycles as non-recurring.
-function annualizeDetectedAmount(amount: number, cycle: DiscoveryBillingCycle): number {
-  if (cycle === "weekly") return amount * 52;
-  if (cycle === "quarterly") return amount * 4;
-  if (cycle === "monthly") return amount * 12;
-  if (cycle === "annual") return amount;
-  return 0;
-}
+// Charges a year for each known cadence. "unknown" has no entry on purpose:
+// summarizeFoundMoney leaves such an item out and counts it as excluded, so a
+// yearly figure is never made up for a cycle that could not be determined.
+const CHARGES_PER_YEAR: Record<Exclude<DiscoveryBillingCycle, "unknown">, number> = { weekly: 52, monthly: 12, quarterly: 4, annual: 1 };
 
 export type FoundMoneyInput = { amount: number; currency: string; billingCycle: DiscoveryBillingCycle };
 // Keep totals in minor units. A missing cadence is a gap, never a zero-cost plan.
@@ -147,7 +140,7 @@ export function summarizeFoundMoney(items: FoundMoneyInput[]) {
       excludedCount++;
       continue;
     }
-    const yearlyMinor = annualizeDetectedAmount(Math.round(item.amount * 100), item.billingCycle);
+    const yearlyMinor = Math.round(item.amount * 100) * CHARGES_PER_YEAR[item.billingCycle];
     totals.set(currency, (totals.get(currency) ?? 0) + yearlyMinor);
   }
   return {

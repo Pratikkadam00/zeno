@@ -121,6 +121,13 @@ describe("createProductEventOutbox", () => {
     expect(JSON.stringify(send.mock.calls)).not.toContain("import-1");
   });
 
+  it("an event with no label is deduplicated by occurrence too", () => {
+    const { send, record } = outbox();
+    expect(record("free_cap_hit", undefined, "add-screen-1")).toBe("sent");
+    expect(record("free_cap_hit", undefined, "add-screen-1")).toBe("duplicate");
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
   it("without an occurrence key each call is its own event (two imports are two imports)", () => {
     const { send, record } = outbox();
     record("free_cap_hit");

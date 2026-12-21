@@ -454,3 +454,37 @@ describe("C05: reminders across a plan's lifecycle", () => {
     expect(keysIn(queue).sort()).toEqual(before);
   });
 });
+
+describe("C05: reading the phone's answer without asking, and the launch-time channel", () => {
+  it("reminderPermission: granted, not yet decided, refused for good; never asks", async () => {
+    platform.OS = "android";
+    N.getPermissions.mockResolvedValueOnce(GRANTED);
+    expect(await service.reminderPermission()).toBe("granted");
+    N.getPermissions.mockResolvedValueOnce(UNDETERMINED);
+    expect(await service.reminderPermission()).toBe("undetermined");
+    N.getPermissions.mockResolvedValueOnce(DENIED);
+    expect(await service.reminderPermission()).toBe("denied");
+    expect(N.requestPermissions).not.toHaveBeenCalled();
+  });
+
+  it("reminderPermission: unsupported on the web and when the phone cannot be read", async () => {
+    platform.OS = "web";
+    expect(await service.reminderPermission()).toBe("unsupported");
+    platform.OS = "ios";
+    N.getPermissions.mockRejectedValueOnce(new Error("no native module"));
+    expect(await service.reminderPermission()).toBe("unsupported");
+  });
+
+  it("setUpReminderChannel: Android only, asks for no permission, and a failure is swallowed", async () => {
+    platform.OS = "ios";
+    await service.setUpReminderChannel();
+    expect(N.setChannel).not.toHaveBeenCalled();
+    platform.OS = "android";
+    await service.setUpReminderChannel();
+    expect(N.setChannel).toHaveBeenCalledTimes(1);
+    N.setChannel.mockRejectedValueOnce(new Error("channel refused"));
+    await expect(service.setUpReminderChannel()).resolves.toBeUndefined();
+    expect(N.requestPermissions).not.toHaveBeenCalled();
+    expect(N.getPermissions).not.toHaveBeenCalled();
+  });
+});

@@ -70,6 +70,9 @@ export default defineConfig({
         "apps/mobile/src/security/screen-capture.ts",
         "apps/mobile/src/security/HiddenWhileLocked.tsx",
         "apps/mobile/src/security/AppModal.tsx",
+        // A React hook: jest renders it (use-cancellation-check-due.rntest.tsx),
+        // with its own 100 % floor in jest.config.js.
+        "apps/mobile/src/utils/use-cancellation-check-due.ts",
         // Next.js build output (generated route-type validators). Not our code;
         // counting it made the scope depend on whether `next dev` had run.
         "**/.next/**",
@@ -87,7 +90,7 @@ export default defineConfig({
       // only ever rises; a drop below any floor fails `npm run test:coverage`.
       thresholds: {
         statements: 100,
-        branches: 99.82,
+        branches: 99.83,
         functions: 100,
         lines: 100,
         autoUpdate: true

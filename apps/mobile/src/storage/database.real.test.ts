@@ -122,6 +122,27 @@ describe("runMigrations on a real SQLite file", () => {
     expect(await d.getFirstAsync("PRAGMA user_version")).toEqual({ user_version: 4 });
   });
 
+  it.each([
+    ["billed_through", 2],
+    ["client_tag", 3]
+  ])("a column add that fails for another reason (%s) is not swallowed: the upgrade stops and the version stays", async (column, from) => {
+    const { runMigrations } = await import("./database");
+    const d = openRealSqlite(join(dir, "d.db"));
+    env.db = d;
+    await runMigrations(asDb(d));
+    await d.execAsync(`PRAGMA user_version = ${from}`);
+    const realGetAll = d.getAllAsync.bind(d);
+    d.getAllAsync = (async (sql: string, ...v: unknown[]) =>
+      sql.startsWith("PRAGMA table_info(subscriptions)") ? [{ name: "id" }] : realGetAll(sql, ...v)) as typeof d.getAllAsync;
+    const realExec = d.execAsync.bind(d);
+    d.execAsync = (async (sql: string) => {
+      if (sql.includes(`ADD COLUMN ${column}`)) throw new Error("disk I/O error");
+      return realExec(sql);
+    }) as typeof d.execAsync;
+    await expect(runMigrations(asDb(d))).rejects.toThrow("disk I/O error");
+    expect(await d.getFirstAsync("PRAGMA user_version")).toEqual({ user_version: from });
+  });
+
   it("an empty user_version row is treated as version 0", async () => {
     const { runMigrations } = await import("./database");
     const d = openRealSqlite(join(dir, "e.db"));

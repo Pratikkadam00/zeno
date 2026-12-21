@@ -47,6 +47,14 @@ describe("subscription repository (real SQLite)", () => {
     expect(await d.getFirstAsync("PRAGMA user_version")).toEqual({ user_version: 4 });
   });
 
+  it("a client with no project end date reads back with no end date, not an empty one", async () => {
+    const entry = sub({ project: { client: "Studio", reimbursable: false } });
+    await repo.upsertSubscription(db(), entry);
+    const [saved] = await repo.listSubscriptions(db());
+    expect(saved?.project).toEqual({ client: "Studio", endDate: undefined, reimbursable: false });
+    expect("endDate" in saved!.project! && saved!.project!.endDate).toBe(undefined);
+  });
+
   it("keeps the billing route and charge date through insert and edit", async () => {
     const entry = sub({ project: { client: "Studio", endDate: "2027-01-31", reimbursable: true }, billedThrough: "app_store", lastChargedDate: "2026-05-01T00:00:00.000Z" });
     await repo.upsertSubscription(db(), entry);

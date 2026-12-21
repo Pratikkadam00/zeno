@@ -49,6 +49,19 @@ describe("statement currencies", () => {
   });
 });
 
+describe("rows shorter than the header", () => {
+  it("a row with no Currency cell falls back to the amount's own marker, then the home currency", () => {
+    const rows = [["Date", "Description", "Amount", "Currency"], ["2026-01-05", "Netflix", "-9.99"], ["2026-02-05", "Netflix", "-9.99"], ["2026-03-05", "Netflix", "-9.99"]];
+    expect(parseCSV(csv(rows), "EUR").subscriptions.map(s => [s.name, s.amount, s.currency])).toEqual([["Netflix", 9.99, "EUR"]]);
+  });
+
+  it("a row that stops before the Date column is skipped when working out day-first or month-first", () => {
+    const rows = [["Description", "Amount", "Date"], ["Netflix", "-9.99", "13/01/2026"], ["Opening balance"], ["Netflix", "-9.99", "13/02/2026"], ["Netflix", "-9.99", "13/03/2026"]];
+    const result = parseCSV(csv(rows), "USD");
+    expect(result.subscriptions.map(s => [s.name, s.billingCycle])).toEqual([["Netflix", "monthly"]]);
+  });
+});
+
 describe("which bank layout a file is read as", () => {
   it("Wells Fargo: no header, five columns, two of them '*'", () => {
     const rows = [0, 30, 60].map((d) => [dayAfter("2026-01-05", d), "-9.99", "*", "*", "ZZQX CLUB"]);

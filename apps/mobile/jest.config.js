@@ -59,7 +59,9 @@ module.exports = {
     "app/security.tsx",
     "src/security/screen-capture.ts",
     "src/security/HiddenWhileLocked.tsx",
-    "src/security/AppModal.tsx"
+    "src/security/AppModal.tsx",
+    // A React hook (timers and state): only this runner can render it.
+    "src/utils/use-cancellation-check-due.ts"
   ],
   coverageReporters: ["text", "json-summary"],
   coverageThreshold: {
@@ -127,6 +129,7 @@ module.exports = {
     "./app/security.tsx": { statements: 100, branches: 100, functions: 100, lines: 100 },
     "./src/security/screen-capture.ts": { statements: 100, branches: 100, functions: 100, lines: 100 },
     "./src/security/HiddenWhileLocked.tsx": { statements: 100, branches: 100, functions: 100, lines: 100 },
-    "./src/security/AppModal.tsx": { statements: 100, branches: 100, functions: 100, lines: 100 }
+    "./src/security/AppModal.tsx": { statements: 100, branches: 100, functions: 100, lines: 100 },
+    "./src/utils/use-cancellation-check-due.ts": { statements: 100, branches: 100, functions: 100, lines: 100 }
   }
 };
