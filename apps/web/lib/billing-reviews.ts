@@ -4,6 +4,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words Khanmigo pubg loopcloud
 // cspell:words Readdle beatstars boosteroid Bancontact Paysafecard nytimes Wordle carrd ticktick linktree Linktrees crunchyroll liveone
 // cspell:words viaplay benzinga beatport smugmug flickr resubscription
+// cspell:words incogni coveron surfshark tunnelbear resubscribing
 
 type BillingReview = {
   title: string;
@@ -17,6 +18,66 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "incogni": {
+    title: "How to cancel Incogni auto-renewal",
+    description: "Step-by-step guide to cancel Incogni auto-renewal from Billing & plans. Check first whether a partner or an app store bills you, and when access ends.",
+    lead: "Incogni says cancelling stops renewal and you keep access until the current period ends. It does not refund by itself.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Can I still use Incogni after cancelling?", a: "Incogni says yes, until the subscription you paid for expires." },
+      { q: "I bought Incogni with NordVPN or Surfshark. Where do I cancel?", a: "Incogni says to contact that company's customer support. The same applies to Coveron." },
+      { q: "Does cancelling give me a refund?", a: "No. Incogni's article says cancelling only stops renewal, and points to a separate refund article for recent purchases." }
+    ],
+    references: []
+  },
+  "lunch-money": {
+    title: "How to cancel or pause Lunch Money",
+    description: "Step-by-step guide to cancel Lunch Money from the Billing page. Compare pausing with cancelling, and choose what happens to your data when you leave.",
+    lead: "Lunch Money lets you pause instead of cancelling. When you cancel, you choose whether your data is kept until the period ends or deleted at once.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Is pausing different from cancelling?", a: "Yes. Lunch Money says a pause stops charges and keeps your data, but you give up your current plan and price." },
+      { q: "What happens to my data when I cancel?", a: "You choose: keep it until the end of the current subscription period, or delete it immediately." },
+      { q: "Where is the cancel option?", a: "On the Billing page, which Lunch Money says is reached through Settings." }
+    ],
+    references: []
+  },
+  "tunnelbear": {
+    title: "How to cancel TunnelBear on the web or an app store",
+    description: "Step-by-step guide to cancel TunnelBear from the Overview tab of your account. Check where you paid first: app store plans are cancelled with Apple or Google.",
+    lead: "TunnelBear says unlimited data continues until the period ends, and that cancelling does not trigger a refund.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Do I need to cancel a two-year or three-year plan?", a: "TunnelBear says no. Those plans are non-recurring and do not renew." },
+      { q: "I subscribed in the iPhone or Android app. Where do I cancel?", a: "Through Apple or Google Play. TunnelBear's article links the instructions for each." },
+      { q: "How do I know it worked?", a: "TunnelBear says you should receive a confirmation email when the cancellation has been processed." }
+    ],
+    references: []
+  },
+  "whimsical": {
+    title: "How to cancel a Whimsical plan",
+    description: "Step-by-step guide to cancel Whimsical from the workspace Billing page. Only admins can cancel, and paid benefits last until the cycle you paid for ends.",
+    lead: "Whimsical says your files are not deleted and paid benefits continue until the end of the billing cycle you have already paid for.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Why can't I open the billing page?", a: "Whimsical says only workspace admins can. Also check that you have selected the workspace that holds the subscription." },
+      { q: "Can I undo the cancellation?", a: "Before the plan ends, Whimsical says to go back to Billing and click Resume plan." },
+      { q: "Will there be another invoice?", a: "Possibly. Whimsical says editors added during the current period are billed on a final invoice." }
+    ],
+    references: []
+  },
+  "n8n-cloud": {
+    title: "How to cancel n8n Cloud and keep your workflows",
+    description: "Step-by-step guide to cancel n8n Cloud from the Billing page. Download your workflows first: the instance stops when the period you paid for ends.",
+    lead: "n8n says the instance keeps working until the end of the billing period, then stops and is deleted five days later. Download your workflows first.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Do my workflows keep running after I cancel?", a: "Until the end of the billing period you paid for. n8n says they stop after that, including scheduled and webhook-triggered ones." },
+      { q: "How long are backups kept?", a: "n8n says up to 90 days after the subscription ends. After that they cannot be restored." },
+      { q: "Can I come back later?", a: "n8n says resubscribing within 90 days restores the instance from the latest available backup." }
+    ],
+    references: []
+  },
   "motley-fool-stock-advisor": {
     title: "How to cancel Motley Fool Stock Advisor",
     description: "Step-by-step guide to cancel Motley Fool Stock Advisor from account settings. Review the immediate access warning and find Member Services if you need help.",

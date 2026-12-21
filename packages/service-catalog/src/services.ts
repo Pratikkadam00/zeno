@@ -64,6 +64,11 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "incogni": "https://support.incogni.com/hc/en-us/articles/4904006901522-How-to-cancel-the-automatic-renewal-of-my-Incogni-subscription",
+  "lunch-money": "https://support.lunchmoney.app/settings/payment-methods",
+  "tunnelbear": "https://help.tunnelbear.com/hc/en-us/articles/360007372431-How-do-I-cancel-my-subscription",
+  "whimsical": "https://help.whimsical.com/billing/cancel",
+  "n8n-cloud": "https://support.n8n.io/article/i-want-to-cancel-my-subscription",
   "motley-fool-stock-advisor": "https://support.fool.com/hc/en-us/articles/360000237587-How-do-I-cancel-my-subscription",
   "wordpress-com": "https://wordpress.com/support/manage-purchases/cancel-a-purchase/",
   "criterion-channel": "https://criterionchannel.zendesk.com/hc/en-us/articles/29448929126940-How-do-I-cancel-my-subscription",
@@ -136,6 +141,36 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "incogni": [
+    "Check where you bought Incogni. A plan bought through NordVPN, Coveron or Surfshark is cancelled with that company's support. An app store purchase is cancelled in Google Play or the App Store.",
+    "For a direct purchase, log in to Incogni. Open the menu under your email address and choose Billing & plans, then the Subscription & billing tab.",
+    "Click Manage billing next to your plan name. Select Cancel subscription and follow the steps on screen.",
+    "Check the date your plan ends. If the option is missing, use the Contact Us button in Incogni's article."
+  ],
+  "lunch-money": [
+    "Sign in to Lunch Money on the web. Open Settings and go to the Billing page.",
+    "Decide between pausing and cancelling. Lunch Money says a pause stops charges and keeps your data, but gives up your current plan and price.",
+    "To leave, choose the option to cancel your subscription. Pick whether to keep your data until the current period ends or delete it immediately.",
+    "Make your own copy of anything you need before choosing deletion. Then check the subscription details shown on the Billing page."
+  ],
+  "tunnelbear": [
+    "Check where you paid. A plan bought in the iPhone or Android app is cancelled through Apple or Google Play. A two-year or three-year plan does not renew, so there is nothing to cancel.",
+    "For a card purchase on the website, log in to your TunnelBear account and select the Overview tab.",
+    "Click Cancel, choose a reason and click Cancel Subscription. Wait for the downgrade to finish.",
+    "Look for the confirmation email. A TunnelBear for Teams account is cancelled by its administrator from the Teams account page."
+  ],
+  "whimsical": [
+    "Select the workspace that has the paid plan. Only workspace admins can open billing.",
+    "Open Billing, found under the workspace name in the top left corner.",
+    "Next to your plan, click Manage plan and select Cancel plan. Review the Free plan limits and the date your plan ends, then click Downgrade.",
+    "Return to Billing to check the end date. If you added editors this period, expect one final invoice."
+  ],
+  "n8n-cloud": [
+    "Download a copy of your workflows first. n8n says a workflow is in a backup only after it has been saved.",
+    "Open the Billing page in the n8n Cloud console and click Cancel plan.",
+    "Confirm in the prompt. When it is done, the Cancel plan button is replaced by a Resubscribe button.",
+    "Note when your billing period ends. n8n says workflows stop then and the instance is deleted five days later."
+  ],
   "motley-fool-stock-advisor": [
     "Sign in with the email associated with your Stock Advisor purchase.",
     "Follow the account settings link in the official cancellation article. Identify Stock Advisor before changing your membership.",
