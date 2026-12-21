@@ -23,6 +23,11 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["hey-email", "help.hey.com", "Billing & Invoices"],
+    ["trainerroad", "support.trainerroad.com", "Refund Payment"],
+    ["monarch-money", "help.monarch.com", "Manage subscription"],
+    ["udio", "help.udio.com", "Manage subscription"],
+    ["jottacloud", "docs.jottacloud.com", "empty the trash"],
     ["incogni", "support.incogni.com", "Manage billing"],
     ["lunch-money", "support.lunchmoney.app", "Billing page"],
     ["tunnelbear", "help.tunnelbear.com", "Overview tab"],

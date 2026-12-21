@@ -5,6 +5,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words Readdle beatstars boosteroid Bancontact Paysafecard nytimes Wordle carrd ticktick linktree Linktrees crunchyroll liveone
 // cspell:words viaplay benzinga beatport smugmug flickr resubscription
 // cspell:words incogni coveron surfshark tunnelbear resubscribing
+// cspell:words trainerroad udio jottacloud
 
 type BillingReview = {
   title: string;
@@ -18,6 +19,66 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "hey-email": {
+    title: "How to cancel HEY email and close the account",
+    description: "Step-by-step guide to cancel Hey Email from Billing & Invoices in a desktop browser. Cancelling stops renewal; closing the account is a separate step.",
+    lead: "HEY says cancelling stops renewal and keeps the account open until the period ends. Closing the account is a separate step that ends access at once.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Is cancelling the same as closing my HEY account?", a: "No. HEY says cancelling stops renewal. Close This Account appears afterwards and ends access right away." },
+      { q: "What happens to my email after the account closes?", a: "HEY says it keeps account data for 30 days, then permanently deletes emails, contacts and attachments." },
+      { q: "Can I get a refund for a recent renewal?", a: "HEY says only once the account is closed. Cancel, close, then contact support from your backup email address." }
+    ],
+    references: []
+  },
+  "trainerroad": {
+    title: "How to cancel TrainerRoad on the web or with Apple",
+    description: "Step-by-step guide to cancel TrainerRoad from Account, then Membership, on the website. Apple purchases are cancelled with Apple; training history is kept.",
+    lead: "TrainerRoad says cancelling stops auto-renewal immediately and you keep access until the end of the paid period. Your training history is kept.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Can I cancel in the TrainerRoad mobile app?", a: "No. TrainerRoad says direct subscriptions must be cancelled on its website. Apple purchases are cancelled in iOS Settings." },
+      { q: "Do I lose my workout history?", a: "Not by cancelling. TrainerRoad says it saves your login and workout history. Deleting the account removes them." },
+      { q: "What about a refund in the first 30 days?", a: "TrainerRoad says new members select Refund Payment on the Membership page instead of Cancel Subscription." }
+    ],
+    references: []
+  },
+  "monarch-money": {
+    title: "How to cancel Monarch Money on web, Apple or Google",
+    description: "Step-by-step guide to cancel Monarch Money from Settings, then Billing, on the web. App store plans are cancelled with Apple or Google; your data is kept.",
+    lead: "Monarch says you keep access for the time left on your subscription and your data is not deleted. Financial connections disconnect after 30 days.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Why is there no option to cancel?", a: "Monarch says you are likely a household member. Only the household admin can cancel the subscription." },
+      { q: "Can I pause Monarch instead?", a: "No. Monarch says subscriptions cannot be paused or frozen." },
+      { q: "I pay through the App Store. Can Monarch cancel it?", a: "No. Monarch says it cannot see or manage App Store subscriptions, so cancellations and refunds go through Apple." }
+    ],
+    references: []
+  },
+  "udio": {
+    title: "How to cancel a Udio subscription",
+    description: "Step-by-step guide to cancel Udio from your account page. Cancellation takes effect at the end of the monthly or yearly cycle, and you keep full use till then.",
+    lead: "Udio says a cancellation takes effect at the end of your monthly or yearly cycle, and you have full use of the subscription until then.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "When does a Udio cancellation take effect?", a: "Udio says at the end of your monthly or yearly cycle, depending on which one you signed up for." },
+      { q: "Can I move to a cheaper plan instead?", a: "Yes. Udio says a downgrade starts at the beginning of the next cycle, at the new tier's rate." },
+      { q: "Where do I change the plan?", a: "Udio says to visit udio.com/account and select Manage subscription." }
+    ],
+    references: []
+  },
+  "jottacloud": {
+    title: "How to downgrade Jottacloud to the free plan",
+    description: "Step-by-step guide to downgrade Jottacloud to the free plan. Get your storage under 5 GB and empty the trash first, then change the plan under Subscriptions.",
+    lead: "Jottacloud says your total storage must be below the free limit of 5 GB before you can downgrade. Copy anything you need before deleting it.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Why can't I downgrade yet?", a: "Jottacloud says total storage must be under the 5 GB free limit, with the trash emptied." },
+      { q: "Where is the downgrade option?", a: "In your account settings under Subscriptions, according to Jottacloud's help article." },
+      { q: "Do deleted files still count?", a: "Until you empty the trash. Jottacloud says to do this on its website to fully remove them." }
+    ],
+    references: []
+  },
   "incogni": {
     title: "How to cancel Incogni auto-renewal",
     description: "Step-by-step guide to cancel Incogni auto-renewal from Billing & plans. Check first whether a partner or an app store bills you, and when access ends.",

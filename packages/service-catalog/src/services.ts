@@ -64,6 +64,11 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "hey-email": "https://help.hey.com/article/749-how-do-i-cancel-my-hey-account",
+  "trainerroad": "https://support.trainerroad.com/hc/en-us/articles/115002725763-How-to-Cancel-Your-Subscription-or-Delete-Your-Account",
+  "monarch-money": "https://help.monarch.com/hc/en-us/articles/22342836013204-Canceling-Your-Subscription",
+  "udio": "https://help.udio.com/en/articles/10739199-changing-or-canceling-your-subscription",
+  "jottacloud": "https://docs.jottacloud.com/en/articles/1292921-how-do-i-downgrade-my-jottacloud-account",
   "incogni": "https://support.incogni.com/hc/en-us/articles/4904006901522-How-to-cancel-the-automatic-renewal-of-my-Incogni-subscription",
   "lunch-money": "https://support.lunchmoney.app/settings/payment-methods",
   "tunnelbear": "https://help.tunnelbear.com/hc/en-us/articles/360007372431-How-do-I-cancel-my-subscription",
@@ -141,6 +146,36 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "hey-email": [
+    "In a desktop browser, go to app.hey.com/accounts and click your HEY email address. Click Export Your Data first to save your emails and contacts.",
+    "Click Billing & Invoices, then Close your account. Click OK, cancel my subscription.",
+    "Read the confirmation, which shows your subscription's last day. You keep access until that date.",
+    "To leave sooner, return to Billing & Invoices and click Close This Account. HEY deletes emails, contacts and attachments 30 days after closure."
+  ],
+  "trainerroad": [
+    "Check how you pay. A subscription bought through Apple is cancelled in iOS Settings: tap your name, then Subscriptions, TrainerRoad and Cancel Subscription.",
+    "For a direct subscription, log in to the TrainerRoad website, not the mobile app. Click Account in the left-hand navigation, then Membership.",
+    "Select Cancel Subscription. A new member in the first 30 days selects Refund Payment instead.",
+    "Leave Delete Account alone unless you want your rides and plan progress removed. On a legacy rate, cancelling gives that rate up."
+  ],
+  "monarch-money": [
+    "Check who bills you. An Apple plan is cancelled in the Settings app under your name, then Subscriptions. A Google Play plan is cancelled in the Play Store under Payments & subscriptions.",
+    "For direct billing, open Monarch on the web and go to Settings, then Billing. Select Manage subscription.",
+    "Select Cancel subscription at the bottom of the window. Choose a reason, pass any offer, and select Cancel subscription again to confirm.",
+    "If there is no cancel option, ask your household admin. Monarch keeps your data, but financial connections disconnect after 30 days."
+  ],
+  "udio": [
+    "Sign in and visit udio.com/account.",
+    "To pay less without leaving, select Manage subscription. Udio says a downgrade starts at the beginning of your next cycle.",
+    "To stop renewal, select Cancel subscription and complete the prompts.",
+    "Check the end date on your account page. Udio says you have full use of the subscription until the cycle ends."
+  ],
+  "jottacloud": [
+    "Copy the files you want to keep to another place and check the copies open.",
+    "Delete files in Jottacloud until your total storage is below the 5 GB free limit.",
+    "Log in to the Jottacloud website and empty the trash, so deleted files stop counting.",
+    "Open your account settings and go to Subscriptions. Downgrade the account there. A plan bought in a phone app is cancelled in the App Store or Google Play."
+  ],
   "incogni": [
     "Check where you bought Incogni. A plan bought through NordVPN, Coveron or Surfshark is cancelled with that company's support. An app store purchase is cancelled in Google Play or the App Store.",
     "For a direct purchase, log in to Incogni. Open the menu under your email address and choose Billing & plans, then the Subscription & billing tab.",
