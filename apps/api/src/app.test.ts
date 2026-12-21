@@ -444,6 +444,63 @@ describe("api app", () => {
     }
   });
 
+  // C09: the store's own record decides, whatever the webhook says and however
+  // often it says it. All faked: no sandbox or live store is involved.
+  it("C09: a duplicate purchase callback grants once; a refund, an expiry and a forged upgrade each end at what the store's record says", async () => {
+    const previousAuth = process.env.REVENUECAT_WEBHOOK_AUTH;
+    const previousKey = process.env.REVENUECAT_SECRET_KEY;
+    process.env.REVENUECAT_WEBHOOK_AUTH = "test-webhook-secret";
+    process.env.REVENUECAT_SECRET_KEY = "rc-test-secret";
+    let entitlements: Record<string, unknown> = {};
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => new Response(JSON.stringify({ subscriber: { entitlements } }), { status: 200 }));
+    try {
+      const app = await buildApp();
+      const { token, accountId } = await tokenFor(app, "c09-user@zeno.test");
+      const read = async () => (await app.inject({ method: "GET", url: "/api/v1/billing/entitlement", headers: authH(token) })).json().data.plan as string;
+      const deliver = async (type: string, entitlement_ids: string[] = ["pro"]) => (await app.inject({
+        method: "POST", url: "/api/v1/billing/webhook", headers: { authorization: "Bearer test-webhook-secret" },
+        payload: { event: { id: "evt_same", app_user_id: accountId, type, entitlement_ids } }
+      })).statusCode;
+
+      // The same purchase event delivered three times: acked each time, one plan.
+      entitlements = { pro: { expires_date: "2999-01-01T00:00:00Z" } };
+      expect([await deliver("INITIAL_PURCHASE"), await deliver("INITIAL_PURCHASE"), await deliver("INITIAL_PURCHASE")]).toEqual([200, 200, 200]);
+      expect(await read()).toBe("pro");
+
+      // Cancelled at the store but paid through: access stays until it expires.
+      expect(await deliver("CANCELLATION")).toBe(200);
+      expect(await read()).toBe("pro");
+
+      // Refunded: the store's record no longer has the entitlement.
+      entitlements = {};
+      expect(await deliver("CANCELLATION")).toBe(200);
+      expect(await read()).toBe("free");
+
+      // A webhook that claims Family when the store's record has nothing grants nothing.
+      expect(await deliver("INITIAL_PURCHASE", ["family"])).toBe(200);
+      expect(await read()).toBe("free");
+
+      // Expired: an entitlement whose end is in the past is Free.
+      entitlements = { pro: { expires_date: "2020-01-01T00:00:00Z" } };
+      expect(await deliver("EXPIRATION")).toBe(200);
+      expect(await read()).toBe("free");
+
+      // Family bought later: read from the store's record, once.
+      entitlements = { family: { expires_date: "2999-01-01T00:00:00Z" } };
+      expect(await deliver("INITIAL_PURCHASE", ["family"])).toBe(200);
+      expect(await read()).toBe("family");
+      const calls = fetchSpy.mock.calls.length;
+      expect(await read()).toBe("family"); // cached: no second lookup, no second grant
+      expect(fetchSpy).toHaveBeenCalledTimes(calls);
+    } finally {
+      fetchSpy.mockRestore();
+      if (previousAuth === undefined) delete process.env.REVENUECAT_WEBHOOK_AUTH;
+      else process.env.REVENUECAT_WEBHOOK_AUTH = previousAuth;
+      if (previousKey === undefined) delete process.env.REVENUECAT_SECRET_KEY;
+      else process.env.REVENUECAT_SECRET_KEY = previousKey;
+    }
+  });
+
   it("requires a valid token for sync (401 without one)", async () => {
     const app = await buildApp();
     const response = await app.inject({ method: "POST", url: "/api/v1/sync/push", payload: { encryptedChanges: [] } });

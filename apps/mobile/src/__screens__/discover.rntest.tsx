@@ -455,6 +455,64 @@ describe("Discover, the results receipt", () => {
     expect([...fakeStorage.rows.values()].map((row) => row.name)).not.toContain("A");
   });
 
+  // C09: twelve found, ten free. Nothing is dropped from view, nothing is added
+  // until the person has chosen, and what is added is exactly what they chose.
+  const twelve = () => Array.from({ length: 12 }, (_, i) => found({ name: `Plan ${String.fromCharCode(65 + i)}`, rawMerchant: `PLAN ${i}` }));
+
+  it("C09: 12 found with 10 free slots: all 12 stay listed, none is added silently, and the choice is the person's", async () => {
+    resetFakes({ rows: [] });
+    await withScanResults(twelve());
+    expect(screen.getAllByRole("checkbox", { name: /^Deselect Plan / })).toHaveLength(12);
+    expect(screen.getByText("Choose up to 10 of these 12 for free. Uncheck the others or review Pro. Nothing has been added yet.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /^Add \d+ subscription/ })).toBeNull();
+    expect(fakeStorage.rows.size).toBe(0);
+    fireEvent.press(screen.getByRole("checkbox", { name: "Deselect Plan A" }));
+    fireEvent.press(screen.getByRole("checkbox", { name: "Deselect Plan B" }));
+    await press("Add 10 subscriptions");
+    await confirmDates();
+    const names = [...fakeStorage.rows.values()].map((row) => row.name);
+    expect(names).toHaveLength(10);
+    expect(names).not.toContain("Plan A");
+    expect(names).not.toContain("Plan B");
+    expect(new Set(names).size).toBe(10);
+  });
+
+  it("C09: 12 found with two slots left: going to the paywall and coming back still free loses nothing and adds nothing", async () => {
+    resetFakes({ rows: tracked(8) });
+    await withScanResults(twelve());
+    expect(screen.getByText(/Choose up to 2 of these 12 for free/)).toBeTruthy();
+    await press("See Pro prices");
+    expect(routerMock.push).toHaveBeenLastCalledWith("/paywall");
+    // Back from the paywall without buying: the same screen, the same twelve.
+    expect(screen.getAllByRole("checkbox", { name: /^Deselect Plan / })).toHaveLength(12);
+    expect(screen.getByText(/Nothing has been added yet\./)).toBeTruthy();
+    expect(fakeStorage.rows.size).toBe(8);
+    expect(alert).not.toHaveBeenCalledWith("Zeno", expect.stringMatching(/^Added/));
+  });
+
+  it("C09: the plan changes to Pro while the twelve are on screen: the limit goes, and all twelve can be added once", async () => {
+    resetFakes({ rows: tracked(8) });
+    await withScanResults(twelve());
+    await press("See Pro prices");
+    await act(async () => { useAuthStore.setState({ plan: "pro" }); });
+    expect(screen.queryByText(/Choose up to/)).toBeNull();
+    await press("Add 12 subscriptions");
+    await confirmDates();
+    expect(fakeStorage.rows.size).toBe(20);
+    expect(new Set([...fakeStorage.rows.values()].map((row) => row.name)).size).toBe(20);
+  });
+
+  it("C09: access ends while the twelve are on screen (Pro back to Free): the limit returns before anything is added", async () => {
+    resetFakes({ rows: tracked(8) });
+    useAuthStore.setState({ plan: "pro" });
+    await withScanResults(twelve());
+    expect(screen.getByRole("button", { name: "Add 12 subscriptions" })).toBeTruthy();
+    await act(async () => { useAuthStore.setState({ plan: "free" }); });
+    expect(screen.queryByRole("button", { name: /^Add \d+ subscription/ })).toBeNull();
+    expect(screen.getByText(/Choose up to 2 of these 12 for free/)).toBeTruthy();
+    expect(fakeStorage.rows.size).toBe(8);
+  });
+
   it("at the cap nothing is added, and the user is told to upgrade", async () => {
     resetFakes({ rows: tracked(10) });
     await withScanResults([found({ name: "A" })]);

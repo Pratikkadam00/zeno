@@ -114,21 +114,69 @@ describe("paywall, prices", () => {
     expect(screen.getByText(".00")).toBeTruthy();
   });
 
-  it("no store configured: the fallback prices, and an annual plan dearer than monthly claims no saving", async () => {
-    rc.getOfferings!.mockRejectedValue(new Error("RevenueCat is not configured."));
-    await open();
-    expect(screen.queryByText(/RevenueCat/)).toBeNull();
-    expect(screen.getByText(/^Live prices are unavailable/)).toBeTruthy();
-    expect(screen.getByText("$29.99/yr")).toBeTruthy();
+  it("an annual plan dearer than monthly claims no saving", async () => {
     rc.getOfferings!.mockResolvedValue(offerings({ proAnnual: pkg("zeno_pro_annual", "$59.99") }));
     await open();
     expect(screen.queryByText(/^Save \d+%$/)).toBeNull();
   });
+});
 
-  it("a non-Error failure gets a generic message", async () => {
+// C09: an unconfigured build must never promise working checkout.
+describe("paywall, no store to buy from", () => {
+  const nothingForSale = { pro: null, family: null, proMonthly: null, proAnnual: null, proLifetime: null, familyMonthly: null };
+  const expectLocked = async () => {
+    expect(screen.getByRole("alert").props.children).toMatch(/^Purchases are not available right now, so nothing can be charged here\./);
+    expect(screen.getByRole("alert").props.children).toContain("The prices shown are planned, not store prices.");
+    expect(screen.getByRole("alert").props.children).toContain("Zeno Free keeps working: up to 10 subscriptions, reminders and cancellation guides.");
+    expect(screen.getByText("Nothing will be charged.")).toBeTruthy();
+    expect(screen.queryByText(/^(Subscribe for|Buy once for|Start .* free trial)/)).toBeNull();
+    expect(screen.queryByText(/Charged today/)).toBeNull();
+    const cta = screen.getByRole("button", { name: "Not available yet" });
+    const family = screen.getByRole("button", { name: "Family plan, not available yet" });
+    expect(cta.props.accessibilityState).toEqual({ disabled: true });
+    expect(family.props.accessibilityState).toEqual({ disabled: true });
+    await act(async () => { fireEvent.press(cta); fireEvent.press(family); });
+    expect(rc.purchasePro).not.toHaveBeenCalled();
+    expect(rc.purchaseFamily).not.toHaveBeenCalled();
+    expect(rc.purchaseLifetime).not.toHaveBeenCalled();
+  };
+
+  it("a build with no store configured (no product at all): checkout is locked, and it says nothing can be charged", async () => {
+    rc.getOfferings!.mockResolvedValue(nothingForSale);
+    await open();
+    expect(screen.queryByText(/RevenueCat/)).toBeNull();
+    await expectLocked();
+  });
+
+  it("the store cannot be reached (an error, or a failure that is not an Error): the same, on every plan", async () => {
+    rc.getOfferings!.mockRejectedValue(new Error("RevenueCat is not configured."));
+    await open();
+    expect(screen.queryByText(/RevenueCat/)).toBeNull();
+    await expectLocked();
+    await press(/^Lifetime/);
+    await expectLocked();
     rc.getOfferings!.mockRejectedValue("boom");
     await open();
-    expect(screen.getByText(/^Live prices are unavailable/)).toBeTruthy();
+    await expectLocked();
+  });
+
+  it("Restore still works, so someone who already paid is not stuck", async () => {
+    rc.getOfferings!.mockResolvedValue(nothingForSale);
+    rc.restorePurchases!.mockResolvedValue("pro");
+    await open();
+    await press("Restore purchases");
+    expect(rc.restorePurchases).toHaveBeenCalledTimes(1);
+  });
+
+  it("one live product is enough to sell: no notice, and the button names the price", async () => {
+    rc.getOfferings!.mockResolvedValue({ ...nothingForSale, proAnnual: pkg("zeno_pro_annual", "$29.99") });
+    await open();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByText("Subscribe for $29.99/yr")).toBeTruthy();
+    rc.getOfferings!.mockResolvedValue({ ...nothingForSale, familyMonthly: pkg("zeno_family_monthly", "$6.99") });
+    await open();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("button", { name: "Family plan, up to 5 members, $6.99 per month" })).toBeTruthy();
   });
 });
 
@@ -152,9 +200,11 @@ describe("paywall, the free trial it promises (F134, F133)", () => {
     await open();
     await press(/^Monthly plan/);
     expect(cta().props.children).toBe("Subscribe for $3.99/mo");
+    // No store at all: no trial is offered, and no checkout either (C09).
     rc.getOfferings!.mockRejectedValue(new Error("x"));
     await open();
-    expect(cta().props.children).toBe("Subscribe for $29.99/yr");
+    expect(screen.queryByText(/free trial/)).toBeNull();
+    expect(screen.getByText("Not available yet")).toBeTruthy();
   });
 
   it("Android: the default option's free phase decides", async () => {

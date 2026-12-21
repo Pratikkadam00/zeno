@@ -157,10 +157,19 @@ export default function PaywallScreen() {
         const eligibility = await getTrialEligibility(ids);
         if (mounted) setTrialEligibility(eligibility);
       })
-      .catch(() => { if (mounted) setError("Live prices are unavailable. Check the final price in your store before confirming."); })
+      // No offerings: `storeUnavailable` below says so, and locks checkout.
+      .catch(() => undefined)
       .finally(() => { if (mounted) setIsLoadingOfferings(false); });
     return () => { mounted = false; };
   }, []);
+
+  // C09: a build whose store returned no product at all (no store configured,
+  // or the store could not be reached) must not promise a checkout it cannot
+  // do. It used to show the planned prices with "Subscribe for $29.99/yr ·
+  // Charged today" and fail only after the tap.
+  const storeUnavailable = !isLoadingOfferings
+    && !(offerings?.proMonthly || offerings?.proAnnual || offerings?.proLifetime || offerings?.familyMonthly);
+  const checkoutLocked = isPurchasing || isLoadingOfferings || storeUnavailable;
 
   // Live store prices are primary; the hardcoded fallbacks are only used before
   // offerings load or when RevenueCat isn't configured (P2.10).
@@ -198,13 +207,17 @@ export default function PaywallScreen() {
   // (src/billing/free-trial.ts); it was "7-day free trial" whatever the store said.
   const selectedPackage = period === "annual" ? offerings?.proAnnual ?? null : period === "monthly" ? offerings?.proMonthly ?? null : null;
   const freeTrial = freeTrialOf(selectedPackage, Platform.OS, selectedPackage ? trialEligibility[selectedPackage.product.identifier] : undefined);
-  const ctaLabel = period === "lifetime"
+  const ctaLabel = storeUnavailable
+    ? "Not available yet"
+    : period === "lifetime"
     ? `Buy once for ${lifetimePrice}`
     : freeTrial
       ? `Start ${freeTrial.length} free trial`
       : `Subscribe for ${period === "annual" ? `${proAnnualPrice}/yr` : `${proMonthlyPrice}/mo`}`;
   // F133: it also said "we'll remind you before it does"; nothing schedules that.
-  const ctaSubText = period === "lifetime"
+  const ctaSubText = storeUnavailable
+    ? "Nothing will be charged."
+    : period === "lifetime"
     ? "One-time payment · no recurring charge, ever"
     : freeTrial
       ? "No charge until the trial ends · cancel anytime"
@@ -460,14 +473,19 @@ export default function PaywallScreen() {
 
         {/* Error */}
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {storeUnavailable ? (
+          <Text accessibilityRole="alert" style={styles.errorText}>
+            Purchases are not available right now, so nothing can be charged here. The prices shown are planned, not store prices. Zeno Free keeps working: up to 10 subscriptions, reminders and cancellation guides. If you have already paid, use Restore purchases.
+          </Text>
+        ) : null}
 
         {/* CTA */}
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{ disabled: isPurchasing || isLoadingOfferings }}
-          disabled={isPurchasing || isLoadingOfferings}
+          accessibilityState={{ disabled: checkoutLocked }}
+          disabled={checkoutLocked}
           onPress={() => void handlePurchasePro()}
-          style={[styles.ctaBtn, (isPurchasing || isLoadingOfferings) && { opacity: 0.7 }]}
+          style={[styles.ctaBtn, checkoutLocked && { opacity: 0.7 }]}
         >
           {isPurchasing
             ? <ActivityIndicator color={theme.onPrimary} />
@@ -479,9 +497,9 @@ export default function PaywallScreen() {
         {/* Family plan row */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Family plan, up to 5 members, ${familyPrice} per month`}
-          accessibilityState={{ disabled: isPurchasing || isLoadingOfferings }}
-          disabled={isPurchasing || isLoadingOfferings}
+          accessibilityLabel={storeUnavailable ? "Family plan, not available yet" : `Family plan, up to 5 members, ${familyPrice} per month`}
+          accessibilityState={{ disabled: checkoutLocked }}
+          disabled={checkoutLocked}
           onPress={() => void handlePurchaseFamily()}
           style={styles.familyRow}
         >
@@ -492,7 +510,7 @@ export default function PaywallScreen() {
             <Text style={styles.familyTitle}>Family plan</Text>
             <Text style={styles.familySub}>Up to 5 members · {familyPrice}/mo</Text>
           </View>
-          <Text style={styles.familyViewLink}>Choose</Text>
+          <Text style={styles.familyViewLink}>{storeUnavailable ? "Not yet" : "Choose"}</Text>
         </Pressable>
 
         {/* Footer links */}
