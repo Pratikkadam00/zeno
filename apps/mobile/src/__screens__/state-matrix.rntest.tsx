@@ -275,9 +275,9 @@ describe("U3.11 · nothing is said with colour alone", () => {
     ["active", "Active One", /^Active One, ENTERTAINMENT, /],
     ["trial", "Trial One", /Free trial/],
     ["paused", "Paused One", /Paused/],
-    ["pending", "Pending One", /Pending verification/],
+    ["pending", "Pending One", /Awaiting review/],
     ["attention", "Charging One", /Still charging/],
-    ["cancelled", "Cancelled One", /Verified cancelled/]
+    ["cancelled", "Cancelled One", /Marked cancelled/]
   ] as const;
 
   it("every status is in the row's accessible name, in words", async () => {

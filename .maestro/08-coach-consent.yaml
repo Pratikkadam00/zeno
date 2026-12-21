@@ -18,6 +18,8 @@ tags: [coach, privacy]
 - assertVisible: "To write personalized savings advice, Zeno sends your subscription names, categories and amounts to our server, which passes them to an AI model\\..*"
 - assertVisible: "Revocable"
 - assertVisible: "General information, not financial advice\\."
+# C02: what would be included is stated before anything is sent.
+- assertVisible: "1 of 1 active subscription included in AI coaching\\."
 # Not now: the choice is remembered and the insights stay on-device.
 - tapOn: "Not now, keep insights on-device"
 - assertVisible: "AI coaching is off\\..*"

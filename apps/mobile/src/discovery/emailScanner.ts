@@ -16,6 +16,7 @@ export type ParsedSubscription = {
   currency: string;
   billingCycle: "monthly" | "quarterly" | "annual" | "weekly" | "unknown";
   lastCharged: string;
+  dateEstimated?: boolean;
   nextRenewal: string;
   confidence: "high" | "medium" | "low";
   serviceId?: string;
@@ -257,15 +258,16 @@ export function parseEmailBody(emailBody: string, senderDomain: string): ParsedS
     const appService = appName ? searchServices(appName, 1)[0] : undefined;
     const resolvedName = appService?.name ?? appName ?? (billedThrough === "app_store" ? "App Store subscription" : "Play Store subscription");
     const storeBillingCycle = detectBillingCycle(emailBody, amount, appService);
-    const storeDate = extractDate(emailBody) ?? new Date();
+    const observedDate = extractDate(emailBody);
     return {
       name: resolvedName,
       amount,
       currency: detectCurrency(emailBody),
       billingCycle: storeBillingCycle,
-      lastCharged: storeDate.toISOString(),
-      nextRenewal: calculateNextRenewal(storeDate, storeBillingCycle).toISOString(),
-      confidence: appService ? "high" : appName ? "medium" : "low",
+      lastCharged: observedDate?.toISOString() ?? "",
+      dateEstimated: !observedDate,
+      nextRenewal: observedDate ? calculateNextRenewal(observedDate, storeBillingCycle).toISOString() : "",
+      confidence: appService && observedDate ? "high" : appName ? "medium" : "low",
       serviceId: appService?.id,
       rawMerchant: appName ?? resolvedName,
       cancelUrl: appService?.cancelUrl,
@@ -277,8 +279,6 @@ export function parseEmailBody(emailBody: string, senderDomain: string): ParsedS
   const merchantName = service?.name ?? merchantFromDomain(normalizedDomain) ?? parseMerchantFromSubject(emailBody);
   const billingCycle = detectBillingCycle(emailBody, amount, service);
   const detectedDate = extractDate(emailBody);
-  const lastChargedDate = detectedDate ?? new Date();
-  const nextRenewal = calculateNextRenewal(lastChargedDate, billingCycle);
   const confidence = service && detectedDate ? "high" : merchantName ? "medium" : "low";
 
   return {
@@ -286,8 +286,9 @@ export function parseEmailBody(emailBody: string, senderDomain: string): ParsedS
     amount,
     currency: detectCurrency(emailBody),
     billingCycle,
-    lastCharged: lastChargedDate.toISOString(),
-    nextRenewal: nextRenewal.toISOString(),
+    lastCharged: detectedDate?.toISOString() ?? "",
+    dateEstimated: !detectedDate,
+    nextRenewal: detectedDate ? calculateNextRenewal(detectedDate, billingCycle).toISOString() : "",
     confidence,
     serviceId: service?.id,
     rawMerchant: merchantName ?? normalizedDomain,
@@ -301,7 +302,7 @@ export function processResults(parsed: ParsedSubscription[]): ParsedSubscription
   const groups = new Map<string, ParsedSubscription[]>();
   for (const subscription of parsed) {
     const matched = enrichWithCatalogMatch(subscription);
-    const key = slugify(matched.serviceId ?? matched.name);
+    const key = JSON.stringify([slugify(matched.serviceId ?? matched.name), matched.billedThrough, matched.currency]);
     const list = groups.get(key) ?? [];
     list.push(matched);
     groups.set(key, list);
@@ -321,6 +322,7 @@ function collapseRecurringGroup(group: ParsedSubscription[]): ParsedSubscription
   }
 
   const dates = group
+    .filter(candidate => !candidate.dateEstimated)
     .map((candidate) => Date.parse(candidate.lastCharged))
     .filter((time) => !Number.isNaN(time))
     .sort((a, b) => a - b);
@@ -342,6 +344,7 @@ function collapseRecurringGroup(group: ParsedSubscription[]): ParsedSubscription
     ...best,
     billingCycle: cycle,
     lastCharged: lastCharged.toISOString(),
+    dateEstimated: false,
     nextRenewal: calculateNextRenewal(lastCharged, cycle).toISOString(),
     confidence: "high"
   };

@@ -54,8 +54,8 @@ export function ProPrices(): React.JSX.Element {
       <>
         <h2>Where to get it today</h2>
         <p>
-          Pro is not on sale on this website yet. It is available inside the Zeno app, through the App Store or Google Play, where you can
-          also start on the free plan and upgrade later. This page will offer it directly when direct sales open.
+          Pro is not on sale yet. Zeno is pre-launch: the app is not in the App Store or Google Play yet. When it launches, you
+          will be able to start on the free plan and upgrade later. Join the waitlist on this page for one email on launch day.
         </p>
       </>
     );

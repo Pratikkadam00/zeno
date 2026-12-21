@@ -1,9 +1,10 @@
-import { findServiceBySlug } from "@zeno/service-catalog";
+import { BillingSource } from "../../../src/components/BillingSource";
+import { findServiceBySlug, isGuessedCancelUrl } from "@zeno/service-catalog";
 import type { BillingCycle, CancellationDifficulty } from "@zeno/shared";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSubscriptionStore } from "../../../src/data/subscription-store";
 import { cancelNotificationsForSubscription } from "../../../src/notifications/notificationService";
 import { formatMoney } from "../../../src/utils/format";
@@ -41,7 +42,7 @@ function getDifficultyMeta(difficulty: CancellationDifficulty, theme: ThemeToken
     };
   return {
     label: "Dark pattern",
-    note: "Known for hard-to-cancel flows — they'll try to stop you. Follow these steps and don't accept any \"stay\" offers.",
+    note: "Check each step for a confirmation. Keep a copy for your records.",
     ticks: 3, bg: theme.dangerSurface, border: withAlpha(theme.danger, 0.25), color: theme.dangerText
   };
 }
@@ -81,12 +82,13 @@ export default function SubscriptionCancelScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useZenoTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { subscriptions, requestCancellation } = useSubscriptionStore();
+  const { subscriptions, requestCancellation, updateSubscription } = useSubscriptionStore();
   const subscription = subscriptions.find((item) => item.id === id);
 
   const [currentStep, setCurrentStep]     = useState(0);
   const [showConfirm, setShowConfirm]     = useState(false);
   const [cancelSuccess, setCancelSuccess] = useState(false);
+  const scroll = useRef<ScrollView>(null);
   const [supportOpen, setSupportOpen]     = useState(false);
 
   // useState (not useRef): reading a ref's .current during render is unsafe
@@ -128,16 +130,23 @@ export default function SubscriptionCancelScreen() {
   }
 
   const sub = subscription;
-  const service = sub.serviceSlug ? findServiceBySlug(sub.serviceSlug) : undefined;
+  const store = sub.billedThrough === "app_store" ? "Apple" : sub.billedThrough === "play_store" ? "Google Play" : undefined;
+  const service = sub.billedThrough === "direct" && sub.serviceSlug ? findServiceBySlug(sub.serviceSlug) : undefined;
   const difficulty = service?.cancellationDifficulty ? getDifficultyMeta(service.cancellationDifficulty, theme) : null;
   // F117: null for a trial or an unknown cycle (src/utils/billing-label.ts).
   const annualMinor = annualAmountMinor(sub.price.amountMinor, sub.billingCycle);
   const daysRemaining = getDaysRemaining(sub.nextRenewalDate);
   const renewalLabel = getRenewalLabel(daysRemaining, sub.nextRenewalDate);
-  const steps = service?.cancellationGuideSteps?.length
-    ? service.cancellationGuideSteps
-    : getGenericSteps(sub.name);
-  const cancelUrl = service?.cancellationUrl ?? service?.website;
+  const steps = store ? [
+    `Open ${store} subscriptions with the account on your receipt.`,
+    `Choose ${sub.name} and select Cancel subscription.`,
+    "Follow the prompts and keep the confirmation."
+  ] : service?.cancellationGuideSteps?.length ? service.cancellationGuideSteps : getGenericSteps(sub.name);
+  const useWebsite = service && (!service.cancellationUrl || service.cancellationUrl === service.website ||
+    isGuessedCancelUrl(service.website, service.cancellationUrl));
+  const cancelUrl = store === "Apple" ? "https://apps.apple.com/account/subscriptions"
+    : store === "Google Play" ? "https://play.google.com/store/account/subscriptions"
+    : useWebsite ? service.website : service?.cancellationUrl;
 
   async function handleOpenCancelPage() {
     if (!cancelUrl) {
@@ -153,7 +162,7 @@ export default function SubscriptionCancelScreen() {
       opened = false;
     }
     if (!opened) {
-      Alert.alert("Couldn't open the page", "Open your browser and go to the service's account or billing settings to cancel.");
+      Alert.alert("Couldn't open the page", store ? `Open Subscriptions in your ${store} account.` : "Open your browser and go to the service's account or billing settings to cancel.");
     }
     setCurrentStep(1);
     setShowConfirm(true);
@@ -196,6 +205,7 @@ export default function SubscriptionCancelScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <SafeAreaView style={styles.safeArea} edges={["top"]}>
         <ScrollView
+          ref={scroll}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           style={{ backgroundColor: theme.background }}
@@ -235,7 +245,7 @@ export default function SubscriptionCancelScreen() {
                 <PiggyBank size={18} color={theme.success} strokeWidth={2} />
               </View>
               <View style={{ flex: 1 }}>
-                <Text style={styles.savingsLabel}>Cancelling saves you</Text>
+                <Text style={styles.savingsLabel}>Yearly cost at this price</Text>
               </View>
               <Text style={styles.savingsAmount}>
                 {formatMoney(annualMinor, sub.price.currency)}/yr
@@ -243,6 +253,16 @@ export default function SubscriptionCancelScreen() {
             </View>
           ) : null}
 
+          <View style={[styles.supportCard, { padding: 14, marginTop: 12 }]}>
+            <Text style={styles.supportToggleText}>Who billed you?</Text>
+            <BillingSource subscription={sub} onChange={route => {
+              updateSubscription(sub.id, { billedThrough: route });
+              setCurrentStep(0);
+              setShowConfirm(false);
+            }} />
+          </View>
+
+          {sub.billedThrough ? <>
           {/* Difficulty badge + plain-language note */}
           {difficulty ? (
             <View
@@ -299,25 +319,27 @@ export default function SubscriptionCancelScreen() {
           {/* Primary CTA: open the service's cancellation page */}
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel={cancelUrl ? `Open ${sub.name} cancellation page` : `Cancel ${sub.name} subscription`}
-            accessibilityHint={cancelUrl ? "Opens the service's cancellation page in your browser" : undefined}
+            accessibilityLabel={useWebsite ? `Open ${sub.name} website` : cancelUrl ? `Open ${store ?? sub.name} cancellation page` : `Review cancellation for ${sub.name}`}
+            accessibilityHint={useWebsite ? "Opens the provider website in your browser" : cancelUrl ? "Opens the service's cancellation page in your browser" : undefined}
             style={styles.ctaButton}
             onPress={() => void handleOpenCancelPage()}
           >
             {cancelUrl ? <ExternalLink size={16} color={theme.background} strokeWidth={2} /> : null}
-            <Text style={styles.ctaText}>{cancelUrl ? "Open cancellation page" : "Cancel subscription"}</Text>
+            <Text style={styles.ctaText}>{useWebsite ? "Open provider website" : cancelUrl ? store ? `Open ${store} subscriptions` : "Open cancellation page" : "Review cancellation"}</Text>
           </Pressable>
+
+          </> : <Text style={[styles.successBody, { paddingHorizontal: 20 }]}>Choose a billing source to see cancellation steps.</Text>}
 
           {/* Direct "already cancelled" path — always reachable */}
           {!showConfirm ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Mark ${sub.name} as cancelled`}
-              accessibilityHint="Marks this subscription cancelled and clears its renewal reminders"
+              accessibilityLabel={`I requested cancellation for ${sub.name}`}
+              accessibilityHint="Records a pending cancellation and clears its renewal reminders"
               style={styles.markCancelledBtn}
               onPress={() => void handleConfirmedCancel()}
             >
-              <Text style={styles.markCancelledText}>I&apos;ve already cancelled — mark as cancelled</Text>
+              <Text style={styles.markCancelledText}>I requested cancellation</Text>
             </Pressable>
           ) : null}
 
@@ -325,20 +347,21 @@ export default function SubscriptionCancelScreen() {
           {showConfirm ? (
             cancelSuccess ? (
               // The STAMP is the celebration — no check-circle, no confetti.
-              // It reads "Pending" because nothing is proven yet: Zeno waits for
-              // the next statement before it stamps anything Verified.
+              // The user still needs to check their statement after renewal.
               <View
                 style={styles.successCard}
-                accessible
-                accessibilityRole="summary"
-                accessibilityLiveRegion="polite"
-                accessibilityLabel={`${sub.name} marked cancelled, pending verification. We'll confirm there's no charge around ${formatShortDate(sub.nextRenewalDate)}. If it stops, you keep ${annualMinor !== null ? `${formatMoney(annualMinor, sub.price.currency)} a year` : `${formatMoney(sub.price.amountMinor, sub.price.currency)} each charge`}.`}
+                onLayout={({ nativeEvent }) => scroll.current?.scrollTo({ y: nativeEvent.layout.y, animated: true })}
               >
                 <Stamp tone="neutral" size="md" angle={-4} sub={`REPORTED ${formatShortDate(new Date().toISOString()).toUpperCase()}`} animate>
                   Pending
                 </Stamp>
-                <Text style={[styles.successBody, { marginTop: 14 }]}>
-                  We&apos;ll confirm there&apos;s no charge around {formatShortDate(sub.nextRenewalDate)}. If it stops, this comes back to you:
+                <Text style={[styles.successBody, { marginTop: 14 }]}
+                  accessible
+                  accessibilityRole="summary"
+                  accessibilityLiveRegion="polite"
+                  accessibilityLabel={`${sub.name} cancellation pending. Check your statement after ${formatShortDate(sub.cancellationVerifyBy ?? sub.nextRenewalDate, "the next renewal")}. If it stops, you keep ${annualMinor !== null ? `${formatMoney(annualMinor, sub.price.currency)} a year` : `${formatMoney(sub.price.amountMinor, sub.price.currency)} each charge`}.`}
+                >
+                  Check your statement after {formatShortDate(sub.cancellationVerifyBy ?? sub.nextRenewalDate, "the next renewal")}. If payments stop, you could save:
                 </Text>
                 <View style={{ alignSelf: "stretch", borderTopWidth: 1, borderColor: theme.rule, marginTop: 12 }}>
                   <LedgerLine label={PER_CHARGE_LABEL[sub.billingCycle]} value={`+${formatMoney(sub.price.amountMinor, sub.price.currency)}`} valueColor={theme.stampVerified} />

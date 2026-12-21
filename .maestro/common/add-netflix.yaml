@@ -6,6 +6,8 @@ name: (subflow) add Netflix from the catalogue
 - inputText: "Netflix"
 - tapOn:
     text: "Netflix, .*"
+# The catalogue's dollar price is filled in (home currency USD); the date is ours to give.
+- runFlow: renews-in-one-month.yaml
 - tapOn: "Save subscription"
 - assertVisible:
     text: "Netflix, .* · ENTERTAINMENT, \\$15\\.49 per mo"

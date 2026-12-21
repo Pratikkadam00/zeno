@@ -1,4 +1,5 @@
-import { buildMonthlySpendHistory, monthlyAmount } from "@zeno/shared";
+import { buildMonthlySpendHistory, monthlyAmount, type Subscription } from "@zeno/shared";
+import { billingSuffix } from "../../src/utils/billing-label";
 import { router } from "expo-router";
 import { useMemo, useState, type ComponentType } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
@@ -7,11 +8,11 @@ import { AlarmClock, AlertTriangle, ArrowDown, ArrowUp, BarChart3, ChevronRight,
 import { useBudgetStore } from "../../src/data/budget-store";
 import { budgetStatus, computeBudgetForecast } from "../../src/finance/budget";
 import { useSubscriptionStore } from "../../src/data/subscription-store";
-import { generateInsights, getTotalSavingOpportunity } from "../../src/insights/insightsEngine";
+import { describeSaving, generateInsights } from "../../src/insights/insightsEngine";
 import type { Insight } from "../../src/insights/insightsEngine";
 import { currencySymbol, formatMoney } from "../../src/utils/format";
 import { categoryLabel, formatShortDate, getCategoryColor, getDaysRemaining, getUrgencyBadge, withAlpha } from "../../src/utils/subscription-ui";
-import { LedgerLine, ServiceAvatar } from "../../src/components/zeno";
+import { Button, Input, LedgerLine, ServiceAvatar } from "../../src/components/zeno";
 import { useZenoTheme } from "../../src/theme/theme-provider";
 import type { ThemeTokens } from "../../src/theme/tokens";
 import { type as typography } from "../../src/theme/typography";
@@ -61,7 +62,6 @@ export default function AnalyticsScreen() {
 
   const insights = useMemo(() => generateInsights(subscriptions, fx), [subscriptions, fx]);
   const visibleInsights = insights.filter((i) => !dismissed.includes(i.id));
-  const savingOpportunity = getTotalSavingOpportunity(insights);
 
   const sortedSubscriptions = useMemo(() =>
     [...subscriptions].sort((a, b) =>
@@ -103,12 +103,6 @@ export default function AnalyticsScreen() {
         {/* Page header */}
         <View style={styles.pageHeader}>
           <Text style={styles.pageTitle}>Insights</Text>
-          {savingOpportunity > 0 ? (
-            <View style={styles.savingsPill}>
-              <TrendingUp size={13} color={theme.success} strokeWidth={2} />
-              <Text style={styles.savingsPillText}>Save up to {currencySymbol(homeCurrency)}{savingOpportunity.toFixed(0)}</Text>
-            </View>
-          ) : null}
         </View>
 
         {/* ── Budget entry ── */}
@@ -205,17 +199,18 @@ export default function AnalyticsScreen() {
                     <View style={styles.insightTextWrap}>
                       <Text style={styles.insightTitle}>{insight.title}</Text>
                       <Text style={styles.insightMessage}>{insight.message}</Text>
-                      {insight.savingAmount && insight.savingAmount > 0 ? (
+                      {/* C03: each figure says what it is (a scenario, an estimate,
+                          or what stops after a confirmed cancellation); none is "Save". */}
+                      {describeSaving(insight, (minor) => formatMoney(minor, homeCurrency)) ? (
                         <View style={styles.insightSavingPill}>
                           <Text style={styles.insightSavingText}>
-                            {/* F110: savingAmount is in whole currency units (the
-                                engine's monthlyDollars); formatMoney takes MINOR
-                                units, so this read 100x too small ("$0.22"). */}
-                            Save {formatMoney(Math.round(insight.savingAmount * 100), homeCurrency)}/mo
+                            {describeSaving(insight, (minor) => formatMoney(minor, homeCurrency))}
                           </Text>
                         </View>
                       ) : null}
-                      {insight.actionLabel ? (
+                      {insight.type === "duplicate" ? (
+                        <ToolComparison plans={subscriptions.filter(plan => insight.subscriptionIds?.includes(plan.id))} />
+                      ) : insight.actionLabel ? (
                         <Pressable accessibilityRole="button" onPress={() => insight.actionRoute && router.push(insight.actionRoute as never)}>
                           <Text style={styles.insightAction}>{insight.actionLabel}</Text>
                         </Pressable>
@@ -331,6 +326,34 @@ export default function AnalyticsScreen() {
 }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
+
+function ToolComparison({ plans }: { plans: Subscription[] }) {
+  const { theme } = useZenoTheme();
+  const [open, setOpen] = useState(false);
+  const [tasks, setTasks] = useState<Record<string, string>>({});
+  if (plans.length !== 2) return null;
+  if (!open) return <Button variant="ghost" size="md" onPress={() => setOpen(true)}>Compare</Button>;
+  const ready = plans.every(plan => tasks[plan.id]?.trim());
+  return (
+    <View style={{ gap: 10, marginTop: 10 }}>
+      <Text style={{ color: theme.mutedText }}>What do you use each plan for? Your answers stay on this screen and clear when you close it.</Text>
+      {plans.map(plan => (
+        <View key={plan.id} style={{ gap: 6 }}>
+          <Text style={{ color: theme.text, fontWeight: "600" }}>{plan.name} · {formatMoney(plan.price.amountMinor, plan.price.currency)}{billingSuffix(plan.billingCycle)}</Text>
+          <Text style={{ color: theme.mutedText }}>Next renewal · {formatShortDate(plan.nextRenewalDate, "Unknown")}</Text>
+          <Input label={`Use for ${plan.name}`} value={tasks[plan.id] ?? ""} onChangeText={value => setTasks(previous => ({ ...previous, [plan.id]: value }))} />
+        </View>
+      ))}
+      {ready ? <>
+        <Text style={{ color: theme.text }}>Could one plan cover both tasks? Check what you would lose before changing anything.</Text>
+        {plans.map(plan => (
+          <Button key={plan.id} variant="secondary" size="md" onPress={() => router.push(`/subscription/${plan.id}` as never)}>{`Review ${plan.name}`}</Button>
+        ))}
+      </> : null}
+      <Button variant="ghost" size="md" onPress={() => { setTasks({}); setOpen(false); }}>Close comparison</Button>
+    </View>
+  );
+}
 
 function createStyles(theme: ThemeTokens) {
   return StyleSheet.create({

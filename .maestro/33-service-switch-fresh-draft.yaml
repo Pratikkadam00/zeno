@@ -1,0 +1,128 @@
+appId: app.zeno.mobile
+name: C01 review - switching service starts a fresh draft; nothing from Netflix reaches the gym, after a restart and in its reminders
+tags: [subscriptions, money, notifications]
+---
+# CODEX_REVIEW_01_C01_C02.md, findings 01 and 02. Before the fix, Netflix's
+# $15.49, its free trial, tomorrow's date and the note "Netflix only" were
+# saved on a custom gym after "Change". Flow 29 (the INR success path) is kept.
+- clearState
+- launchApp:
+    permissions:
+      notifications: allow
+- tapOn: "Continue without an account"
+- extendedWaitUntil:
+    visible: "Your ledger"
+    timeout: 20000
+- tapOn: "Settings"
+- tapOn: "Home currency"
+- tapOn: "INR .*"
+- assertVisible: "INR .*"
+- back
+# The gym's own renewal: 40 days from today, local date parts.
+- evalScript: ${var d = new Date(); d.setDate(d.getDate() + 40); output.day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)}
+
+# ── 1. A full Netflix draft: dollars by choice, tomorrow, a trial, a note ──
+- tapOn: "Add one manually"
+- tapOn: "Search services"
+- inputText: "Netflix"
+- tapOn:
+    text: "Netflix, .*"
+- tapOn: "Use the catalogue price in USD"
+- tapOn: "Renews tomorrow"
+- scrollUntilVisible:
+    element: "Free trial"
+    direction: DOWN
+- tapOn: "Free trial"
+- assertVisible:
+    text: "Free trial"
+    checked: true
+- tapOn: "Notes"
+- inputText: "Netflix only"
+- tapOn: "Next renews"
+
+# ── 2. Change to a custom gym: a fresh draft ──
+- scrollUntilVisible:
+    element: "Change selected service"
+    direction: UP
+- tapOn: "Change selected service"
+- tapOn: "Search services"
+- eraseText
+- inputText: "Lumen Gym"
+- tapOn: "Add Lumen Gym as a custom service"
+# The currency the person picked (USD) stays; nothing else from Netflix does.
+- assertVisible:
+    text: "Currency USD"
+    checked: true
+- assertVisible: "Still needed: the amount in USD, the next renewal date\\."
+- assertNotVisible: "15\\.49"
+- scrollUntilVisible:
+    element: "Free trial"
+    direction: DOWN
+- assertVisible:
+    text: "Free trial"
+    checked: false
+- assertNotVisible: "Netflix only"
+# Save cannot create a record yet.
+- tapOn: "Save subscription"
+- assertVisible: "Still needed: .*"
+
+# ── 3. The gym's own terms: ₹499 a year, its own date ──
+- scrollUntilVisible:
+    element: "Currency INR"
+    direction: UP
+- tapOn: "Currency INR"
+- tapOn: "Amount in INR"
+- inputText: "499"
+- tapOn: "Bill annual"
+- tapOn: "Next renewal date"
+- inputText: ${output.day}
+- tapOn: "Next renews"
+- assertNotVisible: "Still needed.*"
+- tapOn: "Save subscription"
+- assertVisible: "Your ledger"
+- assertVisible:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- assertNotVisible: "Netflix, .*"
+
+# ── 4. After a restart: the same record, and only the gym's reminders ──
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Your ledger"
+    timeout: 20000
+- assertVisible:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- tapOn: "Notifications"
+- assertVisible: "Lumen Gym renews in 7 days"
+- assertVisible: ".*Lumen Gym renews in 3 days"
+- assertNotVisible: ".*Netflix.*"
+- assertNotVisible: ".*free trial.*"
+- tapOn: "Go back"
+- tapOn:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- assertVisible: "₹499\\.00"
+- assertNotVisible: "Netflix only"
+- tapOn: "Go back"
+
+# ── 5. Catalogue to catalogue: Netflix's date does not move to Spotify ──
+- tapOn: "Add"
+- tapOn: "Search services"
+- inputText: "Netflix"
+- tapOn:
+    text: "Netflix, .*"
+- tapOn: "Renews tomorrow"
+- tapOn: "Change selected service"
+- tapOn: "Search services"
+- eraseText
+- inputText: "Spotify"
+- tapOn:
+    text: "Spotify, .*"
+- assertVisible: "Still needed: the amount in INR, the next renewal date\\."
+# Leave without saving, with the header's Back (the title used to cover it,
+# so this tap did nothing; found while writing this flow).
+- tapOn: "Next renews"
+- tapOn: "Go back"
+- extendedWaitUntil:
+    visible: "Your ledger"
+    timeout: 10000
+- assertNotVisible: "Spotify, .*"

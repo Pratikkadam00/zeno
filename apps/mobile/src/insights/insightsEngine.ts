@@ -16,7 +16,14 @@ export interface Insight {
     | "cancellation_reminder";
   title: string;
   message: string;
+  /**
+   * A monthly figure in the home currency, and only with `savingKind`, which
+   * says what it is (C03). None of them is a saving that has happened, and
+   * they are never added together: two suggestions about the same charge
+   * would count it twice, and a scenario is not a promise.
+   */
   savingAmount?: number;
+  savingKind?: SavingKind;
   subscriptionId?: string;
   subscriptionIds?: string[];
   priority: "high" | "medium" | "low";
@@ -24,6 +31,18 @@ export interface Insight {
   actionRoute?: string;
   createdAt: string;
 }
+
+/**
+ * What an insight's figure means. A gap above Zeno's fixed category reference
+ * is none of these: it is a reason to review a cost, and carries no figure.
+ */
+export type SavingKind =
+  /** What stops if the person removes a plan (for two overlapping plans, the cheaper one). */
+  | "if_removed"
+  /** The catalogue's annual price against twelve monthly payments: an estimate to check. */
+  | "if_switched_annual"
+  /** A cancellation the person marked: what stops once paid access ends, if no new charge appears. */
+  | "after_access_ends";
 
 type InsightSubscription = Subscription & {
   lastUsedDate?: string;
@@ -82,7 +101,7 @@ export function detectUnused(subscriptions: Subscription[], fx?: FxContext): Ins
           type: "unused",
           title: `Not used in ${daysUnused} days`,
           message: `${subscription.name} is ${formatMoney(monthly, subscription.price.currency)}/mo but you haven't opened it in ${daysUnused} days. Still worth it?`,
-          savingAmount: monthlyDollarsIn(subscription, fx) ?? undefined,
+          ...scenario(monthlyDollarsIn(subscription, fx), "if_removed"),
           subscriptionId: subscription.id,
           priority: daysUnused > 60 ? "high" : "medium",
           actionLabel: "Cancel Subscription",
@@ -142,7 +161,7 @@ export function detectDuplicates(subscriptions: Subscription[], fx?: FxContext):
         type: "duplicate",
         title: `Two ${toolsPhrase(category)}`,
         message: `You pay for both ${first.name} (${formatMoney(amountA, first.price.currency)}) and ${second.name} (${formatMoney(amountB, second.price.currency)}). Could you replace one?`,
-        savingAmount,
+        ...scenario(savingAmount ?? null, "if_removed"),
         subscriptionIds: [first.id, second.id],
         priority: bothAboveBar ? "high" : "medium",
         actionLabel: "Compare",
@@ -153,7 +172,7 @@ export function detectDuplicates(subscriptions: Subscription[], fx?: FxContext):
     .slice(0, 3);
 }
 
-export function detectAnnualSavings(subscriptions: Subscription[]): Insight[] {
+export function detectAnnualSavings(subscriptions: Subscription[], fx?: FxContext): Insight[] {
   return activeSubscriptions(subscriptions)
     .flatMap((subscription) => {
       if (subscription.billingCycle !== "monthly") {
@@ -178,17 +197,19 @@ export function detectAnnualSavings(subscriptions: Subscription[]): Insight[] {
         return [];
       }
 
+      const monthlyMinor = Math.round(saving * 100 / 12);
+      const homeMinor = fx ? convertMinor(monthlyMinor, "USD", fx.homeCurrency, fx.rates) : monthlyMinor;
       return [{
         saving,
         insight: createInsight({
           id: `annual-${subscription.id}`,
           type: "annual_saving",
-          title: `Save ${formatMoney(saving, subscription.price.currency)}/year on ${subscription.name}`,
-          message: `Switching ${subscription.name} to annual billing saves ${formatMoney(saving, subscription.price.currency)}/year (${formatMoney(saving / 12, subscription.price.currency)}/month).`,
-          savingAmount: roundMoney(saving),
+          title: `Compare annual pricing for ${subscription.name}`,
+          message: `The catalog rate is ${formatMoney(saving, subscription.price.currency)}/year below your monthly payments combined. Check the current price and terms before switching.`,
+          ...scenario(homeMinor === null ? null : homeMinor / 100, "if_switched_annual"),
           subscriptionId: subscription.id,
           priority: saving > 50 ? "high" : "medium",
-          actionLabel: "Switch to Annual",
+          actionLabel: "Review price",
           actionRoute: `/subscription/${subscription.id}`
         })
       }];
@@ -273,16 +294,18 @@ export function detectHighSpend(subscriptions: Subscription[], fx?: FxContext): 
       }
 
       // The benchmark is a fixed figure Zeno chose, not a measured average of
-      // anyone's spend, so the copy must not call it an "average".
+      // anyone's spend, so the copy must not call it an "average". C03: and the
+      // gap above it is not a saving. One essential tool can cost more than a
+      // reference figure; nothing is saved by noticing. It used to be summed
+      // into "You could save ₹2,000 a month". Now it is a reason to review.
       const overage = roundMoney(spend - benchmark);
       return [{
         overage,
         insight: createInsight({
           id: `high-spend-${category}`,
           type: "high_spend",
-          title: `High spend on ${labelCategory(category)}`,
-          message: `You spend ${formatMoney(spend, fx?.homeCurrency)}/mo on ${toolsPhrase(category)}. Zeno's benchmark for this category is ${formatMoney(benchmark, fx?.homeCurrency)}/mo.`,
-          savingAmount: overage,
+          title: `Review this cost: ${labelCategory(category)}`,
+          message: `You spend ${formatMoney(spend, fx?.homeCurrency)}/mo on ${toolsPhrase(category)}. Zeno's fixed reference for this category is ${formatMoney(benchmark, fx?.homeCurrency)}/mo. It is a reference, not a budget, and the difference is not a saving.`,
           subscriptionIds: activeSubscriptions(subscriptions)
             .filter((subscription) => benchmarkCategory(subscription) === category)
             .map((subscription) => subscription.id),
@@ -370,8 +393,10 @@ export function detectCancellationReminders(subscriptions: Subscription[], fx?: 
       id: `cancel-reminder-${subscription.id}`,
       type: "cancellation_reminder",
       title: `${subscription.name} cancelled - active until ${formatDate(accessEnds)}`,
-      message: `Your access continues until ${formatDate(accessEnds)}. After that you save ${formatMoney(monthlyDollars(subscription), subscription.price.currency)}/mo.`,
-      savingAmount: monthlyDollarsIn(subscription, fx) ?? undefined,
+      // C03: marked cancelled is not proven cancelled. No outcome is stated
+      // until a renewal passes with no new charge.
+      message: `Your access continues until ${formatDate(accessEnds)}. If no new charge appears after that, you stop paying ${formatMoney(monthlyDollars(subscription), subscription.price.currency)}/mo.`,
+      ...scenario(monthlyDollarsIn(subscription, fx), "after_access_ends"),
       subscriptionId: subscription.id,
       priority: "low"
     }));
@@ -383,7 +408,7 @@ export function generateInsights(subscriptions: Subscription[], fx?: FxContext):
     ...detectTrialEnding(subscriptions),
     ...detectUnused(subscriptions, fx),
     ...detectDuplicates(subscriptions, fx),
-    ...detectAnnualSavings(subscriptions),
+    ...detectAnnualSavings(subscriptions, fx),
     ...detectHighSpend(subscriptions, fx),
     ...detectCancellationReminders(subscriptions, fx)
   ].sort(compareInsights);
@@ -407,14 +432,26 @@ export function generateInsights(subscriptions: Subscription[], fx?: FxContext):
   return [...deduped, summary];
 }
 
-// Sums each insight's savingAmount as-is. Correctness depends entirely on the
-// caller having built `insights` via a single generateInsights(subscriptions, fx)
-// call with one consistent fx context — every savingAmount here is then
-// already expressed in fx.homeCurrency (or, if fx was omitted, in the legacy
-// mixed-native-currency approximation, unchanged from pre-fix behavior). This
-// function cannot itself verify that invariant — it has no per-insight currency.
-export function getTotalSavingOpportunity(insights: Insight[]): number {
-  return roundMoney(insights.reduce((sum, insight) => sum + (insight.savingAmount ?? 0), 0));
+/** A figure and what it means, or nothing: an insight without a known kind shows no money. */
+function scenario(amount: number | null | undefined, kind: SavingKind): Pick<Insight, "savingAmount" | "savingKind"> {
+  return amount != null && amount > 0 ? { savingAmount: amount, savingKind: kind } : {};
+}
+
+/**
+ * The words under an insight's figure, saying what kind of figure it is (C03).
+ * There is deliberately no function that adds insights' figures together: the
+ * "You could save X a month" total summed a benchmark gap, two scenarios about
+ * the same plan, and plans already cancelled. `formatMinor` formats minor units
+ * in the home currency.
+ */
+export function describeSaving(insight: Insight, formatMinor: (minor: number) => string): string | null {
+  if (!insight.savingKind || !insight.savingAmount || insight.savingAmount <= 0) return null;
+  const money = formatMinor(Math.round(insight.savingAmount * 100));
+  if (insight.savingKind === "if_removed") {
+    return insight.type === "duplicate" ? `If you remove the cheaper plan: ${money}/mo less` : `If you remove this plan: ${money}/mo less`;
+  }
+  if (insight.savingKind === "if_switched_annual") return `If you switch to annual: about ${money}/mo less (catalogue estimate)`;
+  return `If no new charge appears after access ends: ${money}/mo stops`;
 }
 
 function createInsight(input: Omit<Insight, "createdAt">): Insight {

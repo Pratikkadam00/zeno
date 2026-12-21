@@ -31,6 +31,14 @@ describe("the page itself", () => {
     const markup = renderToStaticMarkup(ProPage());
     expect(markup).toContain("Unlimited subscriptions");
     expect(markup).toContain("What the free plan already covers");
+    expect(markup).toContain("Category budgets");
+    expect(markup).toContain("Envelope budgeting");
+    expect(markup).toContain("The spend coach is included free.");
+    expect(markup.split("What the free plan already covers")[0]).not.toMatch(/spend coach/i);
+    // The site's most-visited page from search: the signup comes before the
+    // plan details, with a real email field.
+    expect(markup).toMatch(/type="email"/);
+    expect(markup.indexOf('type="email"')).toBeLessThan(markup.indexOf("What Pro adds"));
     expect(markup).not.toMatch(/₹|\$\d/);
   });
 });
@@ -39,26 +47,29 @@ describe("before the answer arrives, and when nothing is for sale", () => {
   it("says where Pro can be bought instead of offering it here", () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(() => new Promise(() => {}));
     render(<ProPrices />);
-    expect(screen.getByText(/not on sale on this website yet/)).toBeTruthy();
+    expect(screen.getByText(/Pro is not on sale yet/)).toBeTruthy();
+    // Pre-launch: the page must not say the app can be had from a store today.
+    expect(screen.getByText(/not in the App Store or Google Play yet/)).toBeTruthy();
+    expect(screen.queryByText(/is available inside the Zeno app/)).toBeNull();
     expect(screen.queryByText(/Buy it here/)).toBeNull();
   });
 
   it("stays on that answer when the request fails", async () => {
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("offline"));
     render(<ProPrices />);
-    await waitFor(() => expect(screen.getByText(/not on sale on this website yet/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Pro is not on sale yet/)).toBeTruthy());
   });
 
   it("stays on that answer when the route returns an error", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response("nope", { status: 502 }));
     render(<ProPrices />);
-    await waitFor(() => expect(screen.getByText(/not on sale on this website yet/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Pro is not on sale yet/)).toBeTruthy());
   });
 
   it("offers nothing when prices exist but the server has no keys", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(ok({ ...PRICED, configured: false }));
     render(<ProPrices />);
-    await waitFor(() => expect(screen.getByText(/not on sale on this website yet/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Pro is not on sale yet/)).toBeTruthy());
     expect(screen.queryByText("₹499.00")).toBeNull();
   });
 });
@@ -102,7 +113,7 @@ describe("once a product is priced", () => {
       products: [{ product: "pro_monthly", plan: "pro", amountMinor: 9900 }]
     }));
     render(<ProPrices />);
-    await waitFor(() => expect(screen.getByText(/not on sale on this website yet/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Pro is not on sale yet/)).toBeTruthy());
   });
 });
 

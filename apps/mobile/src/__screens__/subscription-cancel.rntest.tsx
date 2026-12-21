@@ -53,19 +53,42 @@ afterEach(() => jest.useRealTimers());
 async function open(id: string, rows?: Subscription[]) {
   if (rows) resetFakes({ rows });
   routeParams.current = { id };
-  return renderScreen(<SubscriptionCancelScreen />, { settleMs: 1500 });
+  const result = await renderScreen(<SubscriptionCancelScreen />, { settleMs: 1500 });
+  if ((rows ? rows.some(row => row.id === id) : id === "sub_netflix") && !rows?.[0]?.billedThrough) {
+    expect(screen.queryByText("HOW TO CANCEL")).toBeNull();
+    expect(screen.queryByLabelText(/Open .* cancellation page/)).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Provider" })); });
+  }
+  return result;
 }
 const press = async (name: string | RegExp) => {
   await act(async () => { fireEvent.press(screen.getByRole("button", { name })); });
 };
 
 describe("cancel guide, a catalog service (the seed's Netflix)", () => {
+
+  it.each([
+    ["app_store", "Apple", "https://apps.apple.com/account/subscriptions"],
+    ["play_store", "Google Play", "https://play.google.com/store/account/subscriptions"]
+  ] as const)("uses %s instead of merchant instructions and allows corrections", async (billedThrough, store, url) => {
+    await open("c", [sub({ name: "Netflix", serviceSlug: "netflix", billedThrough })]);
+    await press(`Open ${store} cancellation page`);
+    expect(openURL).toHaveBeenCalledWith(url);
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Provider" })); });
+    await press("Open Netflix cancellation page");
+    expect(openURL).toHaveBeenLastCalledWith("https://www.netflix.com/cancelplan");
+  });
+  it("opens the known site for a generated account URL", async () => {
+    await open("c", [sub({ name: "Songsterr Plus", serviceSlug: "songsterr-plus" })]);
+    await press("Open Songsterr Plus website");
+    expect(openURL).toHaveBeenCalledWith("https://www.songsterr.com");
+  });
   it("names the service, its renewal, the yearly saving, the difficulty and the catalog's steps; every control is named", async () => {
     const r = await open("sub_netflix");
     expect(screen.getByText("Cancel subscription")).toBeTruthy();
     expect(screen.getByText(/^Renews tomorrow — /)).toBeTruthy();
     expect(screen.getByText("$185.88/yr")).toBeTruthy(); // 15.49 x 12
-    expect(screen.getByLabelText(/^Dark pattern\. Known for hard-to-cancel flows/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Dark pattern\. Check each step/)).toBeTruthy();
     expect(screen.getByText("HOW TO CANCEL")).toBeTruthy();
     expect(unnamedControls(r.toJSON() as never)).toEqual([]);
   });
@@ -93,7 +116,7 @@ describe("cancel guide, a catalog service (the seed's Netflix)", () => {
     await press("Yes, I cancelled");
     expect(fakeStorage.rows.get("sub_netflix")?.status).toBe("pending");
     expect(fakeNotificationsModule.cancelNotificationsForSubscription).toHaveBeenCalledWith("sub_netflix");
-    expect(screen.getByLabelText(/^Netflix marked cancelled, pending verification\. .* If it stops, you keep \$185\.88 a year\.$/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Netflix cancellation pending\. .* If it stops, you keep \$185\.88 a year\.$/)).toBeTruthy();
     expect(screen.getByText("Every month")).toBeTruthy();
     expect(screen.getByText("+$15.49")).toBeTruthy();
     expect(screen.getByText("+$185.88")).toBeTruthy();
@@ -104,9 +127,9 @@ describe("cancel guide, a catalog service (the seed's Netflix)", () => {
   it("'I've already cancelled' goes straight to the same outcome, even if clearing reminders fails", async () => {
     fakeNotificationsModule.cancelNotificationsForSubscription.mockRejectedValueOnce(new Error("permission never granted"));
     await open("sub_netflix");
-    await press("Mark Netflix as cancelled");
+    await press("I requested cancellation for Netflix");
     expect(fakeStorage.rows.get("sub_netflix")?.status).toBe("pending");
-    expect(screen.getByLabelText(/^Netflix marked cancelled, pending verification\./)).toBeTruthy();
+    expect(screen.getByLabelText(/^Netflix cancellation pending\./)).toBeTruthy();
   });
 
   it("'Having trouble?' expands to a web search for how to cancel", async () => {
@@ -142,7 +165,7 @@ describe("cancel guide, difficulty, support, renewal wording", () => {
     await open("c", [sub({})]);
     expect(screen.getByText("Open the Gym Club website or app")).toBeTruthy();
     expect(screen.queryByLabelText(/DIFFICULTY|cancel\./)).toBeNull();
-    await press("Cancel Gym Club subscription");
+    await press("Review cancellation for Gym Club");
     expect(openURL).not.toHaveBeenCalled();
     expect(screen.getByText("Did you cancel it?")).toBeTruthy();
   });
@@ -178,7 +201,7 @@ describe("cancel guide, going back", () => {
 describe("cancel guide, figures it promises (F117, F119)", () => {
   it("F119: an annual plan's success card says what comes back EACH YEAR, not 'every month'", async () => {
     await open("c", [sub({ billingCycle: "annual", price: { amountMinor: 9900, currency: "USD" } })]);
-    await press("Mark Gym Club as cancelled");
+    await press("I requested cancellation for Gym Club");
     expect(screen.queryByText("Every month")).toBeNull();
     expect(screen.getByText("Every year")).toBeTruthy();
     expect(screen.getAllByText("+$99.00")).toHaveLength(1);
@@ -186,7 +209,7 @@ describe("cancel guide, figures it promises (F117, F119)", () => {
 
   it("F119: a weekly plan: every week, and a year as 52 of them", async () => {
     await open("c", [sub({ billingCycle: "weekly", price: { amountMinor: 500, currency: "USD" } })]);
-    await press("Mark Gym Club as cancelled");
+    await press("I requested cancellation for Gym Club");
     expect(screen.getByText("Every week")).toBeTruthy();
     expect(screen.getByText("+$5.00")).toBeTruthy();
     expect(screen.getByText("+$260.00")).toBeTruthy();
@@ -199,10 +222,10 @@ describe("cancel guide, figures it promises (F117, F119)", () => {
 
   it("F117: an unknown cycle promises no yearly saving anywhere", async () => {
     await open("c", [sub({ billingCycle: "unknown" })]);
-    expect(screen.queryByText("Cancelling saves you")).toBeNull();
-    await press("Mark Gym Club as cancelled");
+    expect(screen.queryByText("Yearly cost at this price")).toBeNull();
+    await press("I requested cancellation for Gym Club");
     expect(screen.queryByText("Every year")).toBeNull();
     expect(screen.getByText("Each charge")).toBeTruthy();
-    expect(screen.getByLabelText(/^Gym Club marked cancelled, pending verification\. .*\.$/).props.accessibilityLabel).not.toMatch(/a year/);
+    expect(screen.getByLabelText(/^Gym Club cancellation pending\. .*\.$/).props.accessibilityLabel).not.toMatch(/a year/);
   });
 });

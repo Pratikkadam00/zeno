@@ -9,8 +9,13 @@ tags: [subscriptions]
 - inputText: "Netflix"
 - tapOn:
     text: "Netflix, .*"
-# The catalogue entry fills the form.
+# The catalogue entry fills the name and its dollar price, and says it is a suggestion.
 - assertVisible: "Change selected service"
+- assertVisible: "Suggested from the catalogue, in US dollars\\. Check it against your receipt\\."
+# C01: no date is chosen for us, and the form says what it is waiting for.
+- assertVisible: "Still needed: the next renewal date\\."
+- runFlow: common/renews-in-one-month.yaml
+- assertNotVisible: "Still needed.*"
 # "Add subscription" is also the screen's title; the header's Save is unambiguous.
 - tapOn: "Save subscription"
 # On the ledger: the entry, its price, and the month's figures.

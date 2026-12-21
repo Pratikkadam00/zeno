@@ -1,5 +1,5 @@
 import { services } from "@zeno/service-catalog";
-import type { BillingCycle, SubscriptionCategory } from "@zeno/shared";
+import { todayLabel, type BillingCycle, type Subscription, type SubscriptionCategory } from "@zeno/shared";
 import { ResponseType } from "expo-auth-session";
 import * as Google from "expo-auth-session/providers/google";
 import * as DocumentPicker from "expo-document-picker";
@@ -10,8 +10,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AppModal } from "../../src/security/AppModal";
 import { useAuthStore } from "../../src/auth/authStore";
 import { useSubscriptionStore } from "../../src/data/subscription-store";
-import { importOutcomeMessage, parseCSV } from "../../src/discovery/csvParser";
-import { applyFreeCap, summarizeFoundMoney, toCurrencyCode } from "../../src/discovery/discovery-helpers";
+import { importOutcomeMessage, parseCSV, StatementCurrencyError, AmbiguousStatementDate, StatementDateError } from "../../src/discovery/csvParser";
+import { summarizeFoundMoney, toCurrencyCode } from "../../src/discovery/discovery-helpers";
 import {
   connectGmail,
   disconnectGmailAccount,
@@ -20,12 +20,11 @@ import {
   type GmailAccount,
   type ParsedSubscription
 } from "../../src/discovery/emailScanner";
-import { scheduleRenewalNotifications } from "../../src/notifications/notificationService";
 import { useZenoTheme } from "../../src/theme/theme-provider";
 import type { ThemeTokens } from "../../src/theme/tokens";
 import { type as typography } from "../../src/theme/typography";
 import { spacing } from "../../src/theme/spacing";
-import { withAlpha } from "../../src/utils/subscription-ui";
+import { rollRenewalForward, withAlpha } from "../../src/utils/subscription-ui";
 import { isAmountText } from "../../src/utils/amount-text";
 import { formatMoney } from "../../src/utils/format";
 import { isIsoDay } from "../../src/utils/iso-day";
@@ -33,6 +32,7 @@ import { shareText } from "../../src/utils/share";
 import { recordFunnelEvent } from "../../src/api/client";
 import { Check, ChevronDown, ChevronUp, FileSpreadsheet, MailSearch, Plus, Search, Share2, Upload } from "lucide-react-native";
 import { ColumnHeads, ScanLine, ServiceAvatar, TearEdge } from "../../src/components/zeno";
+import { askForRemindersAfterSave } from "../../src/notifications/reminder-ask";
 import { fonts } from "../../src/theme/zeno";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -44,6 +44,8 @@ type DetectedSubscription = ParsedSubscription & {
   source: DetectionSource;
   selected: boolean;
   alreadyTracked?: boolean;
+  scannedAt: number;
+  renewalConfirmed?: boolean;
 };
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -77,26 +79,38 @@ const exportGuides = [
 export default function DiscoverScreen() {
   const { theme } = useZenoTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { addSubscription, subscriptions: tracked, homeCurrency } = useSubscriptionStore();
+  const { addSubscription, updateSubscription, subscriptions: tracked, homeCurrency, setRemindersEnabled } = useSubscriptionStore();
   const plan = useAuthStore((state) => state.plan);
   const trackedCount = tracked.filter((subscription) => subscription.status !== "cancelled").length;
   const remainingFreeSlots = plan === "free" ? Math.max(0, FREE_LIMIT - trackedCount) : Infinity;
 
-  // Accuracy guard: flag results that match a subscription you already track
-  // (by catalog slug or name) and deselect them by default — no duplicates.
+  function matchesFor(item: DetectedSubscription) {
+    const slug = services.find(service => service.id === item.serviceId)?.slug ?? item.serviceId;
+    return tracked.filter(existing => existing.status !== "cancelled"
+      && existing.price.currency === item.currency
+      && (!item.billedThrough || !existing.billedThrough || item.billedThrough === existing.billedThrough)
+      && ((slug && existing.serviceSlug === slug) || existing.name.trim().toLowerCase() === item.name.trim().toLowerCase()));
+  }
+
   function annotateTracked(items: DetectedSubscription[]): DetectedSubscription[] {
-    const keys = new Set<string>();
-    for (const existing of tracked) {
-      if (existing.status === "cancelled") continue;
-      if (existing.serviceSlug) keys.add(`slug:${existing.serviceSlug.toLowerCase()}`);
-      keys.add(`name:${existing.name.trim().toLowerCase()}`);
-    }
-    return items.map((item) => {
-      const isTracked =
-        (item.serviceId ? keys.has(`slug:${item.serviceId.toLowerCase()}`) : false) ||
-        keys.has(`name:${item.name.trim().toLowerCase()}`);
-      return isTracked ? { ...item, alreadyTracked: true, selected: false } : item;
-    });
+    return items.map(item => matchesFor(item).length ? { ...item, alreadyTracked: true, selected: false } : item);
+  }
+
+  function reviewCharge(item: DetectedSubscription, existing: Subscription) {
+    const charged = Date.parse(item.lastCharged);
+    const afterRequest = existing.status === "pending" && existing.cancellationRequestedAt
+      && charged > Date.parse(existing.cancellationRequestedAt);
+    Alert.alert("Update tracked charge?",
+      `${existing.name} · ${formatAmount(item.amount, item.currency)} on ${item.lastCharged.slice(0, 10)}. Only the latest charge date and known billing route will be updated.${afterRequest ? " This payment will be flagged for review." : ""}`,
+      [{ text: "Back", style: "cancel" }, { text: "Update charge", onPress: () => {
+        updateSubscription(existing.id, {
+          lastChargedDate: item.lastCharged,
+          billedThrough: item.billedThrough,
+          source: item.source === "Gmail" ? "email" : existing.source,
+          status: afterRequest ? "attention" : undefined
+        });
+        setResults(current => current.filter(row => row.localId !== item.localId));
+      }}]);
   }
   const [accounts, setAccounts]           = useState<GmailAccount[]>([]);
   const [scanStatus, setScanStatus]       = useState<ScanStatus>("idle");
@@ -110,6 +124,8 @@ export default function DiscoverScreen() {
   const googleClientId                    = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
   const googleIosClientId                 = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID;
   const googleAndroidClientId             = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID;
+  const platformClientId = Platform.select({ ios: googleIosClientId, android: googleAndroidClientId });
+  const gmailAvailable = Boolean((platformClientId ?? googleClientId).trim());
 
   const [request, response, promptAsync] = Google.useAuthRequest({
     clientId: googleClientId,
@@ -170,16 +186,22 @@ export default function DiscoverScreen() {
       const account = await connectGmail(authRequest, authResponse);
       setAccounts((prev) => prev.some((a) => a.address === account.address) ? prev : [...prev, account]);
       await runGmailScan();
-    } catch (connectError) {
-      setError(getErrorMessage(connectError));
+    } catch {
+      setError("Couldn’t connect Gmail. Try again or import a CSV statement.");
       setScanStatus("idle");
     }
   }
 
   async function handleConnectGmail() {
-    if (!googleClientId) { setError("Add EXPO_PUBLIC_GOOGLE_CLIENT_ID before connecting Gmail."); return; }
+    if (!gmailAvailable) { setError("Gmail is unavailable in this build. Try a CSV statement instead."); return; }
+    if (!request) { setError("Gmail is still loading. Try again in a moment."); return; }
     setError(null);
-    await promptAsync();
+    try {
+      const result = await promptAsync();
+      if (result?.type === "error") setError("Google didn’t authorize this inbox. Try again or choose a CSV file.");
+    } catch {
+      setError("Couldn’t open Google sign-in. Try again or choose a CSV file.");
+    }
   }
 
   async function runGmailScan() {
@@ -191,9 +213,12 @@ export default function DiscoverScreen() {
       const found = await scanAllGmailAccounts((current, total) => {
         if (!scanCancelled.current) setScanProgress({ current, total });
       });
-      if (!scanCancelled.current) setResults(annotateTracked(toDetected(found, "Gmail")));
-    } catch (scanError) {
-      if (!scanCancelled.current) setError(getErrorMessage(scanError));
+      if (!scanCancelled.current) {
+        setResults(annotateTracked(toDetected(found, "Gmail")));
+        if (!found.length) setError("No recurring receipts found. Try another inbox, import a CSV or add a subscription manually.");
+      }
+    } catch {
+      if (!scanCancelled.current) setError("Couldn’t scan Gmail. Try again later or reconnect your inbox.");
     } finally {
       setScanStatus("idle");
       scanCancelled.current = false;
@@ -218,7 +243,21 @@ export default function DiscoverScreen() {
       if (picked.canceled) return;
       const asset = picked.assets[0];
       const csvContent = await readPickedText(asset);
-      const parsed = parseCSV(csvContent, homeCurrency);
+      let parsed;
+      try {
+        parsed = parseCSV(csvContent, homeCurrency);
+      } catch (error) {
+        if (!(error instanceof AmbiguousStatementDate)) throw error;
+        const order = await new Promise<"DMY" | "MDY" | null>(resolve => {
+          Alert.alert("Which date comes first?", `Check ${error.message} in your statement. This choice applies only to this file.`, [
+            { text: "Cancel", style: "cancel", onPress: () => resolve(null) },
+            { text: "Day first (DD/MM)", onPress: () => resolve("DMY") },
+            { text: "Month first (MM/DD)", onPress: () => resolve("MDY") }
+          ], { cancelable: true, onDismiss: () => resolve(null) });
+        });
+        if (!order) return;
+        parsed = parseCSV(csvContent, homeCurrency, order);
+      }
       // Nothing found is said on the screen, with the reason, not in a toast
       // that fades in two seconds (F245).
       const nothingFound = importOutcomeMessage(parsed);
@@ -228,8 +267,8 @@ export default function DiscoverScreen() {
       }
       setResults(annotateTracked(toDetected(parsed.subscriptions, "Bank import")));
       showToast(`Found ${parsed.subscriptions.length} subscriptions from ${parsed.detectedFormat}.`);
-    } catch (importError) {
-      setError(getErrorMessage(importError));
+    } catch (error) {
+      setError(error instanceof StatementCurrencyError || error instanceof StatementDateError ? error.message : "Couldn’t read this file. Choose a CSV with dates, descriptions and amounts.");
     } finally {
       setScanStatus("idle");
     }
@@ -240,19 +279,40 @@ export default function DiscoverScreen() {
     setResults((curr) => curr.map((r) => r.localId === localId ? { ...r, selected: !r.selected } : r));
   }
   function saveEditedSubscription(updated: DetectedSubscription) {
-    setResults((curr) => curr.map((r) => r.localId === updated.localId ? updated : r));
+    setResults((curr) => curr.map((r) => r.localId === updated.localId ? annotateTracked([{ ...updated, alreadyTracked: false }])[0]! : r));
     setEditing(null);
   }
 
-  async function addSelected() {
-    const selected = results.filter((r) => r.selected);
-    // Free plan: never truncate what was FOUND (already fully shown above) —
-    // the cap applies only to what becomes actively tracked/alerted.
-    const { toAdd, skipped } = applyFreeCap(selected, remainingFreeSlots);
+  function confirmAdd() {
+    if (selectedCount > remainingFreeSlots) {
+      recordFunnelEvent("free_cap_hit");
+      router.push("/paywall");
+      return;
+    }
+    const uncertain = results.find(row => row.selected && !row.renewalConfirmed && (row.dateEstimated || row.billingCycle === "unknown"));
+    if (uncertain) {
+      setEditing(uncertain);
+      return;
+    }
+    const selected = results.filter(row => row.selected);
+    const duplicate = selected.some(row => row.alreadyTracked);
+    const dates = selected.map(row =>
+      row.name + " · " + row.nextRenewal.slice(0, 10) + (row.renewalConfirmed ? "" : " (estimated)")
+    );
+    const warning = duplicate ? "Only add a matching subscription for a separate account or plan.\n\n" : "";
+    Alert.alert(duplicate ? "Add a separate subscription?" : "Confirm renewal dates",
+      warning + "Check these dates against your billing account. Reminders use these dates if enabled.\n\n" + dates.join("\n"), [
+        { text: "Review dates", style: "cancel" },
+        { text: duplicate ? "Add separately" : "Confirm and add", onPress: addSelected }
+      ]);
+  }
+  function addSelected() {
+    const toAdd = results.filter(row => row.selected);
+    if (toAdd.length > remainingFreeSlots) return;
     for (const result of toAdd) {
       const service = result.serviceId ? services.find((s) => s.id === result.serviceId) : undefined;
       const currency = toCurrencyCode(result.currency);
-      const id = addSubscription({
+      addSubscription({
         name: result.name,
         serviceSlug: service?.slug ?? result.serviceId,
         category: mapServiceCategory(service?.category),
@@ -260,9 +320,10 @@ export default function DiscoverScreen() {
         currency,
         billingCycle: mapBillingCycle(result.billingCycle),
         nextRenewalDate: result.nextRenewal,
+        billedThrough: result.billedThrough,
+        lastChargedDate: result.dateEstimated ? undefined : result.lastCharged,
         source: result.source === "Gmail" ? "email" : "csv"
       });
-      await scheduleRenewalNotifications({ id, name: result.name, amount: result.amount, currency, nextRenewalDate: result.nextRenewal });
     }
 
     if (toAdd.length > 0) {
@@ -274,37 +335,33 @@ export default function DiscoverScreen() {
       }
     }
 
-    if (skipped > 0) {
-      recordFunnelEvent("free_cap_hit");
-      showToast(
-        toAdd.length > 0
-          ? `Added ${toAdd.length} of ${selected.length} — Free plan tracks up to ${FREE_LIMIT}. Upgrade to track the rest.`
-          : `Free plan limit reached (${FREE_LIMIT} tracked). Upgrade to track any of the ${selected.length} you selected.`
-      );
-      router.push("/paywall");
-      return;
-    }
-
-    showToast(`Added ${toAdd.length} subscriptions.`);
+    showToast(`Added ${toAdd.length} subscription${toAdd.length === 1 ? "" : "s"}.`);
     router.replace("/dashboard");
+    // C05: the reminder question, in context and once (see reminder-ask.ts).
+    // At least one row is selected: the button is disabled at zero.
+    void askForRemindersAfterSave(toAdd.length === 1 ? toAdd[0]!.name : "each of these", setRemindersEnabled);
   }
 
   const allSelected = results.length > 0 && results.every((r) => r.selected);
 
-  // "Found money" — the single most shareable number the app produces, shown
-  // for everything the scan FOUND (never truncated by the free cap, and
-  // computed before the user even decides what to track). Never mixes
-  // currencies silently: sums only the batch's dominant currency and is honest
-  // about what's excluded (Phase 1.5's currency-honesty convention).
   const foundMoney = useMemo(() => summarizeFoundMoney(results), [results]);
+  const yearlyLines = foundMoney.totals.map(({ currency, amountMinor }) =>
+    `${formatMoney(amountMinor, currency)}/year${foundMoney.totals.length > 1 ? " · " + currency : ""}`);
+  const coverage = `${foundMoney.includedCount} of ${results.length} matches included`;
+  const exclusions = foundMoney.excludedCount ? "Check the billing schedule or currency of excluded matches." : "";
 
-  async function shareFoundMoney() {
-    const total = formatMoney(Math.round(foundMoney.annualTotal * 100), foundMoney.currency);
-    const excludedNote = foundMoney.excludedCount > 0
-      ? ` (plus ${foundMoney.excludedCount} more in other currencies)`
-      : "";
-    recordFunnelEvent("share_card_generated", "found_money");
-    await shareText(`Zeno found ${total}/year in subscriptions I'm paying for${excludedNote}.`);
+  function shareFoundMoney() {
+    const invite = "I’m using Zeno to keep track of subscription renewals.";
+    const preview = [invite, ...yearlyLines, coverage, exclusions].filter(Boolean).join("\n");
+    const share = (text: string) => {
+      recordFunnelEvent("share_card_generated", "found_money");
+      void shareText(text);
+    };
+    Alert.alert("Share Zeno", `Only include amounts if you want to share these estimates:\n\n${preview}`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Share without amounts", onPress: () => share(invite) },
+      { text: "Include estimates", onPress: () => share(preview) }
+    ]);
   }
 
   // ── Results view ──────────────────────────────────────────────────────────
@@ -320,19 +377,12 @@ export default function DiscoverScreen() {
             <Text style={styles.pageSubtitle}>Review and add the ones you want to track</Text>
           </View>
 
-          {/* Found-money share card — the most shareable number the app
-              produces, shown for everything found before any add decision. */}
-          {foundMoney.annualTotal > 0 ? (
-            <View style={styles.foundMoneyCard}>
-              {/* F193: was "You could be saving ... in subscriptions you'd
-                  forgotten about": the full yearly cost called "saving" (true
-                  only if every one is cancelled) and every plan presumed
-                  forgotten. It is what they cost; the user decides the rest. */}
-              <Text style={styles.foundMoneyLabel}>These cost you</Text>
-              <Text style={styles.foundMoneyAmount}>
-                {formatMoney(Math.round(foundMoney.annualTotal * 100), foundMoney.currency)}/year
-              </Text>
-              <Text style={styles.foundMoneySub}>a year, at their current prices</Text>
+          <View style={styles.foundMoneyCard}>
+            <Text style={styles.foundMoneyLabel}>Estimated yearly cost</Text>
+            {yearlyLines.map(line => <Text key={line} style={styles.foundMoneyAmount}>{line}</Text>)}
+            <Text style={styles.foundMoneySub}>{coverage} · {selectedCount} selected</Text>
+            {exclusions ? <Text style={styles.foundMoneySub}>{exclusions}</Text> : null}
+            {yearlyLines.length > 0 ? (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Share what Zeno found"
@@ -342,8 +392,8 @@ export default function DiscoverScreen() {
                 <Share2 size={15} color={theme.onPrimary} strokeWidth={2} />
                 <Text style={styles.foundMoneyShareText}>Share this</Text>
               </Pressable>
-            </View>
-          ) : null}
+            ) : null}
+          </View>
 
           {/* Select all row */}
           <View style={styles.selectRow}>
@@ -367,65 +417,78 @@ export default function DiscoverScreen() {
           <View style={styles.groupCard}>
             {results.map((result, index) => {
               const isLast = index === results.length - 1;
+              const matches = result.alreadyTracked ? matchesFor(result) : [];
+              const existing = matches.length === 1 ? matches[0] : undefined;
+              const chargeTime = Date.parse(result.lastCharged);
+              const canUpdate = existing && !result.dateEstimated && chargeTime <= result.scannedAt
+                && (!existing.lastChargedDate || chargeTime > Date.parse(existing.lastChargedDate));
               return (
-                <Pressable
-                  key={result.localId}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Edit ${result.name}`}
-                  onPress={() => setEditing(result)}
-                >
-                  <View style={styles.resultRow}>
-                    {/* Checkbox */}
-                    <Pressable
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: result.selected }}
-                      accessibilityLabel={`${result.selected ? "Deselect" : "Select"} ${result.name}`}
-                      hitSlop={10}
-                      onPress={() => toggleSelected(result.localId)}
-                      style={[styles.checkbox, result.selected && styles.checkboxSelected]}
-                    >
-                      {result.selected ? <Check size={14} color={theme.onPrimary} strokeWidth={3} /> : null}
-                    </Pressable>
-
-                    {/* Avatar */}
-                    <ServiceAvatar name={result.name} size={34} />
-
-                    {/* Middle */}
-                    <View style={styles.resultMiddle}>
-                      <Text style={styles.resultName} numberOfLines={1}>{result.name}</Text>
-                      <View style={styles.resultMetaRow}>
-                        <View style={[styles.sourcePill, result.source === "Gmail" ? styles.sourcePillGmail : styles.sourcePillBank]}>
-                          <Text style={[styles.sourcePillText, { color: result.source === "Gmail" ? theme.primary : theme.success }]}>
-                            {result.source}
-                          </Text>
-                        </View>
-                        {result.billedThrough ? (
-                          <View style={[styles.sourcePill, { backgroundColor: theme.warningSurface }]}>
-                            <Text style={[styles.sourcePillText, { color: theme.warningText }]}>
-                              {result.billedThrough === "app_store" ? "App Store" : "Play Store"}
+                <View key={result.localId}>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Edit ${result.name}`}
+                    onPress={() => setEditing(result)}
+                  >
+                    <View style={styles.resultRow}>
+                      {/* Checkbox */}
+                      <Pressable
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: result.selected }}
+                        accessibilityLabel={`${result.selected ? "Deselect" : "Select"} ${result.name}`}
+                        hitSlop={10}
+                        onPress={() => toggleSelected(result.localId)}
+                        style={[styles.checkbox, result.selected && styles.checkboxSelected]}
+                      >
+                        {result.selected ? <Check size={14} color={theme.onPrimary} strokeWidth={3} /> : null}
+                      </Pressable>
+                      {/* Avatar */}
+                      <ServiceAvatar name={result.name} size={34} />
+                      {/* Middle */}
+                      <View style={styles.resultMiddle}>
+                        <Text style={styles.resultName} numberOfLines={1}>{result.name}</Text>
+                        <View style={styles.resultMetaRow}>
+                          <View style={[styles.sourcePill, result.source === "Gmail" ? styles.sourcePillGmail : styles.sourcePillBank]}>
+                            <Text style={[styles.sourcePillText, { color: result.source === "Gmail" ? theme.primary : theme.success }]}>
+                              {result.source}
                             </Text>
                           </View>
-                        ) : null}
-                        {result.alreadyTracked ? (
-                          <View style={[styles.sourcePill, { backgroundColor: theme.surfaceAlt }]}>
-                            <Text style={[styles.sourcePillText, { color: theme.mutedText }]}>Already tracked</Text>
-                          </View>
-                        ) : null}
-                        <Text style={styles.resultCycle}>{result.billingCycle}</Text>
+                          {result.billedThrough ? (
+                            <View style={[styles.sourcePill, { backgroundColor: theme.warningSurface }]}>
+                              <Text style={[styles.sourcePillText, { color: theme.warningText }]}>
+                                {result.billedThrough === "app_store" ? "App Store" : "Play Store"}
+                              </Text>
+                            </View>
+                          ) : null}
+                          {result.alreadyTracked ? (
+                            <View style={[styles.sourcePill, { backgroundColor: theme.surfaceAlt }]}>
+                              <Text style={[styles.sourcePillText, { color: theme.mutedText }]}>Already tracked</Text>
+                            </View>
+                          ) : null}
+                          <Text style={styles.resultCycle}>{result.billingCycle}</Text>
+                        <Text style={styles.resultCycle}>
+                          {result.renewalConfirmed ? "Confirmed renewal" : result.dateEstimated || result.billingCycle === "unknown"
+                            ? "Check renewal date" : "Estimated renewal"}{result.nextRenewal ? " · " + result.nextRenewal.slice(0, 10) : ""}
+                        </Text>
+                        </View>
+                      </View>
+                      {/* Right */}
+                      <View style={styles.resultRight}>
+                        <Text style={styles.resultAmount}>{formatAmount(result.amount, result.currency)}</Text>
+                        <View style={styles.confidenceRow}>
+                          <View style={[styles.confidenceDot, { backgroundColor: getConfidenceColor(result.confidence, theme) }]} />
+                          <Text style={styles.confidenceText}>{result.confidence}</Text>
+                        </View>
                       </View>
                     </View>
-
-                    {/* Right */}
-                    <View style={styles.resultRight}>
-                      <Text style={styles.resultAmount}>{formatAmount(result.amount, result.currency)}</Text>
-                      <View style={styles.confidenceRow}>
-                        <View style={[styles.confidenceDot, { backgroundColor: getConfidenceColor(result.confidence, theme) }]} />
-                        <Text style={styles.confidenceText}>{result.confidence}</Text>
-                      </View>
-                    </View>
-                  </View>
-                  {!isLast ? <View style={styles.rowSep} /> : null}
-                </Pressable>
+                  </Pressable>
+                {canUpdate && existing ? (
+                  <Pressable accessibilityRole="button" accessibilityLabel={`Review charge for ${existing.name}`}
+                    style={styles.textLink} onPress={() => reviewCharge(result, existing)}>
+                    <Text style={styles.textLinkLabel}>Review charge from {result.lastCharged.slice(0, 10)}</Text>
+                  </Pressable>
+                ) : null}
+                {!isLast ? <View style={styles.rowSep} /> : null}
+                </View>
               );
             })}
           </View>
@@ -442,14 +505,14 @@ export default function DiscoverScreen() {
           {plan === "free" && selectedCount > remainingFreeSlots ? (
             <Text style={styles.capNotice}>
               {remainingFreeSlots > 0
-                ? `Free plan tracks up to ${FREE_LIMIT} — you can add ${remainingFreeSlots} more of these ${selectedCount}.`
-                : `Free plan limit reached (${FREE_LIMIT} tracked). Upgrade to track any of these.`}
+                ? `Choose up to ${remainingFreeSlots} of these ${selectedCount} for free. Uncheck the others or review Pro. Nothing has been added yet.`
+                : `You’re tracking ${FREE_LIMIT} subscriptions free. Pro lets you track more.`}
             </Text>
           ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ disabled: selectedCount === 0 }}
-            onPress={() => void addSelected()}
+            onPress={confirmAdd}
             disabled={selectedCount === 0}
             style={[styles.primaryButton, { backgroundColor: selectedCount === 0 ? withAlpha(theme.primary, 0.3) : theme.primary }]}
           >
@@ -458,9 +521,7 @@ export default function DiscoverScreen() {
                 ? "Select subscriptions to add"
                 : plan !== "free" || selectedCount <= remainingFreeSlots
                   ? `Add ${selectedCount} subscription${selectedCount === 1 ? "" : "s"}`
-                  : remainingFreeSlots > 0
-                    ? `Add ${remainingFreeSlots} of ${selectedCount} (Free plan)`
-                    : `Upgrade to add ${selectedCount} subscription${selectedCount === 1 ? "" : "s"}`}
+                  : "See Pro prices"}
             </Text>
           </Pressable>
         </View>
@@ -482,7 +543,7 @@ export default function DiscoverScreen() {
         {/* Page header */}
         <View style={styles.pageHeaderWrap}>
           <Text style={styles.pageTitle}>Discover</Text>
-          <Text style={styles.pageSubtitleSmall}>Three ways to find what you’re paying — none of them wants your bank login. Zeno scans only when you tap scan.</Text>
+          <Text style={styles.pageSubtitleSmall}>Review recurring payments without a bank login. Scans run when you start them.</Text>
         </View>
 
         {/* Error */}
@@ -506,7 +567,7 @@ export default function DiscoverScreen() {
                   <Text style={styles.recommendedBadgeText}>RECOMMENDED</Text>
                 </View>
               </View>
-              <Text style={styles.cardSub}>Catches every recurring charge — even App Store & annual plans</Text>
+              <Text style={styles.cardSub}>Choose a CSV with dates, descriptions and amounts. Include several billing cycles to help find repeat payments.</Text>
             </View>
           </View>
 
@@ -572,12 +633,14 @@ export default function DiscoverScreen() {
             </View>
           </View>
 
-          {accounts.length === 0 ? (
+          {!gmailAvailable && !accounts.length ? (
+            <Text style={styles.cardSub}>Gmail is unavailable in this build. Use a CSV or add a subscription manually.</Text>
+          ) : accounts.length === 0 ? (
             <>
               <View style={styles.privacyPoints}>
                 {[
                   "Read-only access — we cannot send or delete emails",
-                  "Scanned on your device — nothing leaves your phone",
+                  "Receipt matching happens on your device",
                   "Revoke anytime from your Google account settings"
                 ].map((point) => (
                   <View key={point} style={styles.privacyPoint}>
@@ -623,18 +686,19 @@ export default function DiscoverScreen() {
                 </View>
               ))}
 
-              {/* Add another inbox */}
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Add another Gmail inbox"
-                accessibilityState={{ disabled: !request || isBusy }}
-                disabled={!request || isBusy}
-                onPress={() => void handleConnectGmail()}
-                style={[styles.addInboxBtn, { flexDirection: "row", alignItems: "center", gap: 6 }]}
-              >
-                <Plus size={16} color={theme.primary} strokeWidth={2} style={(!request || isBusy) ? styles.dimmed : undefined} />
-                <Text style={[styles.addInboxText, (!request || isBusy) && styles.dimmed]}>Add another inbox</Text>
-              </Pressable>
+              {gmailAvailable ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add another Gmail inbox"
+                  accessibilityState={{ disabled: !request || isBusy }}
+                  disabled={!request || isBusy}
+                  onPress={() => void handleConnectGmail()}
+                  style={[styles.addInboxBtn, { flexDirection: "row", alignItems: "center", gap: 6 }]}
+                >
+                  <Plus size={16} color={theme.primary} strokeWidth={2} style={(!request || isBusy) ? styles.dimmed : undefined} />
+                  <Text style={[styles.addInboxText, (!request || isBusy) && styles.dimmed]}>Add another inbox</Text>
+                </Pressable>
+              ) : null}
 
               {isScanning ? (
                 <View style={styles.progressWrap}>
@@ -686,7 +750,7 @@ export default function DiscoverScreen() {
             </View>
             <Text style={styles.emptyTitle}>Find your subscriptions</Text>
             <Text style={styles.emptyBody}>
-              Connect Gmail or import a bank statement to find what you pay for.
+              Import a statement or add a subscription from your calendar or receipt.
             </Text>
           </View>
         ) : null}
@@ -727,7 +791,8 @@ function EditSubscriptionModal({ candidate, onClose, onSave }: {
   }, [candidate]);
   if (!draft) return null;
   const amountValid = isAmountText(amountText);
-  const dateValid = isIsoDay(dateText);
+  const dateParsed = isIsoDay(dateText);
+  const dateValid = dateParsed && Date.parse(dateText) >= todayLabel(new Date());
 
   return (
     <AppModal visible={Boolean(candidate)} transparent animationType="slide" onRequestClose={onClose}>
@@ -747,6 +812,9 @@ function EditSubscriptionModal({ candidate, onClose, onSave }: {
             style={styles.input}
             accessibilityLabel="Amount"
           />
+          <Text style={styles.fieldHint}>{draft.dateEstimated || draft.billingCycle === "unknown"
+            ? "Check your billing account and confirm the next renewal date before setting reminders."
+            : "Estimated renewal. Check the date before saving."}</Text>
           {!amountValid ? <Text style={styles.fieldHint} accessibilityLiveRegion="polite">Enter an amount like 9.99</Text> : null}
           <TextInput
             value={dateText}
@@ -759,7 +827,7 @@ function EditSubscriptionModal({ candidate, onClose, onSave }: {
             style={styles.input}
             accessibilityLabel="Next renewal date"
           />
-          {!dateValid ? <Text style={styles.fieldHint} accessibilityLiveRegion="polite">Use YYYY-MM-DD</Text> : null}
+          {!dateValid ? <Text style={styles.fieldHint} accessibilityLiveRegion="polite">{dateParsed ? "Choose today or a future renewal date" : "Use YYYY-MM-DD"}</Text> : null}
           <View style={styles.cycleRow}>
             {(["weekly", "monthly", "quarterly", "annual", "unknown"] as const).map((cycle) => (
               <Pressable
@@ -779,7 +847,7 @@ function EditSubscriptionModal({ candidate, onClose, onSave }: {
               accessibilityRole="button"
               accessibilityState={{ disabled: !amountValid || !dateValid }}
               disabled={!amountValid || !dateValid}
-              onPress={() => onSave(draft)}
+              onPress={() => onSave({ ...draft, renewalConfirmed: true })}
               style={[styles.modalSaveBtn, (!amountValid || !dateValid) && styles.dimmed]}
             >
               <Text style={styles.modalSaveText}>Save</Text>
@@ -800,7 +868,10 @@ async function readPickedText(asset: DocumentPicker.DocumentPickerAsset): Promis
 }
 
 function toDetected(subscriptions: ParsedSubscription[], source: DetectionSource): DetectedSubscription[] {
-  return subscriptions.map((s, i) => ({ ...s, localId: `${source}-${s.name}-${i}`, source, selected: true }));
+  return subscriptions.map((s, i) => ({
+    ...s,
+    nextRenewal: rollRenewalForward(s.nextRenewal, s.billingCycle) ?? s.nextRenewal,
+    scannedAt: Date.now(), localId: `${source}-${s.name}-${i}`, source, selected: true }));
 }
 
 function mapBillingCycle(cycle: ParsedSubscription["billingCycle"]): BillingCycle { return cycle; }
@@ -817,7 +888,6 @@ function mapServiceCategory(category: string | undefined): SubscriptionCategory 
 }
 
 function formatAmount(amount: number, currency: string): string { return formatMoney(Math.round(amount * 100), currency); }
-function getErrorMessage(error: unknown): string { return error instanceof Error ? error.message : "Discovery scan failed."; }
 
 function showToast(message: string): void {
   if (Platform.OS === "android") { ToastAndroid.show(message, ToastAndroid.SHORT); return; }

@@ -28,6 +28,27 @@ const FORBIDDEN: { pattern: RegExp; why: string }[] = [
   { pattern: /cheaper on the web|save \d+% on the web/i, why: "prices the web path inside the app" }
 ];
 
+/**
+ * Lines the patterns above match that are NOT steering, each exact and each
+ * with its reason. The guard is about how someone pays ZENO. A sentence about
+ * how one of the person's OWN tracked subscriptions is billed is a different
+ * thing: the billing-source picker tells people in India that UPI is how the
+ * plan is paid, and that Zeno cannot stop a mandate (2026-12-20). An exemption
+ * is one whole sentence in one file; anything else that says "UPI" still fails.
+ */
+const NOT_STEERING: { file: string; sentence: string; why: string }[] = [
+  {
+    file: "apps/mobile/src/components/BillingSource.tsx",
+    sentence: "UPI is a payment method. Zeno can\u2019t stop a mandate for you.",
+    why: "describes how a tracked subscription is billed; offers no way to pay Zeno"
+  }
+];
+
+/** The file's text with its exempt sentences taken out, so everything else is still checked. */
+function withoutExemptions(rel: string, text: string): string {
+  return NOT_STEERING.filter((e) => e.file === rel).reduce((rest, e) => rest.split(e.sentence).join(""), text);
+}
+
 // The whole mobile app, including its config: a deep link or an intent filter
 // would steer just as effectively as a button.
 const SOURCE_ROOTS = ["apps/mobile/app", "apps/mobile/src", "apps/mobile/app.config.ts"];
@@ -55,7 +76,7 @@ describe("Play steering guard: the app never points at the web checkout", () => 
     for (const root of SOURCE_ROOTS) {
       for (const file of walk(join(ROOT, root))) {
         const rel = relative(ROOT, file).split(sep).join("/");
-        const text = readFileSync(file, "utf8");
+        const text = withoutExemptions(rel, readFileSync(file, "utf8"));
         for (const { pattern, why } of FORBIDDEN) {
           if (!pattern.test(text)) continue;
           const line = text.split("\n").findIndex((l) => pattern.test(l)) + 1;
@@ -75,6 +96,18 @@ describe("Play steering guard: the app never points at the web checkout", () => 
     for (const root of SOURCE_ROOTS) for (const _ of walk(join(ROOT, root))) scanned += 1;
     // 117 files when this was written; the floor only catches a walk that broke.
     expect(scanned).toBeGreaterThan(80);
+  });
+
+  it("an exemption is one exact sentence in one file: the same file still fails on any other mention", () => {
+    const file = NOT_STEERING[0]!.file;
+    const sentence = NOT_STEERING[0]!.sentence;
+    const fires = (rel: string, text: string) => FORBIDDEN.some(({ pattern }) => pattern.test(withoutExemptions(rel, text)));
+    expect(fires(file, `Check your receipt. ${sentence}`)).toBe(false);
+    expect(fires(file, `${sentence} Pay Zeno with UPI instead.`)).toBe(true);
+    expect(fires(file, "UPI is a payment method. Upgrade with UPI.")).toBe(true);
+    expect(fires("apps/mobile/app/paywall.tsx", sentence)).toBe(true);
+    // The exempt sentence really is in the file: a stale exemption is removed, not kept.
+    for (const e of NOT_STEERING) expect(readFileSync(join(ROOT, e.file), "utf8"), e.file).toContain(e.sentence);
   });
 
   it("the guard would actually catch a steering link", () => {

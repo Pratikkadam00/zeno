@@ -89,10 +89,10 @@ describe("Subscriptions tab, filters and statuses", () => {
     expect(screen.getByRole("button", { name: `Active One, PRODUCTIVITY, $10.00, next ${formatShortDate(iso(10), "no date")}` })).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Trial One, Free trial, \$10\.00, next / })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Paused One, Paused, $10.00, paused" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: /^Pending One, Pending verification, / })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Pending One, Awaiting review, / })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Charging One, Still charging, $8.99" })).toBeTruthy();
     expect(screen.getByText("$8.99 !")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Cancelled One, Verified cancelled, Verified" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancelled One, Marked cancelled, Cancelled" })).toBeTruthy();
     // Only active and trial count as billing.
     expect(screen.getByText("2 BILLING · $20.00/MO")).toBeTruthy();
   });

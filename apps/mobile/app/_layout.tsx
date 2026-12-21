@@ -12,7 +12,7 @@ import { checkStatus, identifyRevenueCatUser, initRevenueCat, resetRevenueCatUse
 import { BudgetStoreProvider } from "../src/data/budget-store";
 import { SubscriptionStoreProvider, useSubscriptionStore } from "../src/data/subscription-store";
 import { cleanupNotificationHandlers, setupNotificationHandlers } from "../src/notifications/notificationHandlers";
-import { prepareReminderNotifications, rescheduleAllNotifications } from "../src/notifications/notificationService";
+import { rescheduleAllNotifications, setUpReminderChannel } from "../src/notifications/notificationService";
 import { reminderSubscriptions } from "../src/notifications/reminder-subscriptions";
 import { refreshWidgetSnapshot } from "../src/widgets/widgetBridge";
 import { useZenoFonts } from "../src/theme/fonts";
@@ -99,8 +99,7 @@ function RootStack() {
     void hydrate();
   }, [hydrate]);
 
-  // CHANGE 4: once data is loaded, resolve any pending cancellations whose
-  // verify-by date has passed (no charge detected → verified cancelled).
+  // Flag later charges. Missing evidence stays pending.
   useEffect(() => {
     if (hydrated) {
       runCancellationVerification();
@@ -204,7 +203,9 @@ function RootStack() {
     if (!canUseApp) {
       return;
     }
-    void prepareReminderNotifications();
+    // C05: the channel only. Permission is asked in context after the first
+    // save (src/notifications/reminder-ask.ts), never on launch.
+    void setUpReminderChannel();
     // Load the app-lock config; if a PIN is set this engages the lock overlay.
     void hydrateLock();
   }, [canUseApp, hydrateLock]);
@@ -326,6 +327,7 @@ function RootStack() {
           <Stack.Screen name="public-api" options={{ title: "Public API" }} />
           <Stack.Screen name="backend" options={{ title: "Backend" }} />
           <Stack.Screen name="settings" options={{ title: "Settings" }} />
+          <Stack.Screen name="help" options={{ title: "Help" }} />
           <Stack.Screen name="profile" options={{ title: "Profile" }} />
           <Stack.Screen name="security" options={{ title: "Security" }} />
           <Stack.Screen name="notifications" options={{ title: "Notifications" }} />

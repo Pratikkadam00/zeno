@@ -10,7 +10,7 @@ export function ComparePageCta({ title }: { title: string }) {
       <p className={styles.ctaTitle}>{title}</p>
       <p className={styles.ctaSub}>Zeno is pre-launch. Join the waitlist and we&rsquo;ll email you the moment it&rsquo;s available.</p>
       <div className={styles.ctaForm}>
-        <WaitlistForm compact />
+        <WaitlistForm />
       </div>
     </div>
   );

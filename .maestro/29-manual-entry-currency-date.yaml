@@ -1,0 +1,145 @@
+appId: app.zeno.mobile
+name: Manual entry - rupees stay rupees, dollars stay dollars, the date is the one given, and a wrong currency can be corrected (C01)
+tags: [subscriptions, money]
+---
+# C01 in CLAUDE_START_HERE_ZENO.md. The old behaviour is kept as evidence in
+# the root's zeno-inr-diagnostic.yaml: with the home currency set to INR, a
+# custom yearly gym plan typed as 499 was saved as USD 499 renewing "in 30
+# days". This is the corrected scenario; that file is expected to fail now.
+- clearState
+- launchApp:
+    permissions:
+      notifications: allow
+- tapOn: "Continue without an account"
+- extendedWaitUntil:
+    visible: "Your ledger"
+    timeout: 20000
+# Home currency: rupees.
+- tapOn: "Settings"
+- tapOn: "Home currency"
+- tapOn: "INR .*"
+- assertVisible: "INR .*"
+- back
+# A renewal date five months out, the 14th: built from today so the flow is
+# valid whenever it runs. Local date parts, never toISOString (a UTC day).
+- evalScript: ${var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + 5); output.day = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-14'}
+
+# ── 1. ₹499 a year, entered in India ──
+- tapOn: "Add one manually"
+- tapOn: "Search services"
+- inputText: "Lumen Gym"
+- tapOn: "Add Lumen Gym as a custom service"
+# The form is in rupees because the home currency is; no dollar field exists.
+- assertVisible:
+    text: "Currency INR"
+    checked: true
+- assertNotVisible: "Amount in dollars"
+- assertVisible: "Still needed: the amount in INR, the next renewal date\\."
+- tapOn: "Amount in INR"
+- inputText: "499"
+- tapOn: "Bill annual"
+# Annual chose no date: none is shown, and "in 30 days" is gone.
+- assertNotVisible: ".*in 30 days.*"
+- assertVisible: "Check your receipt for the next charge date\\. Zeno does not guess it\\."
+- tapOn: "Next renewal date"
+- inputText: ${output.day}
+# Close the keyboard on a heading (hideKeyboard sends Back on this form), then
+# read what the form says the date means.
+- tapOn: "Next renews"
+- assertVisible: ".* · in \\d+ days"
+- assertNotVisible: "Still needed.*"
+- tapOn: "Save subscription"
+- assertVisible: "Your ledger"
+- assertVisible:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- assertNotVisible:
+    text: "Lumen Gym, .*\\$.*"
+
+# The detail: ₹499 is the charge; ₹41.58 is an average and says so.
+- tapOn:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- assertVisible: "/year"
+- assertVisible: "Monthly equivalent"
+- assertVisible: "AN AVERAGE, NOT A CHARGE"
+- assertVisible: "₹41\\.58"
+- assertVisible: "₹499\\.00"
+- tapOn: "Go back"
+
+# ── 2. $20 a month, in the same ledger ──
+- tapOn: "Add"
+- tapOn: "Search services"
+- inputText: "Design Tool"
+- tapOn: "Add Design Tool as a custom service"
+- tapOn: "Currency USD"
+- tapOn: "Amount in USD"
+- inputText: "20"
+- runFlow: common/renews-in-one-month.yaml
+- tapOn: "Save subscription"
+- assertVisible:
+    text: "Design Tool, .* · OTHER, \\$20\\.00 per mo"
+- assertVisible:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+
+# ── 3. Changing the reporting currency rewrites neither ──
+- tapOn: "Settings"
+- tapOn: "Home currency"
+- tapOn: "USD .*"
+- back
+- assertVisible:
+    text: "Design Tool, .* · OTHER, \\$20\\.00 per mo"
+- assertVisible:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+
+# ── 4. A note, a restart: the currency and the date are still the ones given ──
+- tapOn:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+# Centred before tapping: at the bottom edge the row sits under the fixed
+# "Cancel Subscription" button, which took the tap.
+- scrollUntilVisible:
+    element: "Add a note"
+    direction: DOWN
+    centerElement: true
+- tapOn: "Add a note"
+- tapOn: "Note"
+- inputText: "Yearly plan"
+- tapOn: "Save"
+- assertVisible: "Yearly plan"
+- stopApp
+- launchApp
+- assertVisible:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- assertVisible:
+    text: "Design Tool, .* · OTHER, \\$20\\.00 per mo"
+- tapOn:
+    text: "Lumen Gym, .* · OTHER, ₹499\\.00 per yr"
+- assertVisible: "₹41\\.58"
+- tapOn: "More options"
+- tapOn: "Edit"
+- copyTextFrom: "Next renewal"
+- assertTrue: ${maestro.copiedText == output.day}
+- tapOn: "Stop editing"
+- tapOn: "Go back"
+
+# ── 5. An older entry saved as dollars by mistake can be corrected ──
+- tapOn:
+    text: "Design Tool, .* · OTHER, \\$20\\.00 per mo"
+- tapOn: "More options"
+- tapOn: "Edit"
+- tapOn: "Currency INR"
+# The number is not converted and not silently relabelled: Zeno asks.
+- assertVisible: "You changed the currency to INR\\. Zeno does not convert amounts\\. Is 20\\.00 what you pay in INR\\?"
+- tapOn: "Price"
+- eraseText
+- inputText: "1650"
+- assertNotVisible: "You changed the currency.*"
+# Close the keyboard by tapping a heading (hideKeyboard sends Back here).
+- tapOn: "Billing cycle"
+- tapOn: "Save changes"
+- assertVisible: "CURRENCY CORRECTED"
+- assertVisible: "\\$20\\.00"
+- assertVisible: "₹1,650\\.00"
+- tapOn: "Go back"
+- assertVisible:
+    text: "Design Tool, .* · OTHER, ₹1,650\\.00 per mo"
+# 20 to 1,650 is a correction, not a price rise: nothing says it "went up".
+- assertNotVisible: ".*went up.*"

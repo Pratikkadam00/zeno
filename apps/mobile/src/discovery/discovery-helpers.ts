@@ -137,38 +137,22 @@ function annualizeDetectedAmount(amount: number, cycle: DiscoveryBillingCycle): 
 }
 
 export type FoundMoneyInput = { amount: number; currency: string; billingCycle: DiscoveryBillingCycle };
-export type FoundMoneySummary = { annualTotal: number; currency: CurrencyCode; excludedCount: number };
-
-// "Found money" total for a just-completed scan/import: the annualized sum in
-// the batch's DOMINANT currency (the most common among the results). Never
-// silently sums across currencies (the discovery-time analog of the Phase 1.5
-// currency-honesty fix) — anything in a different currency is counted in
-// excludedCount instead of folded into the total.
-export function summarizeFoundMoney(items: FoundMoneyInput[]): FoundMoneySummary {
-  const currencyCounts = new Map<CurrencyCode, number>();
-  for (const item of items) {
-    const code = toCurrencyCode(item.currency);
-    currencyCounts.set(code, (currencyCounts.get(code) ?? 0) + 1);
-  }
-
-  let dominant: CurrencyCode = "USD";
-  let dominantCount = 0;
-  for (const [code, count] of currencyCounts) {
-    if (count > dominantCount) {
-      dominant = code;
-      dominantCount = count;
-    }
-  }
-
-  let annualTotal = 0;
+// Keep totals in minor units. A missing cadence is a gap, never a zero-cost plan.
+export function summarizeFoundMoney(items: FoundMoneyInput[]) {
+  const totals = new Map<CurrencyCode, number>();
   let excludedCount = 0;
   for (const item of items) {
-    if (toCurrencyCode(item.currency) !== dominant) {
-      excludedCount += 1;
+    const currency = toCurrencyCode(item.currency);
+    if (item.billingCycle === "unknown" || currency !== item.currency.toUpperCase()) {
+      excludedCount++;
       continue;
     }
-    annualTotal += annualizeDetectedAmount(item.amount, item.billingCycle);
+    const yearlyMinor = annualizeDetectedAmount(Math.round(item.amount * 100), item.billingCycle);
+    totals.set(currency, (totals.get(currency) ?? 0) + yearlyMinor);
   }
-
-  return { annualTotal, currency: dominant, excludedCount };
+  return {
+    totals: Array.from(totals, ([currency, amountMinor]) => ({ currency, amountMinor })),
+    includedCount: items.length - excludedCount,
+    excludedCount
+  };
 }

@@ -97,7 +97,7 @@ function billableUntil(sub: Subscription): number | null {
 
 export function computeBudgetForecast(subscriptions: Subscription[], now: Date = new Date(), fx?: FxContext): BudgetForecast {
   const { start, end } = monthBounds(now);
-  // A charge has happened once its day is today or earlier, on the user's calendar.
+  // The schedule tells us what was due through today, not what was paid.
   const today = todayLabel(now);
   let committedMinor = 0;
   let projectedMinor = 0;

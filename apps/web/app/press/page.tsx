@@ -21,7 +21,7 @@ const FACTS: [string, string][] = [
   ["Name", "Zeno (lower-case wordmark: zeno)"],
   ["What it is", "A subscription tracker for iOS and Android that works without a bank login"],
   ["How it finds subscriptions", "Receipts in an inbox you connect, read-only, when you tap scan; statement files you export; entries you add"],
-  ["What it does with them", "Warns before each renewal and trial conversion, walks you through cancelling, and marks a cancellation verified only when the renewal date passes with no new charge"],
+  ["What it does with them", "Warns before renewals and trials end, guides you through cancellation and lets you record the outcome after renewal"],
   ["Where the data lives", "Encrypted on the phone; the servers hold an email address, an account id and, for families, a display name and a monthly total"],
   ["Status", "Pre-launch, with a waitlist; the iOS and Android apps are in development"],
   ["Price", "Free for up to 10 subscriptions; Pro $3.99 a month or $29.99 a year; Lifetime $79.99 once; Family $6.99 a month for five"],

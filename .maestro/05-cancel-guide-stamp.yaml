@@ -11,28 +11,46 @@ tags: [subscriptions, cancel]
 - tapOn: "Cancel Subscription"
 # The guide: what it saves, how hard it is, the steps.
 - assertVisible: "Cancel subscription"
-- assertVisible: "Cancelling saves you"
+- assertVisible: "Yearly cost at this price"
+- assertNotVisible: "HOW TO CANCEL"
+- tapOn: "Provider"
 - assertVisible: "DIFFICULTY"
 - assertVisible: "HOW TO CANCEL"
+- tapOn: "Apple"
+- scrollUntilVisible:
+    element: "Open Apple cancellation page"
+    direction: DOWN
+- tapOn: "Google Play"
+- scrollUntilVisible:
+    element: "Open Google Play cancellation page"
+    direction: DOWN
+- tapOn: "Provider"
+- scrollUntilVisible:
+    element: "Open Netflix cancellation page"
+    direction: DOWN
+- assertVisible: "Open Netflix cancellation page"
+- scrollUntilVisible:
+    element: "I requested cancellation for Netflix"
+    direction: DOWN
 # (Not opened: "Open Netflix cancellation page" leaves the app for the web.)
-- tapOn: "Mark Netflix as cancelled"
+- tapOn: "I requested cancellation for Netflix"
 # The stamp: pending, with what will be checked and what it saves.
 - assertVisible:
     # The date is the renewal 30 days from the day the flow runs: a pattern,
     # not the day it was written (it read "Nov 2" and failed on Oct 4).
-    text: "Netflix marked cancelled, pending verification\\. We'll confirm there's no charge around [A-Z][a-z]{2} \\d{1,2}\\. If it stops, you keep \\$185\\.88 a year\\."
+    text: "Netflix cancellation pending\\. Check your statement after [A-Z][a-z]{2} \\d{1,2}\\. If it stops, you keep \\$185\\.88 a year\\."
 - assertVisible: "PENDING"
 - assertVisible: "REPORTED [A-Z]{3} \\d{1,2}"
 # Back on the detail: pending until the renewal date has passed. It can't be
 # confirmed "verified, no charge found" a month early (F188); a charge can be
 # reported at any time.
-- tapOn: "Go back"
-- assertVisible: "Cancellation pending verification"
-- assertVisible: "We'll confirm there's no charge around [A-Z][a-z]{2} \\d{1,2}\\."
-- assertNotVisible: "Confirm it stopped"
+- back
+- assertVisible: "Cancellation pending"
+- assertVisible: "Check your statement after [A-Z][a-z]{2} \\d{1,2} and record the result here\\."
+- assertNotVisible: "I found no charge"
 - assertVisible: "I was charged again"
-- assertNotVisible: "Verified cancelled"
-- tapOn: "Go back"
+- assertNotVisible: "Marked cancelled"
+- back
 # The ledger: Netflix no longer counts going forward, but its Oct 2 charge
 # still happened this month (F189: cancelling wiped it from "Charged so far").
 - assertVisible: "Your ledger"

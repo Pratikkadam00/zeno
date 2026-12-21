@@ -1,6 +1,7 @@
 import type { Subscription } from "@zeno/shared";
+import { dayFromToday } from "../utils/manual-entry";
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { ActionSheetIOS, Alert, Platform } from "react-native";
+import { ActionSheetIOS, Alert, Platform, Share } from "react-native";
 import SubscriptionDetailScreen from "../../app/subscription/[id]";
 import { fakeNotificationsModule, fakeStorage, renderScreen, resetFakes, routeParams, routerMock, unnamedControls } from "../test-support/screen-harness";
 
@@ -45,6 +46,22 @@ const press = async (name: string | RegExp) => {
 const stored = (id: string) => fakeStorage.rows.get(id);
 
 describe("detail, a seed subscription (Netflix, renews tomorrow)", () => {
+  it("keeps this renewal without disabling alerts", async () => {
+    await open("sub_netflix");
+    await press("Keep");
+    expect(screen.queryByText("Would you renew Netflix?")).toBeNull();
+    expect(JSON.parse(fakeStorage.meta.get("notification.settings.v1")!).sub_netflix).toMatchObject({
+      keptRenewal: expect.any(String), sevenDay: true, threeDay: true, dayOf: true
+    });
+  });
+
+  it("can defer the review for this visit without recording a decision", async () => {
+    await open("sub_netflix");
+    await press("Review later");
+    expect(screen.queryByText("Would you renew Netflix?")).toBeNull();
+    expect(fakeStorage.meta.get("notification.settings.v1") ?? "").not.toContain("keptRenewal");
+  });
+
   it("states the price and its year; every control is named", async () => {
     const r = await open("sub_netflix");
     expect(screen.getAllByText("Netflix").length).toBeGreaterThan(0);
@@ -59,7 +76,7 @@ describe("detail, a seed subscription (Netflix, renews tomorrow)", () => {
   it("renewing within a week: a banner with the charge and a Cancel link to the cancel guide", async () => {
     await open("sub_netflix");
     expect(screen.getByText(/^Renews in /)).toBeTruthy();
-    expect(screen.getByText(/^\$15\.49 will be charged on /)).toBeTruthy();
+    expect(screen.getByText(/^\$15\.49 expected on /)).toBeTruthy();
     await press("Cancel Netflix");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/cancel/sub_netflix");
     await press("Cancel Subscription");
@@ -74,10 +91,10 @@ describe("detail, a seed subscription (Netflix, renews tomorrow)", () => {
     expect(screen.getByRole("switch", { name: "3-day reminder" })).toBeTruthy();
     expect(screen.getByRole("switch", { name: "Charge day alert" })).toBeTruthy();
     await act(async () => { fireEvent(sevenDay, "valueChange", false); });
-    expect(fakeNotificationsModule.scheduleRenewalNotificationsWithPreferences).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "sub_netflix", amount: 15.49 }),
-      expect.objectContaining({ sevenDay: false, threeDay: true, dayOf: true })
-    );
+    expect(JSON.parse(fakeStorage.meta.get("notification.settings.v1")!).sub_netflix).toEqual({
+      sevenDay: false, threeDay: true, dayOf: true
+    });
+    expect(fakeNotificationsModule.scheduleRenewalNotificationsWithPreferences).not.toHaveBeenCalled();
   });
 
   it("a note can be added, shown, and edited; Cancel keeps the old one", async () => {
@@ -103,6 +120,37 @@ describe("detail, editing (F115)", () => {
     sheet.mockRestore();
   }
 
+  it("validates project dates, flags later renewals and clears the tag without cancelling", async () => {
+    await open("sub_x", [sub({})]);
+    await press("Add client details");
+    fireEvent.changeText(screen.getByLabelText("Client name"), "  Studio  ");
+    fireEvent.changeText(screen.getByLabelText("Project end date"), "2026-02-30");
+    await press("Save changes");
+    expect(alert).toHaveBeenCalledWith("Check the project end date", expect.any(String));
+    fireEvent.changeText(screen.getByLabelText("Project end date"), "2020-01-01");
+    fireEvent(screen.getByLabelText("Mark as reimbursable"), "valueChange", true);
+    await press("Save changes");
+    expect(stored("sub_x")?.project).toEqual({ client: "Studio", endDate: "2020-01-01", reimbursable: true });
+    expect(screen.getByText("Next renewal falls after the project ends.")).toBeTruthy();
+    await press("Edit client details");
+    await press("Remove client details");
+    await press("Save changes");
+    expect(stored("sub_x")?.project).toBeUndefined();
+    expect(stored("sub_x")?.status).toBe("active");
+  });
+
+  it("shares only the chosen client's rows after confirmation", async () => {
+    const project = { client: "=Studio", reimbursable: true };
+    await open("sub_x", [sub({ project, notes: "secret" }), sub({ id: "z", name: "Private", project: { ...project, client: "Other" } })]);
+    const share = jest.spyOn(Share, "share").mockResolvedValue({ action: Share.dismissedAction });
+    await press("Export client CSV");
+    expect(share).not.toHaveBeenCalled();
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ message: expect.stringContaining("'=Studio") }));
+    expect(JSON.stringify(share.mock.calls)).not.toMatch(/secret|Private|Other/);
+    share.mockRestore();
+  });
+
   it("F118: the form opens filled with the subscription's own values, even when it loaded after the page (a cold start)", async () => {
     // The harness store starts from the seed and loads sub_x from storage
     // AFTER the first render, as on a cold start from a notification or link.
@@ -122,6 +170,8 @@ describe("detail, editing (F115)", () => {
     fireEvent.changeText(screen.getByLabelText("Next renewal"), "2027-03-01");
     await press("Save changes");
     expect(stored("sub_x")).toMatchObject({ name: "Gym Club Plus", price: { amountMinor: 4550 }, billingCycle: "annual", nextRenewalDate: "2027-03-01T00:00:00.000Z" });
+    expect(screen.getByText("CYCLE CHANGED")).toBeTruthy();
+    expect(screen.getByText("$40.00")).toBeTruthy();
     expect(screen.getByText("/year")).toBeTruthy();
   });
 
@@ -137,23 +187,133 @@ describe("detail, editing (F115)", () => {
     await editing();
     fireEvent.changeText(screen.getByLabelText("Price"), "0");
     await press("Save changes");
-    expect(alert).toHaveBeenCalledWith("Enter a price", "The monthly/renewal amount must be greater than $0.");
+    expect(alert).toHaveBeenCalledWith("Enter a price", "Type the amount in USD as a number greater than zero, like 499 or 19.99.");
     fireEvent.changeText(screen.getByLabelText("Name"), "Unsaved");
     await press("Stop editing");
     expect(stored("sub_x")?.name).toBe("Gym Club");
   });
 
-  it("an emptied name keeps the old one; an empty date keeps the old date", async () => {
+  it("C01: an amount parseFloat would have accepted ('1,99' as 1) is refused; a good one is saved exactly", async () => {
+    await editing();
+    for (const text of ["1,99", "9.99.9", "abc", ""]) {
+      alert.mockClear();
+      fireEvent.changeText(screen.getByLabelText("Price"), text);
+      await press("Save changes");
+      expect(alert).toHaveBeenCalledWith("Enter a price", expect.stringContaining("amount in USD"));
+    }
+    expect(stored("sub_x")?.price.amountMinor).toBe(4000);
+    fireEvent.changeText(screen.getByLabelText("Price"), "1.15");
+    await press("Save changes");
+    expect(stored("sub_x")?.price).toEqual({ amountMinor: 115, currency: "USD" });
+  });
+
+  it("C01: an older entry saved in the wrong currency can be corrected; the amount is confirmed, never converted", async () => {
+    await editing();
+    const radio = (name: string) => screen.getByRole("radio", { name });
+    expect(radio("Currency USD").props.accessibilityState).toMatchObject({ checked: true });
+    await act(async () => { fireEvent.press(radio("Currency INR")); });
+    expect(screen.getByLabelText("Price").props.value).toBe("40.00"); // untouched
+    expect(screen.getByText("You changed the currency to INR. Zeno does not convert amounts. Is 40.00 what you pay in INR?")).toBeTruthy();
+    // Saving without answering is refused, and nothing is written.
+    await press("Save changes");
+    expect(alert).toHaveBeenCalledWith("Check the amount", expect.stringContaining("Confirm that 40.00 is what you pay in INR"));
+    expect(stored("sub_x")?.price).toEqual({ amountMinor: 4000, currency: "USD" });
+    await press("Yes, the amount is in INR");
+    await press("Save changes");
+    expect(stored("sub_x")?.price).toEqual({ amountMinor: 4000, currency: "INR" });
+    // The old dollar row keeps its dollars; the correction is marked, and it is not a price rise.
+    expect(screen.getByText("CURRENCY CORRECTED")).toBeTruthy();
+    expect(screen.getByText("$40.00")).toBeTruthy();
+    expect(screen.getAllByText("₹40.00").length).toBeGreaterThan(0);
+  });
+
+  it("C01: typing the real amount after changing the currency needs no further confirmation", async () => {
+    await editing();
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Currency INR" })); });
+    fireEvent.changeText(screen.getByLabelText("Price"), "499");
+    expect(screen.queryByText(/You changed the currency/)).toBeNull();
+    await press("Save changes");
+    expect(stored("sub_x")?.price).toEqual({ amountMinor: 49_900, currency: "INR" });
+  });
+
+  it("C01: choosing the saved currency again with the saved amount asks nothing; a notes-only edit never touches the price", async () => {
+    await editing();
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Currency EUR" })); });
+    expect(screen.getByText(/You changed the currency to EUR/)).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Currency USD" })); });
+    expect(screen.queryByText(/You changed the currency/)).toBeNull();
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Currency USD" })); }); // the same one: nothing
+    await press("Save changes");
+    expect(stored("sub_x")?.price).toEqual({ amountMinor: 4000, currency: "USD" });
+    expect(fakeStorage.meta.get("price.history.v1")).toBeUndefined();
+  });
+
+  it("C01: the confirm button reads the amount even when it is not a valid price yet", async () => {
+    await editing();
+    fireEvent.changeText(screen.getByLabelText("Price"), "4,99");
+    await act(async () => { fireEvent.press(screen.getByRole("radio", { name: "Currency INR" })); });
+    expect(screen.getByRole("button", { name: "Yes, the amount is in INR" })).toBeTruthy();
+    expect(screen.getByText("Yes, 4,99 INR")).toBeTruthy();
+  });
+
+  it("an emptied name keeps the old one", async () => {
     await editing();
     fireEvent.changeText(screen.getByLabelText("Name"), "   ");
-    fireEvent.changeText(screen.getByLabelText("Next renewal"), "");
-    const before = stored("sub_x")!.nextRenewalDate!;
     await press("Save changes");
     expect(stored("sub_x")?.name).toBe("Gym Club");
-    // The SAME DAY is kept. (The page shows the store's display copy, which
-    // rollRenewalForward rebuilds from day, hours and minutes, so seconds are
-    // dropped; renewal dates are day-level everywhere.)
-    expect(stored("sub_x")?.nextRenewalDate?.slice(0, 10)).toBe(before.slice(0, 10));
+  });
+
+  it("C01 review 05: an emptied date is refused, said on screen, and the old schedule is not kept silently", async () => {
+    await editing();
+    const before = stored("sub_x")!;
+    const shown = screen.getByLabelText("Next renewal").props.value as string;
+    fireEvent.changeText(screen.getByLabelText("Name"), "Gym Club Plus");
+    fireEvent.changeText(screen.getByLabelText("Next renewal"), "");
+    await press("Save changes");
+    const reason = `Zeno can't remove a renewal date. Type the next renewal, or cancel the edit to keep ${shown}.`;
+    expect(alert).toHaveBeenCalledWith("Check the renewal date", reason);
+    expect(screen.getByText(reason)).toBeTruthy(); // under the field, too
+    expect(screen.getByText("Edit subscription")).toBeTruthy(); // still editing
+    expect(stored("sub_x")).toEqual(before); // nothing saved, not even the name
+  });
+
+  it("C01 review 04: a changed date in the past is refused with the same rule as a new entry", async () => {
+    await editing();
+    const before = stored("sub_x")!;
+    fireEvent.changeText(screen.getByLabelText("Next renewal"), "2020-01-20");
+    await press("Save changes");
+    expect(alert).toHaveBeenCalledWith("Check the renewal date", "The next renewal can't be in the past. Use today or a later date.");
+    expect(stored("sub_x")).toEqual(before);
+    fireEvent.changeText(screen.getByLabelText("Next renewal"), dayFromToday(0));
+    await press("Save changes");
+    expect(stored("sub_x")?.nextRenewalDate).toBe(`${dayFromToday(0)}T00:00:00.000Z`);
+  });
+
+  it("C01 review 04: an older record's date is not re-checked or rewritten by an unrelated edit", async () => {
+    await open("sub_old", [sub({ id: "sub_old", nextRenewalDate: undefined })]);
+    const sheet = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions").mockImplementation((_o, cb) => cb(0));
+    await press("More options");
+    sheet.mockRestore();
+    expect(screen.getByLabelText("Next renewal").props.value).toBe("");
+    fireEvent.changeText(screen.getByLabelText("Name"), "Gym Club Plus");
+    await press("Save changes");
+    expect(alert).not.toHaveBeenCalledWith("Check the renewal date", expect.any(String));
+    expect(stored("sub_old")).toMatchObject({ name: "Gym Club Plus" });
+    expect(stored("sub_old")?.nextRenewalDate).toBeUndefined();
+  });
+
+  it("C01 review 04: an older record's PAST date survives an unrelated edit without a date error", async () => {
+    await open("sub_past", [sub({ id: "sub_past", nextRenewalDate: "2020-01-20T00:00:00.000Z" })]);
+    const sheet = jest.spyOn(ActionSheetIOS, "showActionSheetWithOptions").mockImplementation((_o, cb) => cb(0));
+    await press("More options");
+    sheet.mockRestore();
+    const shown = screen.getByLabelText("Next renewal").props.value as string;
+    fireEvent.changeText(screen.getByLabelText("Name"), "Gym Club Plus");
+    await press("Save changes");
+    expect(alert).not.toHaveBeenCalledWith("Check the renewal date", expect.any(String));
+    expect(stored("sub_past")?.name).toBe("Gym Club Plus");
+    expect(shown).not.toBe("2020-01-20"); // the page shows its next occurrence...
+    expect(stored("sub_past")?.nextRenewalDate).toBe("2020-01-20T00:00:00.000Z"); // ...but the stored date is not rewritten
   });
 });
 
@@ -246,25 +406,42 @@ describe("detail, the menu", () => {
 });
 
 describe("detail, statuses", () => {
-  it("pending, before its check date: no 'Confirm it stopped' (nothing can have been found yet), but a charge can be reported (F188)", async () => {
+  it("opens the statement check on the due date without closing the cancellation", async () => {
+    const cancellationVerifyBy = new Date(Date.now() + 60_000).toISOString();
+    await open("due", [sub({ id: "due", status: "pending", cancellationVerifyBy })]);
+    expect(screen.queryByText("I found no charge")).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(60_000); });
+    expect(screen.getByText("I found no charge")).toBeTruthy();
+    expect(stored("due")?.status).toBe("pending");
+  });
+
+  it("pending, before its check date: no 'I found no charge' (nothing can have been found yet), but a charge can be reported (F188)", async () => {
     await open("early", [sub({ id: "early", status: "pending", cancellationVerifyBy: iso(5) })]);
-    expect(screen.getByText("Cancellation pending verification")).toBeTruthy();
-    expect(screen.queryByText("Confirm it stopped")).toBeNull();
+    expect(screen.getByText("Cancellation pending")).toBeTruthy();
+    expect(screen.queryByText("I found no charge")).toBeNull();
     expect(screen.getByText("I was charged again")).toBeTruthy();
+  });
+
+  it("waits until the renewal day ends locally before offering a no-charge confirmation", async () => {
+    jest.setSystemTime(new Date(2026, 11, 20, 23, 59, 30));
+    await open("today", [sub({ id: "today", status: "pending", cancellationVerifyBy: "2026-12-20T00:00:00.000Z" })]);
+    expect(screen.queryByText("I found no charge")).toBeNull();
+    await act(async () => { jest.advanceTimersByTime(31000); });
+    expect(screen.getByText("I found no charge")).toBeTruthy();
   });
 
   it("pending with no date to check against: the user can confirm (the automatic check can never run)", async () => {
     await open("nodate", [sub({ id: "nodate", status: "pending", cancellationVerifyBy: undefined, nextRenewalDate: undefined })]);
-    expect(screen.getByText("Confirm it stopped")).toBeTruthy();
+    expect(screen.getByText("I found no charge")).toBeTruthy();
   });
 
-  it("pending, after its check date: confirming it stopped marks it verified-cancelled; 'charged again' marks it still charging", async () => {
+  it("pending, after its check date: confirming it stopped marks it cancelled; 'charged again' marks it still charging", async () => {
     await open("p", [sub({ id: "p", status: "pending", cancellationVerifyBy: iso(-1) })]);
-    expect(screen.getByText("Cancellation pending verification")).toBeTruthy();
-    await press("Confirm it stopped");
+    expect(screen.getByText("Check your statement")).toBeTruthy();
+    await press("I found no charge");
     expect(stored("p")?.status).toBe("cancelled");
-    expect(screen.getByText("Verified cancelled")).toBeTruthy();
-    expect(screen.getByText("No charge found. You're saving $480.00/yr.")).toBeTruthy();
+    expect(screen.getByText("Marked cancelled")).toBeTruthy();
+    expect(screen.queryByText(/SAVED|You're saving/)).toBeNull();
 
     await open("q", [sub({ id: "q", status: "pending" })]);
     await press("I was charged again");
@@ -297,6 +474,13 @@ describe("detail, other cycles and edges", () => {
     await open("q", [sub({ id: "q", billingCycle: "quarterly", price: { amountMinor: 3000, currency: "USD" } })]);
     expect(screen.getByText("/quarter")).toBeTruthy();
     expect(screen.getByText("$120.00")).toBeTruthy();
+  });
+
+  it("keeps a statement charge before setup without projecting any earlier charges", async () => {
+    jest.setSystemTime(new Date("2026-12-18T12:00:00Z"));
+    await open("old", [sub({ id: "old", createdAt: iso(0), lastChargedDate: "2026-09-05T00:00:00Z" })]);
+    expect(screen.getByText(/Last recorded charge on 2026-09-05/)).toBeTruthy();
+    expect(screen.getByText("1 ENTRY")).toBeTruthy();
   });
 
   it("an unreadable charge date gives no history rather than a made-up one", async () => {
@@ -335,13 +519,36 @@ describe("detail, other cycles and edges", () => {
   });
 });
 
+describe("C01: the real charge and its monthly average are different figures", () => {
+  it("₹499 a year shows ₹499 as the charge and ₹41.58 as a monthly equivalent, labelled as an average", async () => {
+    await open("sub_x", [sub({ billingCycle: "annual", price: { amountMinor: 49_900, currency: "INR" } })]);
+    expect(screen.getByText("/year")).toBeTruthy();
+    expect(screen.getByText("Monthly equivalent")).toBeTruthy();
+    expect(screen.getByText("AN AVERAGE, NOT A CHARGE")).toBeTruthy();
+    expect(screen.getByText("₹41.58")).toBeTruthy();
+    expect(screen.getByText("₹499.00")).toBeTruthy(); // per year, at the current rate
+    expect(screen.queryByText(/\$/)).toBeNull();
+  });
+
+  it("$20 a month has no separate monthly equivalent: the charge is the month", async () => {
+    await open("sub_x", [sub({ billingCycle: "monthly", price: { amountMinor: 2000, currency: "USD" } })]);
+    expect(screen.queryByText("Monthly equivalent")).toBeNull();
+    expect(screen.getByText("$240.00")).toBeTruthy();
+  });
+
+  it("a trial or an unknown cycle has no monthly equivalent to state", async () => {
+    await open("sub_x", [sub({ billingCycle: "unknown" })]);
+    expect(screen.queryByText("Monthly equivalent")).toBeNull();
+  });
+});
+
 describe("detail, figures that must not be invented", () => {
   it("F117: an unknown cycle has no yearly figure, and a verified cancellation of one claims no saving", async () => {
     await open("u", [sub({ id: "u", billingCycle: "unknown", status: "cancelled" })]);
     expect(screen.getByText("NO SET CYCLE")).toBeTruthy(); // the Per year line, valued "—"
     expect(screen.queryByText("/month")).toBeNull(); // F131: no invented cycle after the price
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
-    expect(screen.getByText("No charge found.")).toBeTruthy();
+    expect(screen.getByText("Marked cancelled")).toBeTruthy();
     expect(screen.queryByText(/SAVED/)).toBeNull();
   });
 
@@ -355,13 +562,18 @@ describe("detail, figures that must not be invented", () => {
       const label = new Date(`${day}T00:00:00.000Z`).toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }).toUpperCase();
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    // A receipt date is known (lastChargedDate), so the history is not labelled estimated.
+    expect(screen.getByText(/Earlier dates are estimates/)).toBeTruthy();
     expect(screen.queryByText("ESTIMATED FROM YOUR BILLING CYCLE")).toBeNull();
     expect(screen.queryByText(new Date("2026-03-03T00:00:00.000Z").toLocaleDateString(undefined, { month: "short", day: "numeric", timeZone: "UTC" }).toUpperCase())).toBeNull();
   });
 
+  it("does not compare rupees to a USD catalog price", async () => {
+    await open("mc", [sub({ id: "mc", serviceSlug: "masterclass", price: { currency: "INR", amountMinor: 150000 } })]);
+    expect(screen.queryByText("CATALOG ESTIMATE")).toBeNull();
+  });
+
   it("a brand-new subscription has no history yet, and says so honestly", async () => {
     await open("n", [sub({ id: "n", createdAt: iso(0), nextRenewalDate: iso(30) })]);
-    expect(screen.getByText("No charges logged yet. Each one prints here as it happens — honest history, not sample data.")).toBeTruthy();
+    expect(screen.getByText(/^No charges logged yet/)).toBeTruthy();
   });
 });

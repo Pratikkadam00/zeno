@@ -136,6 +136,7 @@ beforeEach(() => {
   rc.checkStatus!.mockResolvedValue("pro");
   fakeNotificationsModule.rescheduleAllNotifications.mockClear();
   fakeNotificationsModule.prepareReminderNotifications.mockClear();
+  fakeNotificationsModule.setUpReminderChannel.mockClear();
   appStateHandler = null;
   // The app starts in the foreground, as a device reports it (jest-expo mocks
   // currentState as a function, not the string a device gives).
@@ -322,7 +323,9 @@ describe("root layout, the app lock", () => {
     expect(screen.getByText("LOCK OVERLAY")).toBeTruthy();
     expect(appHidden()).toBe(true);
     expect(useLockStore.getState().hydrate).toHaveBeenCalledTimes(1);
-    expect(fakeNotificationsModule.prepareReminderNotifications).toHaveBeenCalledTimes(1);
+    // C05: launch sets up the reminder channel and asks the phone nothing.
+    expect(fakeNotificationsModule.setUpReminderChannel).toHaveBeenCalledTimes(1);
+    expect(fakeNotificationsModule.prepareReminderNotifications).not.toHaveBeenCalled();
   });
 
   it("locked: covered; loaded and unlocked: the app, readable", async () => {
@@ -354,6 +357,7 @@ describe("root layout, the app lock", () => {
     await mount();
     expect(screen.queryByText("LOCK OVERLAY")).toBeNull();
     expect(useLockStore.getState().hydrate).not.toHaveBeenCalled();
+    expect(fakeNotificationsModule.setUpReminderChannel).not.toHaveBeenCalled();
     expect(fakeNotificationsModule.prepareReminderNotifications).not.toHaveBeenCalled();
   });
 });
@@ -381,10 +385,10 @@ describe("root layout, data work once storage has loaded", () => {
     expect(widget.refreshWidgetSnapshot).toHaveBeenCalledWith(expect.objectContaining({ activeCount: 1 }));
   });
 
-  it("a pending cancellation past its check date is resolved (no charge → cancelled)", async () => {
+  it("a pending cancellation past its check date stays pending without evidence on reopen", async () => {
     resetFakes({ rows: [sub({ status: "pending", cancellationRequestedAt: iso(-40), cancellationVerifyBy: iso(-1) })] });
     await mount();
-    expect(fakeStorage.rows.get("gym")?.status).toBe("cancelled");
+    expect(fakeStorage.rows.get("gym")?.status).toBe("pending");
   });
 
   it("signed out: nothing is scheduled and the widget isn't touched", async () => {

@@ -48,7 +48,12 @@ export const fakeNotificationsModule = {
   scheduleRenewalNotificationsWithPreferences: jest.fn(async () => {}),
   scheduleRenewalNotifications: jest.fn(async () => {}),
   rescheduleAllNotifications: jest.fn(),
-  prepareReminderNotifications: jest.fn(async () => ({ status: "granted" })),
+  prepareReminderNotifications: jest.fn(async (): Promise<{ ok: true } | { ok: false; reason: "unsupported" | "denied" | "failed" }> => ({ ok: true })),
+  // C05: launch sets the channel up; the ask happens in context. The phone
+  // has already allowed Zeno unless a test says otherwise, so no screen test
+  // meets the in-context question by accident.
+  setUpReminderChannel: jest.fn(async () => {}),
+  reminderPermission: jest.fn(async (): Promise<"granted" | "undetermined" | "denied" | "unsupported"> => "granted"),
   // F192: the phone allows Zeno's notifications unless a test says otherwise.
   notificationsAllowed: jest.fn(async (): Promise<boolean | null> => true),
   clearStoredPushToken: jest.fn(async () => {}),

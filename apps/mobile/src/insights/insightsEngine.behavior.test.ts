@@ -1,6 +1,7 @@
 import type { FxContext, Subscription, SubscriptionCategory } from "@zeno/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  describeSaving,
   detectAnnualSavings,
   detectCancellationReminders,
   detectDuplicates,
@@ -9,7 +10,6 @@ import {
   detectUnused,
   generateInsights,
   generateSpendSummary,
-  getTotalSavingOpportunity,
   type Insight
 } from "./insightsEngine";
 
@@ -236,19 +236,25 @@ describe("detectAnnualSavings", () => {
     expect(insight).toMatchObject({
       id: "annual-mc",
       type: "annual_saving",
-      title: "Save $60/year on Masterclass",
-      message: "Switching Masterclass to annual billing saves $60/year ($5/month).",
-      savingAmount: 60,
+      title: "Compare annual pricing for Masterclass",
+      message: "The catalog rate is $60/year below your monthly payments combined. Check the current price and terms before switching.",
+      savingAmount: 5,
       subscriptionId: "mc",
       priority: "high",
-      actionLabel: "Switch to Annual",
+      actionLabel: "Review price",
       actionRoute: "/subscription/mc"
     });
   });
 
+  it("normalizes a yearly USD difference to a monthly home-currency estimate", () => {
+    const rows = [sub({ id: "mc", serviceSlug: "masterclass", price: { amountMinor: 1500, currency: "USD" } })];
+    expect(detectAnnualSavings(rows, { homeCurrency: "INR", rates: { USD: 1, INR: 80 } })[0]?.savingAmount).toBe(400);
+    expect(detectAnnualSavings(rows, { homeCurrency: "INR", rates: {} })[0]?.savingAmount).toBeUndefined();
+  });
+
   it("marks savings of $50 or less as medium and ignores savings of $10 or less", () => {
     const [medium] = detectAnnualSavings([sub({ id: "m", serviceSlug: "masterclass", price: { amountMinor: 1200, currency: "USD" } })]); // 144 - 120 = 24
-    expect(medium).toMatchObject({ savingAmount: 24, priority: "medium" });
+    expect(medium).toMatchObject({ savingAmount: 2, priority: "medium" });
     expect(detectAnnualSavings([sub({ id: "s", serviceSlug: "masterclass", price: { amountMinor: 1083, currency: "USD" } })])).toEqual([]); // 129.96 - 120
   });
 
@@ -280,7 +286,7 @@ describe("detectAnnualSavings", () => {
       sub({ id: "masterclass", serviceSlug: "masterclass", price: { amountMinor: 1500, currency: "USD" } }), // 60
       sub({ id: "norton", serviceSlug: "norton-360", price: { amountMinor: 1000, currency: "USD" } }) // 120 - 40 = 80
     ]);
-    expect(insights.map((insight) => [insight.subscriptionId, insight.savingAmount])).toEqual([["speechify", 209], ["norton", 80], ["masterclass", 60]]);
+    expect(insights.map((insight) => [insight.subscriptionId, insight.savingAmount])).toEqual([["speechify", 17.42], ["norton", 6.67], ["masterclass", 5]]);
   });
 });
 
@@ -351,9 +357,11 @@ describe("detectHighSpend", () => {
       // developer_tools → productivity ($40): 70 > 60
       sub({ id: "dev", category: "developer_tools", price: { amountMinor: 7000, currency: "USD" } })
     ]);
+    // Still ranked by the gap above the reference ($30 before $15), but C03:
+    // the gap is not a saving, so no figure is attached.
     expect(insights.map((insight) => [insight.id, insight.savingAmount, insight.subscriptionIds])).toEqual([
-      ["high-spend-productivity", 30, ["dev"]],
-      ["high-spend-streaming", 15, ["ent", "fam"]]
+      ["high-spend-productivity", undefined, ["dev"]],
+      ["high-spend-streaming", undefined, ["ent", "fam"]]
     ]);
   });
 
@@ -382,21 +390,24 @@ describe("detectHighSpend", () => {
 
   // Regression: the message called the fixed benchmark constant an "Average",
   // a statistic nobody measured. It is Zeno's own reference figure.
-  it("presents the benchmark as Zeno's benchmark, not as a measured average", () => {
+  it("presents the benchmark as Zeno's fixed reference, not as a measured average, and not as a saving (C03)", () => {
     const [insight] = detectHighSpend([sub({ id: "p", category: "productivity", price: { amountMinor: 8000, currency: "USD" } })]);
     expect(insight).toMatchObject({
-      title: "High spend on productivity",
-      message: "You spend $80/mo on productivity tools. Zeno's benchmark for this category is $40/mo.",
+      title: "Review this cost: productivity",
+      message: "You spend $80/mo on productivity tools. Zeno's fixed reference for this category is $40/mo. It is a reference, not a budget, and the difference is not a saving.",
       priority: "medium",
       actionLabel: "Review",
       actionRoute: "/analytics"
     });
     expect(insight?.message).not.toMatch(/average/i);
+    // C03: the $40 gap above the reference is not a saving and carries no figure.
+    expect(insight?.savingAmount).toBeUndefined();
+    expect(insight?.savingKind).toBeUndefined();
   });
 
   it("names the AI tools bucket without doubling 'tools'", () => {
     const [insight] = detectHighSpend([sub({ id: "ai", category: "ai_tools", price: { amountMinor: 6000, currency: "USD" } })]);
-    expect(insight?.title).toBe("High spend on AI tools");
+    expect(insight?.title).toBe("Review this cost: AI tools");
     expect(insight?.message).toContain("on AI tools.");
     expect(insight?.message).not.toContain("tools tools");
   });
@@ -471,12 +482,12 @@ describe("detectCancellationReminders", () => {
     expect(insights.map((insight) => insight.subscriptionId)).toEqual(["d0", "d2"]);
   });
 
-  it("states the access end date and the monthly amount saved", () => {
+  it("states the access end date and what stops after it (C03: not 'save')", () => {
     const [insight] = detectCancellationReminders([sub({ id: "x", name: "Hulu", status: "cancelled", nextRenewalDate: utcDay(3), price: { amountMinor: 799, currency: "USD" } })]);
     expect(insight?.title).toMatch(/^Hulu cancelled - active until .+$/);
     expect(insight?.title).not.toContain("the renewal date");
-    expect(insight?.message).toMatch(/^Your access continues until .+\. After that you save \$7\.99\/mo\.$/);
-    expect(insight).toMatchObject({ type: "cancellation_reminder", savingAmount: 7.99, priority: "low", id: "cancel-reminder-x" });
+    expect(insight?.message).toMatch(/^Your access continues until .+\. If no new charge appears after that, you stop paying \$7\.99\/mo\.$/);
+    expect(insight).toMatchObject({ type: "cancellation_reminder", savingAmount: 7.99, savingKind: "after_access_ends", priority: "low", id: "cancel-reminder-x" });
   });
 
   it("claims no saving when the cancelled subscription's currency has no rate", () => {
@@ -528,12 +539,39 @@ describe("generateInsights", () => {
   });
 });
 
-describe("getTotalSavingOpportunity", () => {
-  const insight = (savingAmount?: number): Insight => ({ id: "i", type: "unused", title: "t", message: "m", priority: "low", createdAt: NOW, savingAmount });
+describe("C03: each figure says what it is, and nothing adds them up", () => {
+  const insight = (over: Partial<Insight>): Insight => ({ id: "i", type: "unused", title: "t", message: "m", priority: "low", createdAt: NOW, ...over });
+  const fmt = (minor: number) => `$${(minor / 100).toFixed(2)}`;
 
-  it("sums savings, treating a missing saving as none, and rounds to cents", () => {
-    expect(getTotalSavingOpportunity([insight(0.1), insight(0.2), insight(undefined)])).toBe(0.3);
-    expect(getTotalSavingOpportunity([])).toBe(0);
+  it("there is no total: the module exports no function that sums insights' figures", async () => {
+    const engine = await import("./insightsEngine");
+    expect(Object.keys(engine)).not.toContain("getTotalSavingOpportunity");
+  });
+
+  it("names each kind of figure, never 'Save'", () => {
+    expect(describeSaving(insight({ savingAmount: 12, savingKind: "if_removed" }), fmt)).toBe("If you remove this plan: $12.00/mo less");
+    expect(describeSaving(insight({ type: "duplicate", savingAmount: 8, savingKind: "if_removed" }), fmt)).toBe("If you remove the cheaper plan: $8.00/mo less");
+    expect(describeSaving(insight({ type: "annual_saving", savingAmount: 2.5, savingKind: "if_switched_annual" }), fmt)).toBe("If you switch to annual: about $2.50/mo less (catalogue estimate)");
+    expect(describeSaving(insight({ type: "cancellation_reminder", savingAmount: 7.99, savingKind: "after_access_ends" }), fmt)).toBe("If no new charge appears after access ends: $7.99/mo stops");
+  });
+
+  it("shows no figure without a kind, or for zero", () => {
+    expect(describeSaving(insight({ savingAmount: 12 }), fmt)).toBeNull();
+    expect(describeSaving(insight({ savingAmount: 0, savingKind: "if_removed" }), fmt)).toBeNull();
+    expect(describeSaving(insight({}), fmt)).toBeNull();
+  });
+
+  it("every figure generateInsights produces carries a kind, and a review-only insight carries none", () => {
+    const stale = utcDay(-45);
+    const insights = generateInsights([
+      { ...sub({ id: "u", name: "Unused", price: { amountMinor: 2000, currency: "USD" } }), lastUsedDate: stale } as Subscription,
+      sub({ id: "p", category: "productivity", price: { amountMinor: 9000, currency: "USD" } }),
+      sub({ id: "c", status: "cancelled", nextRenewalDate: utcDay(3), price: { amountMinor: 799, currency: "USD" } })
+    ]);
+    for (const i of insights) {
+      if (i.savingAmount !== undefined) expect(i.savingKind).toBeDefined();
+    }
+    expect(insights.find((i) => i.type === "high_spend")?.savingAmount).toBeUndefined();
   });
 });
 

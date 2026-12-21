@@ -1,0 +1,43 @@
+appId: app.zeno.mobile
+name: Client work - save, relaunch, review a late renewal and preview export
+tags: [subscriptions]
+---
+- runFlow: common/fresh-local-start.yaml
+- runFlow: common/add-netflix.yaml
+- tapOn: "Netflix, .* per mo"
+- scrollUntilVisible:
+    element: "Add client details"
+    direction: DOWN
+    centerElement: true
+- waitForAnimationToEnd
+- tapOn: "Add client details"
+- scrollUntilVisible:
+    element: "Client name"
+    direction: DOWN
+- tapOn: "Client name"
+- inputText: "Studio"
+- tapOn: "Project details"
+- scrollUntilVisible:
+    element: "Project end date"
+    direction: DOWN
+- tapOn: "Project end date"
+- inputText: "2020-01-01"
+- tapOn: "Project details"
+- scrollUntilVisible:
+    element: "Save changes"
+    direction: DOWN
+- tapOn: "Mark as reimbursable"
+- tapOn: "Save changes"
+- assertVisible: "More options"
+- stopApp
+- launchApp
+- tapOn: "Netflix, .* per mo"
+- scrollUntilVisible:
+    element: "Export client CSV"
+    direction: DOWN
+- assertVisible: "Studio"
+- assertVisible: "Reimbursable · Ends 2020-01-01"
+- assertVisible: "Next renewal falls after the project ends."
+- tapOn: "Export client CSV"
+- assertVisible: "Share client CSV.*"
+- tapOn: "Cancel"

@@ -1,0 +1,14 @@
+appId: app.zeno.mobile
+name: (subflow) on the add form, choose the renewal date - one month from today
+---
+# C01 (2026-12-20): the add form no longer pre-chooses a date ("in 30 days"
+# that nobody picked was saved, scheduled and counted). A flow that only needs
+# SOME future renewal says so here, explicitly: the same day next month, which
+# keeps a monthly plan's last charge on today's date.
+- scrollUntilVisible:
+    element: "Renews in 1 month"
+    direction: DOWN
+- tapOn: "Renews in 1 month"
+- assertVisible:
+    text: "Renews in 1 month"
+    selected: true

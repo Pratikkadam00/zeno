@@ -1,0 +1,45 @@
+appId: app.zeno.mobile
+name: C03 - two overlapping plans and one costly tool; no savings total anywhere; each figure says what it is
+tags: [insights, honesty]
+---
+- runFlow: common/fresh-local-start.yaml
+- runFlow: common/add-netflix.yaml
+# A second plan in the same category, so the two overlap ($10.00/mo).
+- tapOn: "Add"
+- tapOn: "Search services"
+- inputText: "Spotify"
+- tapOn:
+    text: "Spotify, .*"
+- runFlow: common/renews-in-one-month.yaml
+- tapOn: "Save subscription"
+# One costly tool, above Zeno's fixed reference for its category ($90/mo).
+- tapOn: "Add"
+- tapOn: "Search services"
+- inputText: "Studio Suite"
+- tapOn: "Add Studio Suite as a custom service"
+- tapOn: "Amount in USD"
+- eraseText
+- inputText: "90"
+- runFlow: common/renews-in-one-month.yaml
+- tapOn: "Save subscription"
+# Ledger: things to review, never a summed "You could save".
+- tapOn: "LEDGER"
+- scrollUntilVisible:
+    element: "Things to review"
+    direction: DOWN
+- assertNotVisible: "Ways to save"
+- assertNotVisible: "Could stop paying"
+- assertNotVisible: "You could save.*"
+# Insights: no header total; the overlap is a scenario; the costly tool is a
+# reason to review with no figure.
+- tapOn: "INSIGHTS"
+- assertVisible: "MONTHLY SPEND"
+- assertNotVisible: "Save up to.*"
+- scrollUntilVisible:
+    element: "If you remove the cheaper plan: \\$10\\.00/mo less"
+    direction: DOWN
+- scrollUntilVisible:
+    element: "Review this cost: .*"
+    direction: DOWN
+- assertVisible: ".*It is a reference, not a budget, and the difference is not a saving\\."
+- assertNotVisible: "Save \\$.*"

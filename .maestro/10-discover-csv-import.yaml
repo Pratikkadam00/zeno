@@ -9,6 +9,14 @@ tags: [discover]
 - assertVisible: "Import bank statement"
 - tapOn: "Import CSV file"
 # Android's own file picker.
+# A fresh emulator may not index pushed files in Recent, and Recent may list
+# other files instead (2026-12-20: only zeno-india.csv, pushed a day later).
+- runFlow:
+    when:
+      notVisible: "zeno-statement.csv"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
 - tapOn: "zeno-statement.csv"
 # Measured (2026-10-03 run): the picker can stop at the file ticked, "1 selected",
 # waiting for its own "Select" button instead of returning the file. That is the
@@ -28,15 +36,25 @@ tags: [discover]
 - assertNotVisible: ".*BAKERY.*"
 - assertNotVisible: ".*HARDWARE.*"
 # What they cost, not "saving", and nothing presumed forgotten (F193).
-- assertVisible: "These cost you"
+- assertVisible: "Estimated yearly cost"
 - assertVisible: "\\$317\\.76/year"
-- assertVisible: "a year, at their current prices"
+- assertVisible: "2 of 2 matches included · 2 selected"
 - assertNotVisible: ".*forgotten.*"
 # Keep Netflix only.
 - tapOn: "Deselect Spotify"
 - assertVisible: "1 selected"
+- scrollUntilVisible:
+    element: "Add 1 subscription"
+    direction: DOWN
 - tapOn: "Add 1 subscription"
+- assertVisible: "Confirm renewal dates"
+- tapOn: "Confirm and add"
 - assertVisible: "Your ledger"
 - assertVisible:
     text: "Netflix, .*\\$15\\.49 per mo"
 - assertNotVisible: ".*Spotify.*"
+- tapOn: "Netflix, .*"
+- scrollUntilVisible:
+    element: "Last recorded charge on 2026-09-05.*"
+    direction: DOWN
+- assertNotVisible: "No charges logged yet.*"

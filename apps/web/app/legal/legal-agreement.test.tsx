@@ -136,7 +136,7 @@ describe("the privacy policy agrees with the code", () => {
       expect(draft, item).toContain(item);
     }
     const privacy = text["/legal/privacy"];
-    for (const words of ["email address", "identity token Apple or Google gives us", "account id", "display name", "which plan you bought", "Four product events", "Crash reports"]) {
+    for (const words of ["email address", "identity token Apple or Google gives us", "account id", "display name", "which plan you bought", "Product events", "checkout activated, including trials", "Older app versions report checkout completion", "Crash reports"]) {
       expect(privacy, words).toContain(words);
     }
   });

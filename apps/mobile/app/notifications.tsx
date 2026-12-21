@@ -63,7 +63,7 @@ export default function NotificationsScreen() {
       {blockedByPhone ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Notifications are off for Zeno. Reminders won't appear until you allow them. Open phone settings"
+          accessibilityLabel="Notifications are off for Zeno. Your renewal dates are saved, but the phone won't show any of the reminders below until you allow them. Open phone settings"
           onPress={() => void Linking.openSettings()}
           style={{ marginHorizontal: 16, marginTop: 8, padding: 14, borderWidth: 1, borderColor: c.ruleStrong, borderRadius: t.radius.lg, flexDirection: "row", gap: 12, alignItems: "center" }}
         >
@@ -71,7 +71,7 @@ export default function NotificationsScreen() {
           <View style={{ flex: 1 }}>
             <Text style={{ fontFamily: t.fonts.sans.semibold, fontSize: t.fontSize.body, color: c.textPrimary }}>Notifications are off for Zeno</Text>
             <Text style={{ fontFamily: t.fonts.sans.regular, fontSize: t.fontSize.bodySm, color: c.textSecondary, marginTop: 2 }}>
-              Reminders won&apos;t appear until you allow them in your phone&apos;s settings.
+              Your renewal dates are saved, but the phone won&apos;t show any of the reminders below until you allow them in its settings.
             </Text>
           </View>
           <Text style={{ fontFamily: t.fonts.mono.bold, fontSize: 10.5, letterSpacing: 1.2, color: c.accent }}>OPEN</Text>
@@ -116,8 +116,10 @@ export default function NotificationsScreen() {
                     key={`pend-${s.id}`}
                     divider={i < arr.length - 1 || endingTrials.length > 0 || priceHikes.length > 0}
                     leading={tile(Clock, c.info, c.ruleStrong, 8)}
-                    title={`Verifying ${s.name} cancellation`}
-                    subtitle={`We'll confirm around ${formatShortDate(s.cancellationVerifyBy ?? s.nextRenewalDate)}`}
+                    title={`${s.name} cancellation pending`}
+                    subtitle={s.cancellationVerifyBy || s.nextRenewalDate
+                      ? `Check your statement after ${formatShortDate(s.cancellationVerifyBy ?? s.nextRenewalDate)}`
+                      : "Check your statement for another charge"}
                     chevron
                     onPress={() => router.push(`/subscription/${s.id}` as never)}
                   />

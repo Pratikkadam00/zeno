@@ -3,7 +3,7 @@ import { useMemo, useState, type ComponentType } from "react";
 import { useShallow } from "zustand/react/shallow";
 import { deleteAccountOnServer } from "../src/api/client";
 import { useConnectedInboxesLabel } from "../src/discovery/connected-inboxes";
-import { getFeedbackMailto, getLegalUrls, getSiteUrl } from "../src/config/site";
+import { getLegalUrls, getSiteUrl } from "../src/config/site";
 import { openExternalUrl } from "../src/utils/external-link";
 import { useAuthStore } from "../src/auth/authStore";
 import { useBudgetStore } from "../src/data/budget-store";
@@ -50,6 +50,7 @@ import {
   View
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { turnOnReminders } from "../src/notifications/reminder-ask";
 import { useNotificationsAllowed } from "../src/components/use-notifications-allowed";
 import { LedgerSheet, SectionHead, ServiceAvatar } from "../src/components/zeno";
 import { useZenoTheme } from "../src/theme/theme-provider";
@@ -58,7 +59,7 @@ import type { ThemeTokens } from "../src/theme/tokens";
 const APP_STORE_REVIEW_URL = "https://apps.apple.com/";
 const TERMS_URL = getLegalUrls().terms;
 const PRIVACY_URL = getLegalUrls().privacy;
-const FEEDBACK_EMAIL = getFeedbackMailto();
+
 const SHARE_URL = getSiteUrl();
 // F126: the build's own version (app.config.ts), not a hard-coded "1.0.0".
 const APP_VERSION = Constants.expoConfig?.version ?? "unknown";
@@ -253,7 +254,12 @@ export default function SettingsScreen() {
       rows: [
         // F124: was "Push notifications", a switch held in this screen's state
         // that changed nothing. Now the design's master switch for reminders.
-        { id: "notifications", Icon: Bell, iconBg: palette.category.coral, label: "Renewal reminders", sub: remindersEnabled && phoneAllows === false ? "BLOCKED IN PHONE SETTINGS" : "7D · 3D · DAY OF", isSwitch: true, switchValue: remindersEnabled, onToggle: setRemindersEnabled },
+        { id: "notifications", Icon: Bell, iconBg: palette.category.coral, label: "Renewal reminders", sub: !remindersEnabled ? "OFF · DATES STILL SAVED" : phoneAllows === false ? "BLOCKED IN PHONE SETTINGS" : "7D · 3D · DAY OF", isSwitch: true, switchValue: remindersEnabled, onToggle: (value) => {
+          setRemindersEnabled(value);
+          // C05: turning reminders on is the moment to ask the phone (or to
+          // explain why it can't show them), never at launch.
+          if (value) void turnOnReminders();
+        } },
         { id: "quiet-hours", Icon: MoonStar, iconBg: palette.category.violet, label: "Quiet hours", sub: quietHours.enabled ? `${quietWindowLabel} · reminders shift to morning` : "Off", isSwitch: true, switchValue: quietHours.enabled, onToggle: (value) => setQuietHours({ enabled: value }) },
         {
           id: "quiet-window", Icon: Clock, iconBg: palette.category.slate, label: "Quiet window", value: quietWindowLabel, chevron: true,
@@ -281,7 +287,7 @@ export default function SettingsScreen() {
       title: "More",
       rows: [
         { id: "rate", Icon: Star, iconBg: palette.category.amber, label: "Rate Zeno", chevron: true, onPress: () => void openExternalUrl(APP_STORE_REVIEW_URL) },
-        { id: "feedback", Icon: HelpCircle, iconBg: palette.category.teal, label: "Help & feedback", chevron: true, onPress: () => void openExternalUrl(FEEDBACK_EMAIL) },
+        { id: "feedback", Icon: HelpCircle, iconBg: palette.category.teal, label: "Help & feedback", chevron: true, onPress: () => router.push("/help" as never) },
         { id: "share", Icon: MessageSquare, iconBg: palette.category.pink, label: "Share with friends", chevron: true, onPress: () => void Share.share({ url: SHARE_URL, message: SHARE_URL }) },
         { id: "privacy", Icon: FileText, iconBg: palette.ink[700], label: "Privacy Policy", chevron: true, onPress: () => void openExternalUrl(PRIVACY_URL) },
         { id: "terms", Icon: FileText, iconBg: palette.ink[700], label: "Terms of Service", chevron: true, onPress: () => void openExternalUrl(TERMS_URL) }

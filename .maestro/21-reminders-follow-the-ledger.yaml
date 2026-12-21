@@ -17,21 +17,24 @@ tags: [notifications]
 - assertVisible: "UPCOMING REMINDERS"
 - assertVisible: "Netflix renews in 7 days"
 - assertVisible: ".*Netflix renews in 3 days"
-- assertVisible: "Netflix charged today"
+- assertVisible: "Netflix renewal due today"
 - tapOn: "Go back"
 # Stamp it cancelled: no more renewal reminders, a verification flag instead.
 - tapOn:
     text: "Netflix, .* · ENTERTAINMENT, \\$15\\.49 per mo"
 - tapOn: "Cancel Subscription"
-- tapOn: "Mark Netflix as cancelled"
+- scrollUntilVisible:
+    element: "I requested cancellation for Netflix"
+    direction: DOWN
+- tapOn: "I requested cancellation for Netflix"
 - assertVisible: "PENDING"
-- tapOn: "Go back"
-- tapOn: "Go back"
+- back
+- back
 - tapOn: "Notifications"
 - assertNotVisible: ".*Netflix renews.*"
-- assertNotVisible: "Netflix charged today"
-- assertVisible: "Verifying Netflix cancellation"
-- assertVisible: "We'll confirm around [A-Z][a-z]{2} \\d{1,2}"
+- assertNotVisible: "Netflix renewal due today"
+- assertVisible: "Netflix cancellation pending"
+- assertVisible: "Check your statement after [A-Z][a-z]{2} \\d{1,2}"
 - tapOn: "Go back"
 # A new subscription gets its own three.
 - tapOn: "Add"
@@ -39,10 +42,11 @@ tags: [notifications]
 - inputText: "Spotify"
 - tapOn:
     text: "Spotify, .*"
+- runFlow: common/renews-in-one-month.yaml
 - tapOn: "Save subscription"
 - assertVisible: "Your ledger"
 - tapOn: "Notifications"
 - assertVisible: "Spotify renews in 7 days"
 - assertVisible: ".*Spotify renews in 3 days"
-- assertVisible: "Spotify charged today"
+- assertVisible: "Spotify renewal due today"
 - assertNotVisible: ".*Netflix renews.*"

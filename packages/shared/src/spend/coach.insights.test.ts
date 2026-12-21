@@ -38,10 +38,10 @@ describe("createSpendSummary — insights without exchange rates", () => {
       {
         kind: "category_over_budget",
         severity: "warning",
-        title: "Entertainment is above profile benchmark",
-        body: "You spend $60.00 per month; the profile benchmark is $45.00.",
-        subscriptionIds: ["e1", "e2"],
-        estimatedMonthlyImpactMinor: 1500
+        title: "Review this cost: Entertainment",
+        // C03: the $15 gap above the reference is not a saving: no figure.
+        body: "You spend $60.00 per month here. Zeno's fixed reference for this category is $45.00. It is a reference, not a budget, and the difference is not a saving.",
+        subscriptionIds: ["e1", "e2"]
       },
       {
         kind: "annual_savings",
@@ -83,7 +83,7 @@ describe("createSpendSummary — insights without exchange rates", () => {
 describe("createSpendSummary — each rule at its edge", () => {
   it("names the category in words: ai_tools reads 'Ai Tools'", () => {
     const { insights } = createSpendSummary([sub({ id: "a", category: "ai_tools", price: usd(3401) })], NOW);
-    expect(ofKind(insights, "category_over_budget")[0]?.title).toBe("Ai Tools is above profile benchmark");
+    expect(ofKind(insights, "category_over_budget")[0]?.title).toBe("Review this cost: Ai Tools");
     const atBenchmark = createSpendSummary([sub({ id: "a", category: "ai_tools", price: usd(3400) })], NOW);
     expect(ofKind(atBenchmark.insights, "category_over_budget")).toEqual([]);
   });
@@ -123,8 +123,9 @@ describe("createSpendSummary — each rule at its edge", () => {
     expect(ofKind(summary.insights, "unused_review")).toEqual([{
       kind: "unused_review",
       severity: "info",
-      title: "Confirm value for thirty",
-      body: "No recent value signal is available and the last charge is 30 days old.",
+      title: "Would you renew thirty today?",
+      // C03: a charge date says nothing about use, so the line asks, never infers.
+      body: "Zeno can't tell how often you use it. If you wouldn't buy it again today, review it before it renews.",
       subscriptionIds: ["thirty"]
     }]);
   });

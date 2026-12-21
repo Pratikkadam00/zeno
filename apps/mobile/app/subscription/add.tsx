@@ -1,5 +1,6 @@
 import { getPopularServices, services, type Service } from "@zeno/service-catalog";
-import type { BillingCycle, SubscriptionCategory } from "@zeno/shared";
+import { CURRENCY_CODES, type BillingCycle, type CurrencyCode, type SubscriptionCategory } from "@zeno/shared";
+import { recordFunnelEvent } from "../../src/api/client";
 import { router, Stack } from "expo-router";
 import { useMemo, useState } from "react";
 import {
@@ -24,9 +25,14 @@ import type { ThemeTokens } from "../../src/theme/tokens";
 import { type as typography } from "../../src/theme/typography";
 import { fonts } from "../../src/theme/zeno";
 import { spacing } from "../../src/theme/spacing";
-import { isAmountText } from "../../src/utils/amount-text";
 import { getAvatarStyle, withAlpha } from "../../src/utils/subscription-ui";
-import { dayLabelInDays, formatDayLabel } from "../../src/utils/day-label";
+import { formatDayLabel } from "../../src/utils/day-label";
+import { askForRemindersAfterSave } from "../../src/notifications/reminder-ask";
+import { currencySymbol, formatMoney } from "../../src/utils/format";
+import {
+  CATALOG_CURRENCY, amountTextToMinor, canPrefillCatalogPrice, catalogPrice, dayFromToday, dayMonthsFromToday, daysUntil,
+  formatDayInput, minorToAmountText, parseRenewalDay, type CatalogPrice
+} from "../../src/utils/manual-entry";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -51,9 +57,18 @@ function mapCategory(cat?: string): SubscriptionCategory {
   return "other";
 }
 
-function formatDate(date: Date): string {
+function formatDate(date: Date | string): string {
   return formatDayLabel(date, { month: "short", day: "numeric", year: "numeric" });
 }
+
+/** The date shortcuts. None is chosen for the person: a renewal date is theirs to give (C01). */
+const DATE_SHORTCUTS: readonly { label: string; day: () => string }[] = [
+  { label: "Today", day: () => dayFromToday(0) },
+  { label: "Tomorrow", day: () => dayFromToday(1) },
+  { label: "1 week", day: () => dayFromToday(7) },
+  { label: "1 month", day: () => dayMonthsFromToday(1) },
+  { label: "1 year", day: () => dayMonthsFromToday(12) }
+];
 
 const BILLING_CYCLES = ["monthly", "annual", "weekly"] as const;
 
@@ -78,7 +93,7 @@ const CATEGORIES: { value: SubscriptionCategory; label: string }[] = [
 export default function AddSubscriptionScreen() {
   const { theme } = useZenoTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
-  const { addSubscription, suggestions, subscriptions } = useSubscriptionStore();
+  const { addSubscription, suggestions, subscriptions, homeCurrency, setRemindersEnabled } = useSubscriptionStore();
   const plan = useAuthStore((state) => state.plan);
   const trackedCount = subscriptions.filter((subscription) => subscription.status !== "cancelled").length;
 
@@ -95,7 +110,20 @@ export default function AddSubscriptionScreen() {
   const [category, setCategory]     = useState<SubscriptionCategory>("other");
   // F123: empty, not "9.99". A custom (or unpriced catalog) service used to be
   // saved at $9.99 unless the user noticed and changed a price they never typed.
-  const [amount, setAmount]         = useState("");
+  const [amount, setAmountText]     = useState("");
+  // C01: the currency the amount is IN. It starts as the person's home
+  // currency and never as a silent "USD": 499 typed in India used to be saved
+  // as USD 499. `currencyChosen` records that they picked one themselves, so a
+  // later catalogue pick does not undo their choice.
+  const [currency, setCurrency]     = useState<CurrencyCode>(homeCurrency);
+  const [currencyChosen, setCurrencyChosen] = useState(false);
+  // Set when the currency changes under an amount that is already typed. The
+  // number is never converted or relabelled on its own: the person confirms it
+  // is the amount in the new currency, or types the real one.
+  const [amountNeedsCheck, setAmountNeedsCheck] = useState(false);
+  // The catalogue's own (US dollar) price for the picked service, offered as a
+  // suggestion when the person is not entering dollars.
+  const [suggestion, setSuggestion] = useState<CatalogPrice | null>(null);
   const [billingCycle, setBilling]  = useState<BillingCycle>("monthly");
   const [notes, setNotes]           = useState("");
   const [isTrial, setIsTrial]       = useState(false);
@@ -103,69 +131,179 @@ export default function AddSubscriptionScreen() {
   const [notify3days, setNotify3]   = useState(true);
   const [notifyOnDay, setNotifyDay] = useState(true);
 
-  // Editable next-renewal date (CHANGE 5: no longer locked to +30 days).
-  const [renewalDays, setRenewalDays] = useState(30);
-  // Stored as a day label (midnight UTC of that day), like imports and the
-  // edit screen: it was "now + N days" at the current time of day, a raw
-  // instant whose UTC day could differ from the day shown (F182).
-  const renewalDate = useMemo(() => dayLabelInDays(renewalDays), [renewalDays]);
+  // C01: the next renewal as YYYY-MM-DD, EMPTY until the person gives one. It
+  // used to start at "30 days from now", a date nobody chose that was then
+  // saved, scheduled and counted; choosing Annual did not move it. Stored as a
+  // day label (midnight UTC of that day), like imports and the edit screen (F182).
+  const [renewalDay, setRenewalDay] = useState("");
+  const renewal = parseRenewalDay(renewalDay);
+
+  // C01 review 01-03: which service this draft is for ("service:<slug>" or
+  // "custom:<name>"), null before the first pick. A different service after
+  // "Change" starts a fresh draft; the same one keeps what was entered.
+  const [draftKey, setDraftKey] = useState<string | null>(null);
+  // The last catalogue service the draft was bound to, kept after the name is
+  // edited away from it, so picking a DIFFERENT one inline starts fresh.
+  const [boundSlug, setBoundSlug] = useState<string | null>(null);
+  // Whether the amount on the form came from the catalogue (filled in or the
+  // "use the catalogue price" button) rather than typed by the person.
+  const [amountFromCatalogue, setAmountFromCatalogue] = useState(false);
 
   const matches = useMemo(() => suggestions(query), [query, suggestions]);
   const popularServices = useMemo(() => getPopularServices().slice(0, 8), []);
 
   // F122: the amount must be one a keyboard user meant ("9.99", not "1,99" or
-  // "9.99.9", which parseFloat read as 1 and 9.99), and more than zero.
-  const amountValid = isAmountText(amount) && Number(amount) > 0;
-  const formValid = name.trim().length > 0 && amountValid;
+  // "9.99.9", which parseFloat read as 1 and 9.99), and more than zero. Read
+  // from the text exactly (amountTextToMinor), never through a float.
+  const amountMinor = amountTextToMinor(amount);
+  const nameValid = name.trim().length > 0;
+  // Everything a save needs, or null: one value, so the save has nothing left to re-check.
+  const ready = nameValid && amountMinor !== null && !amountNeedsCheck && renewal.ok
+    ? { amountMinor, nextRenewalDate: renewal.iso }
+    : null;
+  const formValid = ready !== null;
+  // What still stands between the form and a save, said in words: a greyed
+  // button alone does not tell anyone what it is waiting for.
+  const missing = [
+    nameValid ? null : "a name",
+    amountMinor === null ? `the amount in ${currency}` : amountNeedsCheck ? `your check of the amount in ${currency}` : null,
+    renewal.ok ? null : renewal.problem === "missing" ? "the next renewal date" : "a valid next renewal date"
+  ].filter((item): item is string => item !== null);
+
+  /** Typing an amount is the person stating it in the current currency. */
+  function setAmount(text: string) {
+    setAmountText(text);
+    setAmountFromCatalogue(false);
+    setAmountNeedsCheck(false);
+  }
+
+  /**
+   * A new service means a new draft: nothing entered for the previous one
+   * (amount, cycle, trial, date, note, reminder choices) carries over. The
+   * currency the person chose themselves stays: it is about them, not the plan.
+   */
+  function startFreshDraft() {
+    setAmountText("");
+    setAmountFromCatalogue(false);
+    setAmountNeedsCheck(false);
+    setSuggestion(null);
+    setBilling("monthly");
+    setIsTrial(false);
+    setRenewalDay("");
+    setNotes("");
+    setNotify7(true);
+    setNotify3(true);
+    setNotifyDay(true);
+  }
+
+  /** Pick the currency the amount is in. Never converts, never relabels silently. */
+  function chooseCurrency(next: CurrencyCode) {
+    if (next === currency) return;
+    setCurrency(next);
+    setCurrencyChosen(true);
+    // An amount already on the form was typed (or suggested) in the old
+    // currency: ask, rather than assume 499 dollars is 499 rupees.
+    setAmountNeedsCheck(amount.trim() !== "");
+  }
+
+  /** Take the catalogue's dollar price, as dollars. An explicit act, never a default. */
+  function takeCatalogPrice(price: CatalogPrice) {
+    setCurrency(CATALOG_CURRENCY);
+    setCurrencyChosen(true);
+    setAmountText(minorToAmountText(price.amountMinor));
+    setAmountFromCatalogue(true);
+    setAmountNeedsCheck(false);
+    setBilling(price.cycle);
+  }
 
   /** Autofill the details form from a picked catalog service. */
   function applyService(service: Service) {
     setSelected(service);
     setSlug(service.slug);
+    setBoundSlug(service.slug);
+    setDraftKey(`service:${service.slug}`);
     setName(service.name);
     setCategory(mapCategory(service.category));
-    // Prefer the monthly price; fall back to the annual price + annual cycle.
-    if (service.defaultMonthlyPrice != null) {
-      setAmount(service.defaultMonthlyPrice.toFixed(2));
-      setBilling("monthly");
-    } else if (service.defaultAnnualPrice != null) {
-      setAmount(service.defaultAnnualPrice.toFixed(2));
-      setBilling("annual");
+    const price = catalogPrice(service);
+    setSuggestion(price);
+    // The person's own currency choice stands; otherwise entry is in the home currency.
+    const entryCurrency = currencyChosen ? currency : homeCurrency;
+    setCurrency(entryCurrency);
+    setAmountNeedsCheck(false);
+    if (price && canPrefillCatalogPrice(entryCurrency)) {
+      // Entering dollars: the catalogue's dollar price is a fair starting point.
+      setAmountText(minorToAmountText(price.amountMinor));
+      setAmountFromCatalogue(true);
+      setBilling(price.cycle);
     } else {
-      // F123: no catalog price. Don't carry over the previous pick's price.
-      setAmount("");
+      // F123, C01: no catalogue price, or one in a currency the person is not
+      // entering. 15.49 dollars is not 15.49 rupees: the amount is theirs to give.
+      setAmountText("");
+      setAmountFromCatalogue(false);
+      if (price) setBilling(price.cycle);
     }
   }
 
   /** Step 1: tap a catalog result/popular card → autofill and enter the form. */
   function handleSelectService(service: Service) {
     Keyboard.dismiss();
-    applyService(service);
+    if (draftKey === `service:${service.slug}`) {
+      // Back to the same service: rebind it and keep everything entered.
+      setSelected(service);
+      setSlug(service.slug);
+      setName(service.name);
+      setCategory(mapCategory(service.category));
+      setSuggestion(catalogPrice(service));
+    } else {
+      if (draftKey !== null) startFreshDraft();
+      applyService(service);
+    }
     setInForm(true);
   }
 
   /** Step 1: tap "Add custom service" → enter the form with the typed name. */
   function handleAddCustom() {
     Keyboard.dismiss();
+    const key = `custom:${query.trim().toLowerCase()}`;
+    if (draftKey !== null && draftKey !== key) {
+      startFreshDraft();
+      setBoundSlug(null);
+    }
+    setDraftKey(key);
     setSelected(null);
     setSlug(undefined);
+    setSuggestion(null);
     setName(query.trim());
     setCategory("other");
+    if (!currencyChosen) setCurrency(homeCurrency);
     setInForm(true);
   }
 
   /** Form: user edits the name field, which detaches any locked catalog match. */
   function handleNameChange(text: string) {
     setName(text);
+    setDraftKey(`custom:${text.trim().toLowerCase()}`);
     if (selected) {
       setSelected(null);
       setSlug(undefined);
+      // C01 review 03: the catalogue's offer belonged to that service. Drop it,
+      // and an amount it filled in; an amount the person typed stays (this may
+      // be a spelling correction).
+      setSuggestion(null);
+      if (amountFromCatalogue) {
+        setAmountText("");
+        setAmountFromCatalogue(false);
+        setAmountNeedsCheck(false);
+      }
     }
   }
 
   /** Form: pick a catalog match from the inline type-ahead. */
   function handleInlineSelect(service: Service) {
     Keyboard.dismiss();
+    // A different catalogue service than the one this draft was for is a new
+    // plan; refining a custom name into its catalogue match is not.
+    if (boundSlug !== null && boundSlug !== service.slug) startFreshDraft();
     applyService(service);
   }
 
@@ -177,28 +315,31 @@ export default function AddSubscriptionScreen() {
   }
 
   function handleSave() {
-    if (!formValid) return;
+    if (!ready) return;
     // Free-tier ceiling: at the limit, send the user to Pro instead of adding.
     if (plan === "free" && trackedCount >= FREE_LIMIT) {
+      recordFunnelEvent("free_cap_hit");
       router.push("/paywall");
       return;
     }
-    const amountMinor = Math.round(Number(amount) * 100);
     addSubscription({
       name: name.trim() || "New subscription",
       serviceSlug,
       category,
-      amountMinor,
+      amountMinor: ready.amountMinor,
+      currency,
       // A free trial is stored as a "trial" cycle whose renewal date is the
       // conversion date — so the Trial Guardian and notifications can track it.
       billingCycle: isTrial ? "trial" : billingCycle,
-      nextRenewalDate: renewalDate.toISOString(),
+      nextRenewalDate: ready.nextRenewalDate,
       source: "manual",
       // F121, F120: the note and the reminder switches were shown, then dropped.
       notes: notes.trim() || undefined,
       notificationSettings: { sevenDay: notify7days, threeDay: notify3days, dayOf: notifyOnDay }
     });
     router.back();
+    // C05: the reminder question, in context and once, after the first save.
+    void askForRemindersAfterSave(name.trim() || "this subscription", setRemindersEnabled);
   }
 
   // ── Step 1: Search ──────────────────────────────────────────────────────────
@@ -375,7 +516,7 @@ export default function AddSubscriptionScreen() {
         <View style={styles.formRow}>
           <Text style={styles.formLabel}>Amount</Text>
           <View style={styles.amountRight}>
-            <Text style={styles.amountCurrency}>$</Text>
+            <Text style={styles.amountCurrency}>{currencySymbol(currency)}</Text>
             <TextInput
               value={amount}
               onChangeText={setAmount}
@@ -385,10 +526,66 @@ export default function AddSubscriptionScreen() {
               placeholderTextColor={theme.quietText}
               selectionColor={theme.primary}
               textAlign="right"
-              accessibilityLabel="Amount in dollars"
+              accessibilityLabel={`Amount in ${currency}`}
             />
           </View>
         </View>
+        {/* C01: which currency the amount is in. Home currency first, by default. */}
+        <View style={styles.currencyRow}>
+          <Text style={styles.formLabel}>Currency</Text>
+          <View style={styles.currencyChips} accessibilityRole="radiogroup">
+            {CURRENCY_CODES.map((code) => (
+              <Pressable
+                key={code}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: currency === code }}
+                accessibilityLabel={`Currency ${code}`}
+                hitSlop={4}
+                onPress={() => chooseCurrency(code)}
+                style={[styles.categoryChip, currency === code && styles.categoryChipActive]}
+              >
+                <Text style={[styles.categoryChipText, currency === code && styles.categoryChipTextActive]}>{code}</Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+        {amountNeedsCheck ? (
+          <View style={styles.notice} accessibilityLiveRegion="polite">
+            <Text style={styles.noticeText}>
+              You changed the currency to {currency}. Zeno does not convert amounts. Is {amount.trim()} what you pay in {currency}?
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Yes, the amount is in ${currency}`}
+              onPress={() => setAmountNeedsCheck(false)}
+              style={styles.noticeAction}
+            >
+              <Text style={styles.noticeActionText}>
+                Yes, {amountMinor !== null ? formatMoney(amountMinor, currency) : `${amount.trim()} ${currency}`}
+              </Text>
+            </Pressable>
+            <Text style={styles.noticeHint}>Or type the amount you pay in {currency}.</Text>
+          </View>
+        ) : suggestion && currency !== CATALOG_CURRENCY ? (
+          <View style={styles.notice}>
+            <Text style={styles.noticeText}>
+              The catalogue lists {formatMoney(suggestion.amountMinor, CATALOG_CURRENCY)} {suggestion.cycle === "annual" ? "a year" : "a month"}, in US dollars.
+              Enter what you pay in {currency}.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Use the catalogue price in USD"
+              onPress={() => takeCatalogPrice(suggestion)}
+              style={styles.noticeAction}
+            >
+              <Text style={styles.noticeActionText}>I pay in dollars: use {formatMoney(suggestion.amountMinor, CATALOG_CURRENCY)}</Text>
+            </Pressable>
+          </View>
+        ) : suggestion && amount.trim() !== "" ? (
+          <View style={styles.notice}>
+            <Text style={styles.noticeHint}>Suggested from the catalogue, in US dollars. Check it against your receipt.</Text>
+          </View>
+        ) : null}
         <View style={styles.fullSeparator} />
 
         {/* Billing cycle */}
@@ -413,27 +610,54 @@ export default function AddSubscriptionScreen() {
         </View>
         <View style={styles.fullSeparator} />
 
-        {/* Renewal date — editable (CHANGE 5) */}
+        {/* Renewal date: the person's to give (C01). Nothing is pre-chosen. */}
         <View style={styles.renewBlock}>
           <Text style={styles.formLabel}>Next renews</Text>
           <View style={styles.renewStepperRow}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.renewDateText}>{formatDate(renewalDate)}</Text>
-              <Text style={styles.renewSubText}>{renewalDays === 0 ? "today" : `in ${renewalDays} day${renewalDays === 1 ? "" : "s"}`}</Text>
+              <TextInput
+                value={renewalDay}
+                onChangeText={(text) => setRenewalDay(formatDayInput(text))}
+                placeholder="YYYY-MM-DD"
+                placeholderTextColor={theme.quietText}
+                style={styles.renewDateInput}
+                selectionColor={theme.primary}
+                keyboardType="number-pad"
+                autoCorrect={false}
+                maxLength={10}
+                accessibilityLabel="Next renewal date"
+                accessibilityHint="Type the year, month and day as eight digits, like 2027 04 14"
+              />
+              <Text style={styles.renewSubText} accessibilityLiveRegion="polite">
+                {renewal.ok
+                  ? `${formatDate(renewal.iso)} · ${daysUntil(renewalDay.trim()) === 0 ? "today" : `in ${daysUntil(renewalDay.trim())} day${daysUntil(renewalDay.trim()) === 1 ? "" : "s"}`}`
+                  : renewal.problem === "missing"
+                    ? "Check your receipt for the next charge date. Zeno does not guess it."
+                    : renewal.problem === "in_the_past"
+                      ? "That date has passed. Enter the next renewal."
+                      : "Use a real date, like 2027-04-14."}
+              </Text>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel="Renew earlier" hitSlop={6} onPress={() => setRenewalDays((d) => Math.max(0, d - 1))} style={styles.stepperBtn}>
-              <Minus size={16} color={theme.text} strokeWidth={2} />
-            </Pressable>
-            <Pressable accessibilityRole="button" accessibilityLabel="Renew later" hitSlop={6} onPress={() => setRenewalDays((d) => d + 1)} style={styles.stepperBtn}>
-              <Plus size={16} color={theme.text} strokeWidth={2} />
-            </Pressable>
+            {renewal.ok ? (
+              <>
+                <Pressable accessibilityRole="button" accessibilityLabel="Renew earlier" hitSlop={6} onPress={() => setRenewalDay(dayFromToday(Math.max(0, daysUntil(renewalDay.trim()) - 1)))} style={styles.stepperBtn}>
+                  <Minus size={16} color={theme.text} strokeWidth={2} />
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Renew later" hitSlop={6} onPress={() => setRenewalDay(dayFromToday(daysUntil(renewalDay.trim()) + 1))} style={styles.stepperBtn}>
+                  <Plus size={16} color={theme.text} strokeWidth={2} />
+                </Pressable>
+              </>
+            ) : null}
           </View>
           <View style={styles.presetRow}>
-            {([["Tomorrow", 1], ["1 week", 7], ["2 weeks", 14], ["1 month", 30]] as const).map(([label, d]) => (
-              <Pressable key={label} accessibilityRole="button" accessibilityState={{ selected: renewalDays === d }} onPress={() => setRenewalDays(d)} style={[styles.presetChip, renewalDays === d && styles.presetChipActive]}>
-                <Text style={[styles.presetChipText, renewalDays === d && styles.presetChipTextActive]}>{label}</Text>
-              </Pressable>
-            ))}
+            {DATE_SHORTCUTS.map(({ label, day }) => {
+              const chosen = renewalDay.trim() === day();
+              return (
+                <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Renews ${label === "Today" || label === "Tomorrow" ? label.toLowerCase() : `in ${label}`}`} accessibilityState={{ selected: chosen }} onPress={() => setRenewalDay(day())} style={[styles.presetChip, chosen && styles.presetChipActive]}>
+                  <Text style={[styles.presetChipText, chosen && styles.presetChipTextActive]}>{label}</Text>
+                </Pressable>
+              );
+            })}
           </View>
         </View>
       </View>
@@ -494,7 +718,7 @@ export default function AddSubscriptionScreen() {
             <View style={styles.fullSeparator} />
             <View style={styles.formRow}>
               <Text style={styles.formLabel}>Trial ends</Text>
-              <Text style={styles.renewalDate}>{formatDate(renewalDate)}</Text>
+              <Text style={styles.renewalDate}>{renewal.ok ? formatDate(renewal.iso) : "Choose the date above"}</Text>
             </View>
           </>
         ) : null}
@@ -508,7 +732,7 @@ export default function AddSubscriptionScreen() {
         {[
           { label: "7-day reminder", sub: "Reminder before renewal week", value: notify7days, setter: setNotify7 },
           { label: "3-day reminder", sub: "Final warning before charge",  value: notify3days, setter: setNotify3 },
-          { label: "Charge day alert", sub: "Confirmation when charged",  value: notifyOnDay, setter: setNotifyDay }
+          { label: "Charge day alert", sub: "Reminder on the expected renewal date",  value: notifyOnDay, setter: setNotifyDay }
         ].map((row, i, arr) => (
           <View key={row.label}>
             <View style={styles.notifRow}>
@@ -546,7 +770,12 @@ export default function AddSubscriptionScreen() {
           <ChevronLeft size={22} color={theme.primary} strokeWidth={2} />
           <Text style={styles.backText}>Back</Text>
         </Pressable>
-        <Text style={styles.navTitle}>Add subscription</Text>
+        {/* The centred title spans the bar, over the Back button: it must let
+            taps through, or Back can never be pressed (found on the device).
+            pointerEvents is a View prop; Android ignores it on a Text. */}
+        <View style={styles.navTitleWrap} pointerEvents="none" testID="add-nav-title">
+          <Text style={styles.navTitle}>Add subscription</Text>
+        </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Save subscription"
@@ -566,6 +795,9 @@ export default function AddSubscriptionScreen() {
       {/* Fixed bottom save button (only on the details step) */}
       {inForm ? (
         <View style={styles.bottomBar}>
+          {missing.length > 0 ? (
+            <Text style={styles.missingText} accessibilityLiveRegion="polite">Still needed: {missing.join(", ")}.</Text>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Add subscription"
@@ -602,11 +834,10 @@ function createStyles(theme: ThemeTokens) {
     backBtn: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 60 },
     backChevron: { color: theme.primary, fontSize: 22, lineHeight: 22 },
     backText: { color: theme.primary, fontSize: 17 },
+    navTitleWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
     navTitle: {
       ...typography.headline,
       color: theme.text,
-      position: "absolute",
-      left: 0, right: 0,
       textAlign: "center"
     },
     saveBtn: { fontSize: 17, fontWeight: "600", textAlign: "right", minWidth: 60 },
@@ -740,9 +971,18 @@ function createStyles(theme: ThemeTokens) {
     renewBlock: { paddingHorizontal: 16, paddingVertical: 14 },
     renewStepperRow: { flexDirection: "row", alignItems: "center", gap: 10, marginTop: 10, borderWidth: 1, borderColor: theme.ruleStrong, borderRadius: 8, paddingHorizontal: 12, paddingVertical: 10 },
     renewDateText: { ...typography.subheadline, fontFamily: fonts.sans.semibold, color: theme.text },
+    renewDateInput: { ...typography.subheadline, fontFamily: fonts.mono.bold, color: theme.text, paddingVertical: 0, minHeight: 28 },
+    currencyRow: { paddingHorizontal: 16, paddingBottom: 12, flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 },
+    currencyChips: { flex: 1, flexDirection: "row", flexWrap: "wrap", justifyContent: "flex-end", columnGap: 14, rowGap: 2 },
+    notice: { marginHorizontal: 16, marginBottom: 12, padding: 12, borderWidth: 1, borderColor: theme.ruleStrong, borderRadius: 8, gap: 8 },
+    noticeText: { ...typography.footnote, color: theme.text },
+    noticeHint: { ...typography.caption1, color: theme.mutedText },
+    noticeAction: { alignSelf: "flex-start", minHeight: 44, justifyContent: "center", paddingHorizontal: 12, borderRadius: 8, borderWidth: 1, borderColor: theme.primary },
+    noticeActionText: { ...typography.footnote, fontFamily: fonts.sans.semibold, color: theme.primary },
+    missingText: { ...typography.caption1, color: theme.mutedText, marginBottom: 8, textAlign: "center" },
     renewSubText: { fontSize: 12, fontFamily: fonts.sans.regular, color: theme.mutedText, marginTop: 1 },
     stepperBtn: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: theme.ruleStrong, backgroundColor: theme.card, alignItems: "center", justifyContent: "center" },
-    presetRow: { flexDirection: "row", gap: 8, marginTop: 10 },
+    presetRow: { flexDirection: "row", gap: 6, marginTop: 10 },
     presetChip: { flex: 1, height: 30, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: theme.rule },
     presetChipActive: { borderBottomColor: theme.primary },
     presetChipText: { fontFamily: fonts.mono.bold, fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: theme.quietText },

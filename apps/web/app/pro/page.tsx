@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ContentShell } from "@/components/site/ContentShell";
 import { JsonLd } from "@/components/site/JsonLd";
 import { ProPrices } from "./ProPrices";
+import { ComparePageCta } from "@/components/site/ComparePageCta";
 import styles from "@/components/site/content.module.css";
 
 // D24 (docs/OWNER_ACTIONS.md): Pro is also sold here, because Google Play
@@ -26,16 +27,15 @@ import styles from "@/components/site/content.module.css";
 export const metadata: Metadata = pageMetadata({
   title: "Get Zeno Pro",
   description:
-    "Buy Zeno Pro directly: one payment, no renewal, no bank login. What Pro adds to the free plan, what it costs, and how the free plan already covers most people.",
+    "Compare Zeno Free and Pro. Track ten subscriptions free with renewal reminders, or get unlimited tracking, category budgets and envelopes with Pro.",
   path: "/pro"
 });
 
 // Shown whatever is for sale: the reason to pay, not the price.
 const PRO_INCLUDES = [
-  "Unlimited subscriptions. The free plan tracks ten, which is where most people stop.",
-  "Category budgets, so a month's subscriptions sit inside a number you chose.",
-  "The AI spend coach, off until you turn it on, and never sent anything you have not agreed to.",
-  "Everything the free plan does: renewal reminders, cancellation guides with verification, and the insights."
+  "Unlimited subscriptions. Track every renewal beyond the ten included free.",
+  "Category budgets. Set separate limits for work tools, streaming and other categories.",
+  "Envelope budgeting. Set money aside for each envelope and see what remains."
 ] as const;
 
 export default function ProPage() {
@@ -43,7 +43,7 @@ export default function ProPage() {
     <ContentShell
       eyebrow="Pro"
       title="Get Zeno Pro"
-      lead="Zeno's free plan is not a trial: it tracks ten subscriptions, needs no card, and stays free. Pro removes the limit and adds budgets and the spend coach."
+      lead="Track up to ten subscriptions free, with no card or time limit. Choose Pro if you need more subscriptions, separate category limits or envelopes."
     >
       <JsonLd
         data={{
@@ -55,6 +55,11 @@ export default function ProPage() {
           ]
         }}
       />
+
+      {/* Most search visitors land here (Search Console, Dec 2026), and the page
+          had no way to sign up. The waitlist is the one action that works
+          before launch, so it comes first. */}
+      <ComparePageCta title="Get one email when Zeno launches" />
 
       <h2>What Pro adds</h2>
       <ul className={styles.list}>
@@ -69,10 +74,9 @@ export default function ProPage() {
 
       <h2>What the free plan already covers</h2>
       <p>
-        Ten subscriptions, the reminders seven and three days before a renewal, the cancellation guides, and the insights, with no
-        card and no time limit. Most people never reach the limit. The <Link href="/features">features page</Link> lists everything the app
-        does, and <Link href="/compare/no-bank-login">no bank login</Link> explains the part that makes Zeno different: it finds
-        subscriptions from receipts and statements you control, never from a bank login.
+        Free includes renewal reminders, cancellation guides, spending insights and one overall subscription budget.
+        The spend coach is included free. AI suggestions are optional and require your permission and a connection.
+        Explore the <Link href="/features">features</Link> or see how to track renewals with <Link href="/compare/no-bank-login">no bank login</Link>.
       </p>
 
       <div className={styles.backRow}>

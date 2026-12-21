@@ -1,0 +1,45 @@
+appId: app.zeno.mobile
+name: C05 - continue without reminders; no system dialog, reminders off and said so, never asked again on launch
+tags: [notifications]
+---
+- clearState
+- launchApp:
+    permissions:
+      notifications: unset
+- tapOn: "Continue"
+- tapOn: "Continue"
+- tapOn: "Continue without an account"
+- assertVisible: "Your ledger"
+# The add steps, without add-netflix.yaml's last check: the reminder question
+# now sits over the ledger, so the Netflix row is checked after it is answered.
+- tapOn: "Add one manually"
+- tapOn: "Search services"
+- inputText: "Netflix"
+- tapOn:
+    text: "Netflix, .*"
+- runFlow: common/renews-in-one-month.yaml
+- tapOn: "Save subscription"
+- extendedWaitUntil:
+    visible: "Get a reminder before you.re charged\\?"
+    timeout: 10000
+- tapOn: "(?i)continue without reminders"
+# No system dialog follows the choice.
+- assertNotVisible: "Don.t allow"
+- assertNotVisible: "Allow"
+# The saved date is kept; the reminders are off, and the app says so.
+- assertVisible:
+    text: "Netflix, .* · ENTERTAINMENT, \\$15\\.49 per mo"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "OFF · DATES STILL SAVED"
+    direction: DOWN
+- pressKey: Back
+- tapOn: "Notifications"
+- assertNotVisible: "Netflix renews in 7 days"
+- tapOn: "Go back"
+# A cold start asks nothing.
+- stopApp
+- launchApp
+- assertVisible: "Your ledger"
+- assertNotVisible: "Get a reminder before you.re charged\\?"
+- assertNotVisible: "Don.t allow"

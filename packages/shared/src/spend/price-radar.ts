@@ -1,6 +1,37 @@
-import type { Subscription } from "../domain";
+import type { CurrencyCode, Subscription } from "../domain";
 
-export type PriceHistoryEntry = { at: string; amountMinor: number };
+/**
+ * One recorded price. `cycleChanged` and `currencyChanged` mark an entry whose
+ * amount cannot be compared with the one before it: 100 a month against 1,200
+ * a year is not a rise, and neither is USD 499 corrected to INR 499 (C01).
+ */
+export type PriceHistoryEntry = {
+  at: string;
+  amountMinor: number;
+  cycleChanged?: boolean;
+  currencyChanged?: boolean;
+  /** On a currency change: the currency this amount is in, and the one before it. */
+  currency?: CurrencyCode;
+  previousCurrency?: CurrencyCode;
+};
+
+/**
+ * Each recorded price with the currency IT was recorded in. History entries
+ * carry no currency of their own except where one changed, so it is worked out
+ * by walking the list: everything before the first change is in that change's
+ * `previousCurrency`, and each change switches to its `currency`. Without this
+ * a corrected entry's older rows were printed in the new currency: USD 499
+ * corrected to INR 499 showed two rows of ₹499 (C01).
+ */
+export function withEntryCurrencies(history: PriceHistoryEntry[], currentCurrency: CurrencyCode): (PriceHistoryEntry & { currency: CurrencyCode })[] {
+  const ordered = [...history].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const firstChange = ordered.find((entry) => entry.currencyChanged && entry.previousCurrency);
+  let running: CurrencyCode = firstChange?.previousCurrency ?? currentCurrency;
+  return ordered.map((entry) => {
+    if (entry.currencyChanged && entry.currency) running = entry.currency;
+    return { ...entry, currency: running };
+  });
+}
 
 export type PriceHike = {
   subscription: Subscription;
@@ -35,7 +66,7 @@ export function detectPriceHikes(
     // Fewer than two points: nothing to compare (no history -> no latest; one
     // point -> no previous). This one check replaces a separate length test
     // that left the undefined guard unreachable.
-    if (!latest || !previous) continue;
+    if (!latest || !previous || latest.cycleChanged || latest.currencyChanged) continue;
     if (latest.amountMinor <= previous.amountMinor) continue;
     // A previous price of $0 (e.g. a promo, or a manually-edited placeholder)
     // makes the percentage undefined — skip rather than report "Infinity%".

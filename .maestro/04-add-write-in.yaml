@@ -8,13 +8,15 @@ tags: [subscriptions]
 - inputText: "Lumen Gym"
 - tapOn: "Add Lumen Gym as a custom service"
 - assertVisible: "Change selected service"
-- tapOn: "Amount in dollars"
+- tapOn: "Amount in USD"
 - eraseText
 - inputText: "120"
 - tapOn: "Bill annual"
 - assertVisible:
     text: "Bill annual"
     selected: true
+# C01: Annual does not conjure a date; we give one.
+- runFlow: common/renews-in-one-month.yaml
 # "Add subscription" is also the screen's title; the header's Save is unambiguous.
 - tapOn: "Save subscription"
 # On the ledger at its own price and cycle, filed under Other.

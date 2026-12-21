@@ -26,6 +26,11 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 900px;
 }
+/* C04: an in-page jump lays every section out first, so it lands on its
+   target (see LedgerBook's scroll-mode jump handler). */
+:global(html[data-hash-jump]) .section {
+  content-visibility: visible;
+}
 .h2 {
   font-family: var(--font-display), sans-serif;
   font-weight: 700;

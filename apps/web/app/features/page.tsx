@@ -59,9 +59,7 @@ export default function FeaturesPage() {
 
       <h2>Cancelling, then checking</h2>
       <p>
-        One tap opens the guide for that service, step by step, with its known traps marked. The subscription is marked cancelled only
-        when its renewal date passes with no new charge in the receipts or statements you scan or import. A charge that turns up anyway
-        is flagged instead.
+        Cancel with the billing provider using the guide. After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending.
       </p>
 
       <h2>Budgets and insights</h2>

@@ -17,11 +17,14 @@ type CreateSubscriptionInput = {
   serviceSlug?: string;
   category: SubscriptionCategory;
   amountMinor: number;
-  /** Defaults to "USD" — matches manual-add (which is USD-only today, no
-   *  currency picker yet) while letting discovery pass a detected currency. */
-  currency?: CurrencyCode;
+  /** The currency the amount was charged in. Required (C01): it used to
+   *  default to "USD", which saved a rupee amount typed under an INR home
+   *  currency as dollars. Every caller now says which currency it means. */
+  currency: CurrencyCode;
   billingCycle: BillingCycle;
   nextRenewalDate?: string;
+  billedThrough?: Subscription["billedThrough"];
+  lastChargedDate?: string;
   source?: Subscription["source"];
   /** F121: the add form's note; it was collected and dropped. */
   notes?: string;
@@ -31,10 +34,17 @@ type CreateSubscriptionInput = {
 };
 
 type UpdateSubscriptionInput = Partial<{
+  project: Subscription["project"] | null;
   name: string;
+  billedThrough: Subscription["billedThrough"] | null;
+  lastChargedDate: string;
+  source: Subscription["source"];
   serviceSlug: string;
   category: SubscriptionCategory;
   amountMinor: number;
+  /** C01: correct the currency an amount was recorded in. The amount is never
+   *  converted; the caller passes the amount in the new currency. */
+  currency: CurrencyCode;
   billingCycle: BillingCycle;
   nextRenewalDate: string;
   status: SubscriptionStatus;
@@ -45,6 +55,7 @@ export type SubscriptionNotificationSettings = {
   sevenDay: boolean;
   threeDay: boolean;
   dayOf: boolean;
+  keptRenewal?: string; // Only dismiss the review for this renewal.
 };
 
 // AI-coach data-sharing consent. "unset" until the user makes a first decision,
@@ -68,6 +79,7 @@ type SubscriptionStore = {
   upcoming: Subscription[];
   endingTrials: EndingTrial[];
   priceHikes: PriceHike[];
+  priceHistory: Record<string, PriceHistoryEntry[]>;
   addSubscription: (input: CreateSubscriptionInput) => string;
   updateSubscription: (id: string, changes: UpdateSubscriptionInput) => void;
   deleteSubscription: (id: string) => void;
@@ -404,6 +416,7 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
         .slice(0, 5),
       endingTrials: getEndingTrials(displaySubscriptions),
       priceHikes: detectPriceHikes(displaySubscriptions, priceHistory),
+      priceHistory,
       addSubscription(input) {
         const now = new Date().toISOString();
         const id = `sub_${Crypto.randomUUID()}`;
@@ -415,12 +428,14 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
           serviceSlug: input.serviceSlug,
           name: input.name,
           category: input.category,
-          price: { amountMinor: input.amountMinor, currency: input.currency ?? "USD" },
+          price: { amountMinor: input.amountMinor, currency: input.currency },
           billingCycle: input.billingCycle,
           nextRenewalDate: input.nextRenewalDate,
           status: "active",
           ownerProfileId: "profile_local",
           source: input.source ?? "manual",
+          billedThrough: input.billedThrough,
+          lastChargedDate: input.lastChargedDate,
           ...(input.notes ? { notes: input.notes } : {})
         };
         const nextSettings = withNotificationSettingsEntry(notificationSettingsRef.current, id, input.notificationSettings ?? defaultNotificationSettings);
@@ -438,11 +453,27 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
         return id;
       },
       updateSubscription(id, changes) {
-        // Record a price-history point when the amount actually changes, so the
-        // Price-Hike Radar can detect increases over time.
-        if (changes.amountMinor !== undefined) {
+        // Preserve history, but start a new comparison period on a cadence or
+        // currency change: neither can be compared with the price before it.
+        if (changes.amountMinor !== undefined || changes.billingCycle !== undefined || changes.currency !== undefined) {
           const current = subscriptionsRef.current.find((s) => s.id === id);
-          const nextHistory = current ? withPriceChange(priceHistoryRef.current, current, changes.amountMinor, new Date().toISOString()) : null;
+          const at = new Date().toISOString();
+          const cycleChanged = Boolean(current && changes.billingCycle && changes.billingCycle !== current.billingCycle);
+          // The new currency when it really differs, else null.
+          const correctedCurrency = current && changes.currency && changes.currency !== current.price.currency ? changes.currency : null;
+          const nextHistory = current && (cycleChanged || correctedCurrency)
+            ? { ...priceHistoryRef.current, [id]: [...(priceHistoryRef.current[id] ?? []),
+                {
+                  at,
+                  amountMinor: changes.amountMinor ?? current.price.amountMinor,
+                  ...(cycleChanged ? { cycleChanged: true } : {}),
+                  ...(correctedCurrency
+                    ? { currencyChanged: true, currency: correctedCurrency, previousCurrency: current.price.currency }
+                    : {})
+                }] }
+            : current && changes.amountMinor !== undefined
+              ? withPriceChange(priceHistoryRef.current, current, changes.amountMinor, at)
+              : null;
           if (nextHistory) {
             priceHistoryRef.current = nextHistory;
             setPriceHistory(nextHistory);
@@ -452,14 +483,21 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
         applyChange(id, (subscription) => ({
           ...subscription,
           name: changes.name ?? subscription.name,
+          billedThrough: changes.billedThrough === null ? undefined : changes.billedThrough ?? subscription.billedThrough,
+          source: subscription.source === "email" ? "email" : changes.source ?? subscription.source,
+          lastChargedDate: changes.lastChargedDate ?? subscription.lastChargedDate,
           serviceSlug: changes.serviceSlug ?? subscription.serviceSlug,
           category: changes.category ?? subscription.category,
-          price: changes.amountMinor === undefined
+          price: changes.amountMinor === undefined && changes.currency === undefined
             ? subscription.price
-            : { ...subscription.price, amountMinor: changes.amountMinor },
+            : {
+                amountMinor: changes.amountMinor ?? subscription.price.amountMinor,
+                currency: changes.currency ?? subscription.price.currency
+              },
           billingCycle: changes.billingCycle ?? subscription.billingCycle,
           nextRenewalDate: changes.nextRenewalDate ?? subscription.nextRenewalDate,
           status: changes.status ?? subscription.status,
+          project: changes.project === null ? undefined : changes.project ?? subscription.project,
           notes: changes.notes ?? subscription.notes,
           updatedAt: new Date().toISOString(),
           version: subscription.version + 1
@@ -523,16 +561,11 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
         }));
       },
       requestCancellation(id) {
-        // Guided → Pending verification. We record when, and the date we'll
-        // re-check for a charge: the NEXT real renewal, rolled forward so an
-        // overdue date can't put verifyBy in the past (which would auto-resolve
-        // to "verified" on the next launch with no actual verification).
+        // Keep today's renewal. Without a known date, leave the check manual.
         const current = subscriptionsRef.current.find((s) => s.id === id);
         const now = new Date();
         const rolled = rollRenewalForward(current?.nextRenewalDate, current?.billingCycle ?? "monthly", now);
-        const verifyBy = rolled && Date.parse(rolled) > now.getTime()
-          ? rolled
-          : new Date(now.getTime() + 34 * 24 * 60 * 60 * 1000).toISOString();
+        const verifyBy = rolled && Number.isFinite(Date.parse(rolled)) ? rolled : undefined;
         applyChange(id, (subscription) => ({
           ...subscription,
           status: "pending",
@@ -559,10 +592,8 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
         }));
       },
       runCancellationVerification() {
-        // Resolve pending cancellations whose verify-by date has passed. If a
-        // charge was recorded at/after the cancellation request (lastChargedDate,
-        // set by the email scanner / a re-import), the sub is still being charged
-        // → Needs attention. Otherwise no charge was detected → Verified cancelled.
+        // No fresh statement is guaranteed. Only flag a recorded charge after
+        // the request. Leave the no-charge decision to the user.
         // (The manual "I was charged again" control is the other path to attention.)
         const nowMs = Date.now();
         // Snapshot: applyChange rewrites the ref inside the loop, and each
@@ -571,15 +602,15 @@ export function SubscriptionStoreProvider({ children }: { children: ReactNode })
           if (subscription.status !== "pending" || !subscription.cancellationVerifyBy) {
             continue;
           }
-          if (Date.parse(subscription.cancellationVerifyBy) >= nowMs) {
+          if (!(Date.parse(subscription.cancellationVerifyBy) <= nowMs)) {
             continue;
           }
-          const requestedMs = subscription.cancellationRequestedAt ? Date.parse(subscription.cancellationRequestedAt) : 0;
+          const requestedMs = subscription.cancellationRequestedAt ? Date.parse(subscription.cancellationRequestedAt) : Number.NaN;
           const chargedMs = subscription.lastChargedDate ? Date.parse(subscription.lastChargedDate) : Number.NaN;
-          const stillCharged = !Number.isNaN(chargedMs) && chargedMs >= requestedMs;
+          if (!(chargedMs > requestedMs && chargedMs <= nowMs)) continue;
           applyChange(subscription.id, (current) => ({
             ...current,
-            status: stillCharged ? "attention" : "cancelled",
+            status: "attention",
             updatedAt: new Date().toISOString(),
             version: current.version + 1
           }));

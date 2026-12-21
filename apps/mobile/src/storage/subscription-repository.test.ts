@@ -34,6 +34,28 @@ const sub = (over: Partial<Subscription> = {}): Subscription => ({
 });
 
 describe("subscription repository (real SQLite)", () => {
+  it("resumes an interrupted v3 upgrade without losing existing prices, billers or notes", async () => {
+    const original = sub({ billedThrough: "play_store", notes: "Retain this note" });
+    await repo.upsertSubscription(db(), original);
+    // Simulate an interrupted migration in this in-memory fixture. Only the first column exists.
+    await d.execAsync("ALTER TABLE subscriptions DROP COLUMN project_end");
+    await d.execAsync("ALTER TABLE subscriptions DROP COLUMN reimbursable");
+    await d.execAsync("PRAGMA user_version = 3");
+    await runMigrations(db());
+    await runMigrations(db());
+    expect(await repo.listSubscriptions(db())).toEqual([original]);
+    expect(await d.getFirstAsync("PRAGMA user_version")).toEqual({ user_version: 4 });
+  });
+
+  it("keeps the billing route and charge date through insert and edit", async () => {
+    const entry = sub({ project: { client: "Studio", endDate: "2027-01-31", reimbursable: true }, billedThrough: "app_store", lastChargedDate: "2026-05-01T00:00:00.000Z" });
+    await repo.upsertSubscription(db(), entry);
+    expect(await repo.listSubscriptions(db())).toEqual([entry]);
+    await repo.upsertSubscription(db(), { ...entry, billedThrough: "play_store" });
+    expect(await repo.listSubscriptions(db())).toEqual([{ ...entry, billedThrough: "play_store" }]);
+    await repo.upsertSubscription(db(), { ...entry, project: undefined });
+    expect((await repo.listSubscriptions(db()))[0]?.project).toBeUndefined();
+  });
   it("round-trips a minimal subscription exactly (absent optionals come back undefined, not null)", async () => {
     const s = sub();
     await repo.upsertSubscription(db(), s);

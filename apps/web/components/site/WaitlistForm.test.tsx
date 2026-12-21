@@ -59,14 +59,14 @@ describe("WaitlistForm", () => {
   });
 
   it.each([
-    ["the server refuses", () => Promise.resolve({ ok: false })],
-    ["the network fails", () => Promise.reject(new TypeError("Failed to fetch"))]
-  ])("%s: 'Something went wrong. Try again.', and the form stays to try again", async (_label, respond) => {
+    ["the server refuses", () => Promise.resolve({ ok: false, status: 502 }), "We couldn't save your address, so you're not on the list yet. Please try again."],
+    ["the network fails", () => Promise.reject(new TypeError("Failed to fetch")), "We couldn't reach Zeno, so you're not on the list yet. Check your connection and try again."]
+  ])("%s: the reason, and the form stays to try again", async (_label, respond, message) => {
     vi.stubGlobal("fetch", vi.fn(respond));
     render(<WaitlistForm />);
     type("ada@example.com");
     await submit();
-    expect(screen.getByRole("alert").textContent).toBe("Something went wrong. Try again.");
+    expect(screen.getByRole("alert").textContent).toBe(message);
     expect(field()).toBeTruthy();
     expect((field() as HTMLInputElement).value).toBe("ada@example.com");
   });
@@ -86,14 +86,30 @@ describe("WaitlistForm", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  it("the input is an email field with autofill, and the button names the action (shorter when compact)", () => {
-    const { unmount } = render(<WaitlistForm />);
+  it("the input is an email field with autofill, and the button says 'Join the waitlist' (C04: the same words everywhere)", () => {
+    render(<WaitlistForm />);
     expect(field().getAttribute("type")).toBe("email");
     expect(field().getAttribute("autocomplete")).toBe("email");
     expect(field().getAttribute("inputmode")).toBe("email");
     expect(screen.getByRole("button").textContent).toBe("Join the waitlist→");
-    unmount();
-    render(<WaitlistForm compact />);
-    expect(screen.getByRole("button").textContent).toBe("Join waitlist→");
+  });
+
+  // C04: success only after the server accepted; each failure says what
+  // happened and that the person is not on the list; a retry can succeed.
+  it.each([
+    [429, "Too many tries from this connection. Wait a minute, then try again."],
+    [502, "We couldn't save your address, so you're not on the list yet. Please try again."],
+    [422, "Please enter a valid email."]
+  ])("a %i reply: no receipt, the reason, and a retry that works", async (status, message) => {
+    const fetchMock = vi.fn().mockResolvedValueOnce({ ok: false, status }).mockResolvedValueOnce({ ok: true, status: 200 });
+    vi.stubGlobal("fetch", fetchMock);
+    render(<WaitlistForm />);
+    type("retry@example.com");
+    await submit();
+    expect(screen.getByRole("alert").textContent).toBe(message);
+    expect(screen.queryByRole("status")).toBeNull();
+    await submit();
+    expect(screen.getByRole("status").textContent).toContain("ON THE LIST");
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

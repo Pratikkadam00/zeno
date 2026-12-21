@@ -1,0 +1,60 @@
+appId: app.zeno.mobile
+name: Review sharing and confirm two renewals with quiet hours on and reminders disabled
+tags: [discover, notifications]
+---
+- clearState
+- launchApp:
+    permissions:
+      notifications: allow
+- tapOn: "Continue without an account"
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Quiet hours"
+    direction: DOWN
+- tapOn: "Quiet hours"
+- tapOn: "Renewal reminders"
+- assertVisible:
+    text: "Quiet hours"
+    checked: true
+- assertVisible:
+    text: "Renewal reminders"
+    checked: false
+- back
+- tapOn: "Discover subscriptions"
+- assertVisible: "Import bank statement"
+- tapOn: "Import CSV file"
+# Android's own file picker.
+# A fresh emulator may not index pushed files in Recent.
+- runFlow:
+    when:
+      visible: "No items"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: "zeno-statement.csv"
+# Measured (2026-10-03 run): the picker can stop at the file ticked, "1 selected",
+# waiting for its own "Select" button instead of returning the file. That is the
+# system picker, not the app; confirm it when it asks.
+- runFlow:
+    when:
+      visible: "1 selected"
+    commands:
+      - tapOn: "Select"
+- extendedWaitUntil:
+    visible: "SCAN RESULTS"
+    timeout: 20000
+- assertVisible: "Found 2 subscriptions"
+- tapOn: "Share what Zeno found"
+- assertVisible: "Share without amounts"
+- assertVisible: "Include estimates"
+- tapOn: "Cancel"
+- tapOn: "Add 2 subscriptions"
+- tapOn: "Review dates"
+- assertVisible: "2 of 2 matches included · 2 selected"
+- tapOn: "Add 2 subscriptions"
+- tapOn: "Confirm and add"
+- assertVisible: "Netflix, .*"
+- assertVisible: "Spotify, .*"
+- tapOn: "Notifications"
+- assertVisible: "Renewal reminders are off in Settings.*"
+- assertNotVisible: "UPCOMING REMINDERS"

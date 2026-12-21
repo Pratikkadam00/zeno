@@ -23,7 +23,9 @@ export const PRODUCT_EVENT_LABELS: Record<string, readonly string[]> = {
   import_completed: ["csv", "email"],
   share_card_generated: ["found_money", "wrapped_summary", "wrapped_total", "wrapped_most_expensive", "wrapped_top_category", "wrapped_busiest_month", "budget_streak"],
   free_cap_hit: [],
-  paywall_purchase_completed: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"]
+  // Old builds can still report a checkout. Never aggregate it with active access.
+  paywall_purchase_completed: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"],
+  paywall_access_activated: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"]
 };
 
 const eventTotals = new Map<string, number>(); // `${event}|${label}` -> count

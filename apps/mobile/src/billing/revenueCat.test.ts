@@ -148,22 +148,31 @@ describe("purchase completion fires an aggregate funnel event (Phase 5.3)", () =
     else process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = originalIosKey;
   });
 
-  it("records paywall_purchase_completed with the monthly SKU on a completed pro purchase", async () => {
+  it("does not count checkout without matching access", async () => {
     vi.mocked(Purchases.getProducts).mockResolvedValue([{ identifier: revenueCatProductIds.proMonthly }] as never);
-    vi.mocked(Purchases.purchaseStoreProduct).mockResolvedValue({ customerInfo: emptyCustomerInfo } as never);
+    for (const activeSubscriptions of [[], [revenueCatProductIds.proAnnual]]) {
+      vi.mocked(Purchases.purchaseStoreProduct).mockResolvedValue({ customerInfo: { ...emptyCustomerInfo, activeSubscriptions } } as never);
+      await purchasePro("monthly");
+      expect(recordFunnelEventMock).not.toHaveBeenCalled();
+    }
+  });
+
+  it("records active access with the monthly SKU", async () => {
+    vi.mocked(Purchases.getProducts).mockResolvedValue([{ identifier: revenueCatProductIds.proMonthly }] as never);
+    vi.mocked(Purchases.purchaseStoreProduct).mockResolvedValue({ customerInfo: { ...emptyCustomerInfo, activeSubscriptions: [revenueCatProductIds.proMonthly] } } as never);
 
     await purchasePro("monthly");
 
-    expect(recordFunnelEventMock).toHaveBeenCalledWith("paywall_purchase_completed", revenueCatProductIds.proMonthly);
+    expect(recordFunnelEventMock).toHaveBeenCalledWith("paywall_access_activated", revenueCatProductIds.proMonthly);
   });
 
-  it("records paywall_purchase_completed with the lifetime SKU on a completed lifetime purchase", async () => {
+  it("records paywall_access_activated with the lifetime SKU on a completed lifetime purchase", async () => {
     vi.mocked(Purchases.getProducts).mockResolvedValue([{ identifier: revenueCatProductIds.proLifetime }] as never);
-    vi.mocked(Purchases.purchaseStoreProduct).mockResolvedValue({ customerInfo: emptyCustomerInfo } as never);
+    vi.mocked(Purchases.purchaseStoreProduct).mockResolvedValue({ customerInfo: { ...emptyCustomerInfo, allPurchasedProductIdentifiers: [revenueCatProductIds.proLifetime] } } as never);
 
     await purchaseLifetime();
 
-    expect(recordFunnelEventMock).toHaveBeenCalledWith("paywall_purchase_completed", revenueCatProductIds.proLifetime);
+    expect(recordFunnelEventMock).toHaveBeenCalledWith("paywall_access_activated", revenueCatProductIds.proLifetime);
   });
 
   it("does not record the event when the user cancels the native purchase sheet", async () => {

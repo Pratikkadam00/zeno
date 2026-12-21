@@ -17,7 +17,7 @@ export const DESCRIPTION_MAX = 160;
 
 export const HOME_TITLE = "Subscription tracker: know what you pay";
 export const HOME_DESCRIPTION =
-  "Zeno finds your subscriptions in receipts and statements you control, warns you before each renewal, and walks you through cancelling. No bank login required.";
+  "Zeno finds your subscriptions in receipts and statements you control, can remind you before renewals, and walks you through cancelling. No bank login required.";
 
 export const OG_IMAGE = { url: "/og.png", width: 1200, height: 630 } as const;
 

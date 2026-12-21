@@ -222,7 +222,7 @@ const FIRST_POSTS: Post[] = [
         heading: "The confirmation that isn't",
         paragraphs: [
           "You clicked through everything and a screen said \"We're sorry to see you go.\" Was that the end? Sometimes the real confirmation needs one more click below the fold, or arrives by email, or never arrives, and the plan renews.",
-          "The way through: a cancellation isn't done until the renewal date passes with no new charge. Screenshot the final screen, keep the email, and check the next statement. That rule is built into Zeno: a cancellation on your ledger is marked verified only once its renewal date passes with no new charge in the receipts or statements you scan or import, and a charge that shows up anyway gets flagged."
+          "Keep the confirmation email or a screenshot of the final screen. After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending."
         ]
       },
       {

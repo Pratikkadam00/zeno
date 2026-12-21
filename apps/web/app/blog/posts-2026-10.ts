@@ -69,7 +69,7 @@ export const MORE_POSTS: Post[] = [
         list: [
           "Decide before you start. You are cancelling. Every offer is a no, including the good ones; you can always come back at full price later if you miss it.",
           "Read the last screen. If it says paused, or your plan has been changed, or we have saved your settings, it is not cancelled. Go back and find the word cancel.",
-          "Keep the confirmation and check the renewal date. Zeno marks a cancellation verified only when the date passes with no new charge in the receipts or statements you scan or import."
+          "Keep the confirmation. After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending."
         ]
       },
       {
@@ -279,7 +279,7 @@ export const MORE_POSTS: Post[] = [
       {
         heading: "How Zeno handles it",
         paragraphs: [
-          "When a receipt comes from Apple or Google, Zeno reads the app's name from it, so the subscription appears under the service's name rather than as Apple or Google. And a cancellation is marked verified only when the renewal date passes with no new charge in the receipts or statements you scan or import, from whichever biller it was."
+          "When a receipt comes from Apple or Google, Zeno reads the app's name from it, so the subscription appears under the service's name rather than as Apple or Google. After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending."
         ]
       }
     ],

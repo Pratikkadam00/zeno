@@ -1,7 +1,7 @@
 import type { ExchangeRates, FxContext, Subscription } from "@zeno/shared";
 import { dayLabelInDays } from "../utils/day-label";
 import { describe, expect, it } from "vitest";
-import { detectAnnualSavings, detectCancellationReminders, detectDuplicates, detectHighSpend, detectTrialEnding, detectUnused, generateInsights, generateSpendSummary, getTotalSavingOpportunity } from "./insightsEngine";
+import { detectAnnualSavings, detectCancellationReminders, detectDuplicates, detectHighSpend, detectTrialEnding, detectUnused, generateInsights, generateSpendSummary } from "./insightsEngine";
 
 const now = "2026-05-25T00:00:00.000Z";
 
@@ -48,7 +48,7 @@ describe("insightsEngine", () => {
 
     expect(insights.length).toBeGreaterThan(1);
     expect(insights.at(-1)?.type).toBe("spend_summary");
-    expect(getTotalSavingOpportunity(insights)).toBeGreaterThan(0);
+    expect(insights.some((insight) => (insight.savingAmount ?? 0) > 0)).toBe(true);
   });
 
   // Regression: detectTrialEnding used to check isTrial/trialEndDate fields the
@@ -190,7 +190,8 @@ describe("insightsEngine — FX conversion (Phase 5.2 gap fix)", () => {
     expect(insights).toHaveLength(1);
     expect(insights[0]?.message).toContain("$80");
     expect(insights[0]?.message).not.toContain("$2540");
-    expect(insights[0]?.savingAmount).toBe(40); // 80 - benchmark(40)
+    // C03: the $40 gap above the benchmark is not a saving; no figure is attached.
+    expect(insights[0]?.savingAmount).toBeUndefined();
   });
 
   it("detectHighSpend: excludes a category member whose currency has no rate from the category sum", () => {
@@ -220,7 +221,7 @@ describe("insightsEngine — FX conversion (Phase 5.2 gap fix)", () => {
     expect(insights).toHaveLength(0);
   });
 
-  it("detectHighSpend: still fires correctly for genuinely high spend in a non-USD home currency, with a sanely-scaled savingAmount", () => {
+  it("detectHighSpend: still fires correctly for genuinely high spend in a non-USD home currency, with the reference converted", () => {
     const insights = detectHighSpend([
       // ₹5000/mo, well above the converted ₹3320 * 1.5 = ₹4980 threshold.
       subscription({ id: "inr-tool", name: "Notion India", category: "productivity", price: { amountMinor: 500000, currency: "INR" } })
@@ -228,8 +229,8 @@ describe("insightsEngine — FX conversion (Phase 5.2 gap fix)", () => {
     expect(insights).toHaveLength(1);
     expect(insights[0]?.message).toContain("₹5000");
     expect(insights[0]?.message).toContain("₹3320");
-    // Not the nonsensical 5000 - 40 = 4960 a pre-fix implementation would produce.
-    expect(insights[0]?.savingAmount).toBe(1680);
+    // C03: a reason to review, not a saving: no figure.
+    expect(insights[0]?.savingAmount).toBeUndefined();
   });
 
   it("generateSpendSummary: totals and 'biggest subscription' selection use fx-converted amounts", () => {
@@ -275,18 +276,18 @@ describe("insightsEngine — FX conversion (Phase 5.2 gap fix)", () => {
     expect(insights[0]?.savingAmount).toBe(10);
   });
 
-  it("getTotalSavingOpportunity: end-to-end via generateInsights(subscriptions, fx) sums fx-converted amounts, not a mixed-currency raw sum", () => {
+  it("generateInsights(subscriptions, fx): each figure is converted into the home currency, not a raw mixed-currency number", () => {
     const staleDate = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString();
     const insights = generateInsights([
       { ...subscription({ id: "usd-unused", name: "USD Unused", price: { amountMinor: 2000, currency: "USD" } }), lastUsedDate: staleDate } as Subscription & { lastUsedDate: string },
       { ...subscription({ id: "inr-unused", name: "INR Unused", price: { amountMinor: 83000, currency: "INR" } }), lastUsedDate: staleDate } as Subscription & { lastUsedDate: string }
     ], fx);
-    // $20 (native) + (₹830 -> $10 converted) = $30. A pre-fix implementation
-    // summing raw native-unit numbers would produce 20 + 830 = 850.
-    expect(getTotalSavingOpportunity(insights)).toBe(30);
+    // $20 native, and ₹830 converted to $10 (not 830). C03: never summed.
+    const byId = Object.fromEntries(insights.filter((i) => i.subscriptionId).map((i) => [i.subscriptionId, i.savingAmount]));
+    expect(byId).toMatchObject({ "usd-unused": 20, "inr-unused": 10 });
   });
 
-  it("generateInsights/getTotalSavingOpportunity: with fx omitted, matches the pre-existing mixed-fixture regression test exactly", () => {
+  it("generateInsights: with fx omitted, matches the pre-existing mixed-fixture regression test", () => {
     const insights = generateInsights([
       subscription({ id: "adobe", name: "Adobe Creative Cloud", category: "productivity", serviceSlug: "adobe-creative-cloud", price: { amountMinor: 5499, currency: "USD" } }),
       subscription({ id: "figma", name: "Figma", category: "productivity", serviceSlug: "figma", price: { amountMinor: 1500, currency: "USD" } }),
@@ -294,7 +295,7 @@ describe("insightsEngine — FX conversion (Phase 5.2 gap fix)", () => {
     ]);
     expect(insights.length).toBeGreaterThan(1);
     expect(insights.at(-1)?.type).toBe("spend_summary");
-    expect(getTotalSavingOpportunity(insights)).toBeGreaterThan(0);
+    expect(insights.some((insight) => (insight.savingAmount ?? 0) > 0)).toBe(true);
   });
 });
 

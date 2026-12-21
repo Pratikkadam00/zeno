@@ -101,7 +101,7 @@ const METHOD = [
   },
   {
     t: "Cancel, then verify",
-    b: "One tap opens the service's cancellation guide with its known traps marked. Then Zeno keeps watching: nothing is marked cancelled until the renewal date passes with no new charge in your receipts or statements. A charge that turns up anyway is flagged."
+    b: "Follow the guide and cancel with your provider. After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending."
   }
 ];
 
@@ -223,7 +223,7 @@ const PLANS: Plan[] = [
     name: "Free",
     blurb: "Enough to find and stop the charges you forgot. It stays free.",
     meta: "No card required",
-    features: ["Track up to 10 subscriptions", "7 / 3 / day-of renewal reminders", "Cancellation guides + verification", "Insights, encrypted on device"],
+    features: ["Track up to 10 subscriptions", "7 / 3 / day-of renewal reminders", "Cancellation guides and follow-up", "Insights and spend coach"],
     price: { free: true },
     billed: "Free forever"
   },

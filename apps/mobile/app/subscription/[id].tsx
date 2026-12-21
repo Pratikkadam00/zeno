@@ -1,15 +1,19 @@
+import { BillingSource } from "../../src/components/BillingSource";
 import { findServiceBySlug } from "@zeno/service-catalog";
-import type { BillingCycle, Subscription } from "@zeno/shared";
+import { CURRENCY_CODES, monthlyAmount, withEntryCurrencies, type BillingCycle, type CurrencyCode, type Subscription } from "@zeno/shared";
 import { router, Stack, useLocalSearchParams } from "expo-router";
-import { ActionSheetIOS, Alert, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActionSheetIOS, Alert, Share, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useMemo, useState } from "react";
 import { AppModal } from "../../src/security/AppModal";
 import { useSubscriptionStore, type SubscriptionNotificationSettings } from "../../src/data/subscription-store";
-import { cancelNotificationsForSubscription, scheduleRenewalNotificationsWithPreferences } from "../../src/notifications/notificationService";
+import { cancelNotificationsForSubscription } from "../../src/notifications/notificationService";
 import { currencySymbol, formatMoney } from "../../src/utils/format";
+import { clientExport } from "../../src/utils/csv-export";
 import { isIsoDay } from "../../src/utils/iso-day";
+import { amountTextToMinor, minorToAmountText, parseRenewalDay } from "../../src/utils/manual-entry";
 import { formatDaysLabel, formatShortDate, getDaysRemaining } from "../../src/utils/subscription-ui";
+import { useCancellationCheckDue } from "../../src/utils/use-cancellation-check-due";
 import { AlertTriangle, Bell, BellOff, ChevronLeft, CircleCheck, Clock, MoreHorizontal } from "lucide-react-native";
 import { Button, Card, ColumnHeads, Input, LedgerLine, SectionHead, ServiceAvatar, Stamp } from "../../src/components/zeno";
 import { useZenoTheme } from "../../src/theme/theme-provider";
@@ -74,36 +78,28 @@ function buildChargeHistory(sub: Subscription): { date: string; amountMinor: num
   const createdMs = Date.parse(sub.createdAt);
   const nowMs = Date.now();
 
+  // A receipt can predate setup. Only inferred entries need the tracking cutoff.
+  if (sub.lastChargedDate) {
+    if (refDate.getTime() > nowMs) return [];
+    if (refDate.getTime() < createdMs) {
+      return [{ date: formatShortDate(ref), amountMinor: sub.price.amountMinor }];
+    }
+  }
+
   // Walk back to the most recent charge on or before today.
   let k = 0;
   while (chargeBefore(refDate, sub.billingCycle, k).getTime() > nowMs && k < 120) k += 1;
 
   const entries: { date: string; amountMinor: number }[] = [];
-  for (let cursor = chargeBefore(refDate, sub.billingCycle, k); cursor.getTime() >= createdMs && entries.length < 12 && k < 240; cursor = chargeBefore(refDate, sub.billingCycle, ++k)) {
+  for (let cursor = chargeBefore(refDate, sub.billingCycle, k); cursor.getTime() >= createdMs && cursor.getTime() <= nowMs && entries.length < 12 && k < 240; cursor = chargeBefore(refDate, sub.billingCycle, ++k)) {
     entries.push({ date: formatShortDate(cursor.toISOString()), amountMinor: sub.price.amountMinor });
   }
   return entries;
 }
 
-function toNotificationSubscription(subscription: { id: string; name: string; price: { amountMinor: number; currency: string }; nextRenewalDate?: string; billingCycle?: BillingCycle }) {
-  return { id: subscription.id, name: subscription.name, amount: subscription.price.amountMinor / 100, currency: subscription.price.currency, nextRenewalDate: subscription.nextRenewalDate ?? "", billingCycle: subscription.billingCycle };
-}
-
 const billingCycleOptions: BillingCycle[] = ["weekly", "monthly", "quarterly", "annual", "trial", "unknown"];
 
 // ─── Screen ──────────────────────────────────────────────────────────────────
-
-/**
- * F188: "Verified cancelled — no charge found" only once the date a charge
- * would have come has passed. Before it, nothing can have been found, and a
- * self-report is never the end state (UX Architecture, the cancel flow); a
- * charge can be reported at any time. With no date at all the automatic check
- * can never run, so it's the user's call.
- */
-function canConfirmStopped(sub: Subscription): boolean {
-  const checkDate = sub.cancellationVerifyBy ?? sub.nextRenewalDate;
-  return checkDate === undefined || Date.parse(checkDate) <= Date.now();
-}
 
 export default function SubscriptionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -111,6 +107,7 @@ export default function SubscriptionDetailScreen() {
   const styles = useMemo(() => createStyles(theme), [theme]);
   const {
     subscriptions,
+    priceHistory,
     notificationSettings,
     updateNotificationSettings,
     updateSubscription,
@@ -122,14 +119,27 @@ export default function SubscriptionDetailScreen() {
   } = useSubscriptionStore();
 
   const subscription = subscriptions.find((item) => item.id === id);
+  const checkDue = useCancellationCheckDue(subscription);
+  const [deferredRenewal, setDeferredRenewal] = useState<string>();
   const [menuVisible, setMenuVisible]         = useState(false);
   const [isEditing, setIsEditing]             = useState(false);
   const [notesModalVisible, setNotesModal]    = useState(false);
   const [draftNote, setDraftNote]             = useState("");
+  const [clientOnly, setClientOnly] = useState(false);
+  const [client, setClient] = useState("");
+  const [projectEnd, setProjectEnd] = useState("");
+  const [reimbursable, setReimbursable] = useState(false);
   const [editedName, setEditedName]           = useState(subscription?.name ?? "");
-  const [amount, setAmount]                   = useState(subscription ? (subscription.price.amountMinor / 100).toFixed(2) : "0.00");
+  const [amount, setAmountText]               = useState(subscription ? minorToAmountText(subscription.price.amountMinor) : "0.00");
+  // C01: the currency can be corrected here (an older entry may have been
+  // saved as dollars when it was rupees). The amount is never converted: after
+  // a currency change the person confirms the number, or types the real one.
+  const [editCurrency, setEditCurrency]       = useState<CurrencyCode>(subscription?.price.currency ?? "USD");
+  const [amountNeedsCheck, setAmountNeedsCheck] = useState(false);
   const [billingCycle, setBillingCycle]       = useState<BillingCycle>(subscription?.billingCycle ?? "monthly");
   const [renewalDate, setRenewalDate]         = useState(subscription?.nextRenewalDate?.slice(0, 10) ?? "");
+  // Set by a save the date blocked, so its reason then shows under the field too.
+  const [renewalDateTried, setRenewalDateTried] = useState(false);
 
   // ── Not found ──
   if (!subscription) {
@@ -160,7 +170,14 @@ export default function SubscriptionDetailScreen() {
   const settings = notificationSettings[sub.id] ?? { sevenDay: true, threeDay: true, dayOf: true };
   const chargeHistory = buildChargeHistory(sub);
   const annualMinor = formatAnnualEquivalent(sub.price.amountMinor, sub.billingCycle);
-  const annualSaving = annualMinor !== null && service?.defaultAnnualPrice && sub.billingCycle === "monthly"
+  // Each recorded price in the currency it was recorded in (a correction from
+  // USD to INR must not repaint the old dollar row as rupees).
+  const prices = withEntryCurrencies(priceHistory[sub.id] ?? [], sub.price.currency);
+  // C01: what a non-monthly plan averages per month. A planning figure, shown
+  // beside the real charge and labelled as an average: ₹499 a year is ₹499 on
+  // the renewal date, not ₹41.58 twelve times.
+  const monthlyEquivalentMinor = annualMinor !== null && sub.billingCycle !== "monthly" ? monthlyAmount(sub) : null;
+  const annualSaving = annualMinor !== null && service?.defaultAnnualPrice && service.defaultAnnualPrice.currency === sub.price.currency && sub.billingCycle === "monthly"
     ? annualMinor - service.defaultAnnualPrice.amountMinor
     : null;
 
@@ -189,12 +206,32 @@ export default function SubscriptionDetailScreen() {
   // which came before storage had loaded when the page was opened at a cold
   // start (a notification, a link): the form then showed no name, $0.00 and
   // no date for a subscription that had all three.
-  function startEditing() {
+  function startEditing(projectOnly = false) {
+    setClientOnly(projectOnly);
+    setClient(sub.project?.client ?? "");
+    setProjectEnd(sub.project?.endDate ?? "");
+    setReimbursable(sub.project?.reimbursable ?? false);
     setEditedName(sub.name);
-    setAmount((sub.price.amountMinor / 100).toFixed(2));
+    setAmountText(minorToAmountText(sub.price.amountMinor));
+    setEditCurrency(sub.price.currency);
+    setAmountNeedsCheck(false);
     setBillingCycle(sub.billingCycle);
     setRenewalDate(sub.nextRenewalDate?.slice(0, 10) ?? "");
+    setRenewalDateTried(false);
     setIsEditing(true);
+  }
+
+  /** Typing an amount is the person stating it in the currency shown. */
+  function setAmount(text: string) {
+    setAmountText(text);
+    setAmountNeedsCheck(false);
+  }
+
+  function chooseCurrency(next: CurrencyCode) {
+    if (next === editCurrency) return;
+    setEditCurrency(next);
+    // Back to the saved currency with the saved amount: nothing to confirm.
+    setAmountNeedsCheck(!(next === sub.price.currency && amountTextToMinor(amount) === sub.price.amountMinor));
   }
 
   // F160: a paused plan's menu offers Resume (the pause used to be one-way).
@@ -221,39 +258,86 @@ export default function SubscriptionDetailScreen() {
     }
   }
 
+  function shareClient() {
+    if (!sub.project) return;
+    const { count, csv } = clientExport(subscriptions, sub.project.client);
+    Alert.alert("Share client CSV?", `${sub.project.client} · ${count} plan(s). Includes prices, dates and reimbursement flags. Personal notes are excluded.`, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Share CSV", onPress: () => {
+        void Share.share({ message: csv, title: "Zeno client subscriptions" })
+          .catch(() => Alert.alert("Couldn’t share the CSV", "Try again from this subscription."));
+      } }
+    ]);
+  }
+
+  /** Why the edited renewal date can't be saved, or null. Only a changed date is checked. */
+  function renewalDateProblem(): string | null {
+    const savedRenewalDay = sub.nextRenewalDate?.slice(0, 10) ?? "";
+    if (renewalDate.trim() === savedRenewalDay) return null;
+    const check = parseRenewalDay(renewalDate);
+    if (check.ok) return null;
+    if (check.problem === "missing") {
+      return `Zeno can't remove a renewal date. Type the next renewal, or cancel the edit to keep ${savedRenewalDay}.`;
+    }
+    if (check.problem === "in_the_past") return "The next renewal can't be in the past. Use today or a later date.";
+    return "Use a real date in the YYYY-MM-DD format, e.g. 2026-08-01.";
+  }
+
   function saveEdit() {
-    const amountMinorValue = Math.round(Number.parseFloat(amount || "0") * 100);
-    if (!(amountMinorValue > 0)) {
-      Alert.alert("Enter a price", "The monthly/renewal amount must be greater than $0.");
+    if (clientOnly && projectEnd && !isIsoDay(projectEnd)) {
+      Alert.alert("Check the project end date", "Enter a real date in YYYY-MM-DD format.");
       return;
     }
-    let nextRenewalDate = sub.nextRenewalDate;
-    if (renewalDate) {
-      // A renewal date carries day-of-intent only, so store it as a UTC day:
-      // every consumer (roll-forward, reminders, trial guardian) does UTC-day
-      // math, and the previous local `T09:00:00` serialization shifted the
-      // stored day back by one for users in UTC+10..+14.
-      // F115: a REAL day only; Date.parse alone accepted "2026-02-30" as 2 March.
-      if (!isIsoDay(renewalDate)) {
-        Alert.alert("Check the renewal date", "Use a real date in the YYYY-MM-DD format, e.g. 2026-08-01.");
-        return;
-      }
-      nextRenewalDate = new Date(`${renewalDate}T00:00:00.000Z`).toISOString();
+    if (clientOnly && !client.trim() && (projectEnd || reimbursable)) {
+      Alert.alert("Enter a client name", "Add a client or clear the project details.");
+      return;
     }
+    if (clientOnly) {
+      updateSubscription(sub.id, {
+        project: client.trim() ? { client: client.trim(), endDate: projectEnd || undefined, reimbursable } : null
+      });
+      setIsEditing(false);
+      return;
+    }
+    // Read from the text exactly; parseFloat took "1,99" as 1 and rounded through a float.
+    const amountMinorValue = amountTextToMinor(amount);
+    if (amountMinorValue === null) {
+      Alert.alert("Enter a price", `Type the amount in ${editCurrency} as a number greater than zero, like 499 or 19.99.`);
+      return;
+    }
+    if (amountNeedsCheck) {
+      Alert.alert("Check the amount", `You changed the currency to ${editCurrency}. Confirm that ${amount.trim()} is what you pay in ${editCurrency}, or type the real amount. Zeno does not convert it.`);
+      return;
+    }
+    // C01 review 04/05: a CHANGED date passes the add screen's rules (a real
+    // day, today or later in the person's own day); an unchanged one, even an
+    // older record's past date, is left exactly as stored. A blank date is
+    // refused: the update keeps the old date for a missing one, so a cleared
+    // field used to save silently with the old schedule still in place.
+    // Stored as a UTC day (F115, F182), like the add screen and imports.
+    const renewalProblem = renewalDateProblem();
+    if (renewalProblem) {
+      setRenewalDateTried(true);
+      Alert.alert("Check the renewal date", renewalProblem);
+      return;
+    }
+    // Only a date the person changed is written. The form shows the display
+    // copy (an old date rolled forward to its next occurrence), and saving that
+    // back used to overwrite the stored date on an unrelated edit.
+    const renewalCheck = renewalDate.trim() !== (sub.nextRenewalDate?.slice(0, 10) ?? "") ? parseRenewalDay(renewalDate) : null;
     updateSubscription(sub.id, {
       name: editedName.trim() || sub.name,
       amountMinor: amountMinorValue,
+      ...(editCurrency !== sub.price.currency ? { currency: editCurrency } : {}),
       billingCycle,
-      nextRenewalDate
+      ...(renewalCheck?.ok ? { nextRenewalDate: renewalCheck.iso } : {})
     });
     setIsEditing(false);
   }
 
-  async function toggleNotification(key: keyof SubscriptionNotificationSettings, value: boolean) {
-    const nextSettings = { ...settings, [key]: value };
+  function toggleNotification(key: Exclude<keyof SubscriptionNotificationSettings, "keptRenewal">, value: boolean) {
+    // The root scheduler applies the master switch, quiet hours and per-item preferences together.
     updateNotificationSettings(sub.id, { [key]: value });
-    updateSubscription(sub.id, {});
-    await scheduleRenewalNotificationsWithPreferences(toNotificationSubscription(sub), nextSettings);
   }
 
   function saveNote() {
@@ -282,7 +366,7 @@ export default function SubscriptionDetailScreen() {
               <ChevronLeft size={22} color={theme.primary} strokeWidth={2} />
               <Text style={styles.backText}>Back</Text>
             </Pressable>
-            <Text style={styles.navTitle} numberOfLines={1}>{isEditing ? "Edit subscription" : sub.name}</Text>
+            <Text style={styles.navTitle} numberOfLines={1}>{isEditing ? clientOnly ? "Client work" : "Edit subscription" : sub.name}</Text>
             {isEditing ? (
               // Spacer balancing the back button so the title stays centered —
               // the single save affordance is the button at the form's end.
@@ -300,6 +384,7 @@ export default function SubscriptionDetailScreen() {
                  fixed at creation; editing changes this subscription's own
                  fields only. ── */
             <View style={{ paddingHorizontal: 16, paddingBottom: 40, rowGap: 12 }}>
+              {!clientOnly ? <>
               <Card>
                 <Input
                   label="Name"
@@ -312,12 +397,38 @@ export default function SubscriptionDetailScreen() {
               <Card>
                 <Input
                   label="Price"
-                  prefix={currencySymbol(sub.price.currency)}
+                  prefix={currencySymbol(editCurrency)}
                   mono
                   keyboardType="decimal-pad"
                   value={amount}
                   onChangeText={setAmount}
                 />
+                <Text style={[styles.editLabel, { marginTop: 12 }]}>Currency</Text>
+                <View style={styles.cycleRow} accessibilityRole="radiogroup">
+                  {CURRENCY_CODES.map((code) => (
+                    <Pressable
+                      key={code}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: editCurrency === code }}
+                      accessibilityLabel={`Currency ${code}`}
+                      onPress={() => chooseCurrency(code)}
+                      style={[styles.cyclePill, editCurrency === code && styles.cyclePillActive]}
+                    >
+                      <Text style={[styles.cycleText, editCurrency === code && styles.cycleTextActive]}>{code}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                {amountNeedsCheck ? (
+                  <View style={{ marginTop: 12, gap: 8 }} accessibilityLiveRegion="polite">
+                    <Text style={styles.urgencySub}>
+                      You changed the currency to {editCurrency}. Zeno does not convert amounts. Is {amount.trim()} what you pay in {editCurrency}?
+                    </Text>
+                    <Button variant="secondary" size="md" accessibilityLabel={`Yes, the amount is in ${editCurrency}`} onPress={() => setAmountNeedsCheck(false)}>
+                      {`Yes, ${amountTextToMinor(amount) !== null ? formatMoney(amountTextToMinor(amount)!, editCurrency) : `${amount.trim()} ${editCurrency}`}`}
+                    </Button>
+                    <Text style={styles.urgencySub}>Or type the amount you pay in {editCurrency}.</Text>
+                  </View>
+                ) : null}
               </Card>
 
               <Card>
@@ -344,10 +455,29 @@ export default function SubscriptionDetailScreen() {
                   hint="YYYY-MM-DD"
                   value={renewalDate}
                   onChangeText={setRenewalDate}
+                  error={renewalDateTried ? renewalDateProblem() ?? undefined : undefined}
                   placeholder="2026-08-01"
                 />
               </Card>
 
+              </> : (
+              <Card>
+                <View style={{ gap: 12 }}>
+                  <Text style={styles.urgencyTitle}>Project details</Text>
+                  <Input label="Client name" value={client} onChangeText={setClient} placeholder="Studio North" />
+                  <Input label="Project end date" value={projectEnd} onChangeText={setProjectEnd} placeholder="YYYY-MM-DD" />
+                  <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                    <Text style={styles.urgencyTitle}>Reimbursable</Text>
+                    <Switch accessibilityLabel="Mark as reimbursable" value={reimbursable} onValueChange={setReimbursable} />
+                  </View>
+                  <Text style={styles.urgencySub}>The end date is for review only. Renewals and budget totals stay unchanged.</Text>
+                  {sub.project ? <Button variant="ghost" size="md" onPress={() => {
+                    setClient(""); setProjectEnd(""); setReimbursable(false);
+                  }}>Remove client details</Button> : null}
+                </View>
+              </Card>
+
+              )}
               <Button variant="primary" size="lg" fullWidth onPress={saveEdit}>
                 Save changes
               </Button>
@@ -385,12 +515,10 @@ export default function SubscriptionDetailScreen() {
                 </View>
                 <Text style={styles.amountPeriod}>{billingSuffix(sub.billingCycle)}</Text>
 
-                {/* A verified cancellation is the app's ONE celebration: the
-                    stamp lands, and the amount above is struck through. */}
                 {sub.status === "cancelled" ? (
                   <View style={{ marginTop: 14 }}>
-                    <Stamp tone="verified" size="md" angle={7} sub={annualMinor !== null ? `SAVED ${formatMoney(annualMinor, sub.price.currency)}/YR` : undefined} animate>
-                      Verified
+                    <Stamp tone="neutral" size="md" angle={7} animate>
+                      Cancelled
                     </Stamp>
                   </View>
                 ) : null}
@@ -402,14 +530,18 @@ export default function SubscriptionDetailScreen() {
                   <View style={styles.verifyTop}>
                     <Clock size={20} color={theme.secondary} strokeWidth={2} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.verifyTitle}>Cancellation pending verification</Text>
-                      <Text style={styles.verifyBody}>We&apos;ll confirm there&apos;s no charge around {formatShortDate(sub.cancellationVerifyBy ?? sub.nextRenewalDate)}.</Text>
+                      <Text style={styles.verifyTitle}>{checkDue ? "Check your statement" : "Cancellation pending"}</Text>
+                      <Text style={styles.verifyBody}>
+                        {checkDue
+                          ? "Did you find another charge? If you’re unsure, leave this pending and check again later."
+                          : `Check your statement after ${formatShortDate(sub.cancellationVerifyBy ?? sub.nextRenewalDate)} and record the result here.`}
+                      </Text>
                     </View>
                   </View>
                   <View style={styles.verifyActions}>
-                    {canConfirmStopped(sub) ? (
+                    {checkDue ? (
                       <Pressable accessibilityRole="button" style={[styles.verifyBtn, { backgroundColor: theme.success }]} onPress={() => markVerifiedCancelled(sub.id)}>
-                        <Text style={[styles.verifyBtnText, { color: theme.onPrimary }]}>Confirm it stopped</Text>
+                        <Text style={[styles.verifyBtnText, { color: theme.onPrimary }]}>I found no charge</Text>
                       </Pressable>
                     ) : null}
                     <Pressable accessibilityRole="button" style={[styles.verifyBtn, { backgroundColor: theme.dangerSurface }]} onPress={() => markStillCharging(sub.id)}>
@@ -437,8 +569,8 @@ export default function SubscriptionDetailScreen() {
                   <View style={styles.verifyTop}>
                     <CircleCheck size={20} color={theme.success} strokeWidth={2} />
                     <View style={{ flex: 1 }}>
-                      <Text style={styles.verifyTitle}>Verified cancelled</Text>
-                      <Text style={styles.verifyBody}>{annualMinor !== null ? `No charge found. You're saving ${formatMoney(annualMinor, sub.price.currency)}/yr.` : "No charge found."}</Text>
+                      <Text style={styles.verifyTitle}>Marked cancelled</Text>
+                      <Text style={styles.verifyBody}>Check your statement or billing account to confirm payments stopped.</Text>
                     </View>
                   </View>
                 </View>
@@ -465,7 +597,7 @@ export default function SubscriptionDetailScreen() {
                         Renews {daysRemaining === 0 ? "" : "in "}{formatDaysLabel(daysRemaining)}
                       </Text>
                       <Text style={styles.urgencySub}>
-                        {formatMoney(sub.price.amountMinor, sub.price.currency)} will be charged on {formatShortDate(sub.nextRenewalDate)}
+                        {formatMoney(sub.price.amountMinor, sub.price.currency)} expected on {formatShortDate(sub.nextRenewalDate)}
                       </Text>
                     </View>
                     <Pressable
@@ -477,6 +609,14 @@ export default function SubscriptionDetailScreen() {
                       <Text style={styles.urgencyCancelText}>Cancel</Text>
                     </Pressable>
                   </View>
+                  {sub.nextRenewalDate && settings.keptRenewal !== sub.nextRenewalDate && deferredRenewal !== sub.nextRenewalDate ? (
+                    <View style={{ gap: 8, padding: 14 }}>
+                      <Text style={styles.urgencyTitle}>Would you renew {sub.name}?</Text>
+                      <Text style={styles.urgencySub}>Keep dismisses this review for one renewal. Your reminders stay the same.</Text>
+                      <Button variant="secondary" size="md" onPress={() => updateNotificationSettings(sub.id, { keptRenewal: sub.nextRenewalDate })}>Keep</Button>
+                      <Button variant="ghost" size="md" onPress={() => setDeferredRenewal(sub.nextRenewalDate)}>Review later</Button>
+                    </View>
+                  ) : null}
                 </View>
               ) : null}
 
@@ -493,11 +633,14 @@ export default function SubscriptionDetailScreen() {
                 />
                 <LedgerLine label="Billing cycle" value={getCycleName(sub.billingCycle)} />
                 <LedgerLine label="Per year" sub={annualMinor !== null ? "AT CURRENT RATE" : "NO SET CYCLE"} value={annualMinor !== null ? formatMoney(annualMinor, sub.price.currency) : "—"} />
+                {monthlyEquivalentMinor !== null ? (
+                  <LedgerLine label="Monthly equivalent" sub="AN AVERAGE, NOT A CHARGE" value={formatMoney(monthlyEquivalentMinor, sub.price.currency)} />
+                ) : null}
                 {annualSaving !== null && annualSaving > 0 ? (
                   // money-positive — the one green figure on this page
                   <LedgerLine
-                    label="Save if annual"
-                    sub="SWITCH TO ANNUAL"
+                    label="Yearly difference"
+                    sub="CATALOG ESTIMATE"
                     value={formatMoney(annualSaving, sub.price.currency)}
                     valueColor={theme.stampVerified}
                     strong
@@ -505,12 +648,25 @@ export default function SubscriptionDetailScreen() {
                 ) : null}
               </View>
 
+              {prices.length > 1 ? (
+                <>
+                  <SectionHead>Recorded prices</SectionHead>
+                  <View style={{ paddingHorizontal: 20 }}>
+                    <Text style={styles.urgencySub}>Latest {Math.min(5, prices.length)} entries in Zeno. Dates show when you recorded a price.</Text>
+                    {prices.slice(-5).reverse().map((point, index) => (
+                      <LedgerLine key={point.at + index} label={point.at.slice(0, 10)}
+                        sub={point.currencyChanged ? "CURRENCY CORRECTED" : point.cycleChanged ? "CYCLE CHANGED" : undefined}
+                        value={formatMoney(point.amountMinor, point.currency)} />
+                    ))}
+                  </View>
+                </>
+              ) : null}
               {/* CHARGE HISTORY — the ledger table */}
               <SectionHead
                 right={
                   chargeHistory.length > 0 ? (
                     <Text style={{ fontFamily: fonts.mono.regular, fontSize: 9.5, letterSpacing: 1, color: theme.quietText }}>
-                      {chargeHistory.length} ENTRIES
+                      {chargeHistory.length} {chargeHistory.length === 1 ? "ENTRY" : "ENTRIES"}
                     </Text>
                   ) : undefined
                 }
@@ -520,16 +676,18 @@ export default function SubscriptionDetailScreen() {
               {chargeHistory.length === 0 ? (
                 <View style={{ paddingHorizontal: 20, paddingTop: 6 }}>
                   <Text style={{ fontFamily: fonts.sans.regular, fontSize: 13.5, color: theme.quietText, lineHeight: 20 }}>
-                    No charges logged yet. Each one prints here as it happens — honest history, not sample data.
+                    No charges logged yet. Estimates start when you begin tracking this subscription.
                   </Text>
                 </View>
               ) : (
                 <View style={{ paddingHorizontal: 20 }}>
-                  {!sub.lastChargedDate ? (
+                  {sub.lastChargedDate ? (
+                    <Text style={styles.urgencySub}>Last recorded charge on {sub.lastChargedDate.slice(0, 10)}. Earlier dates are estimates. Amounts use your current price.</Text>
+                  ) : (
                     <Text style={{ fontFamily: fonts.mono.regular, fontSize: 9.5, letterSpacing: 0.8, color: theme.quietText, paddingBottom: 6 }}>
                       ESTIMATED FROM YOUR BILLING CYCLE
                     </Text>
-                  ) : null}
+                  )}
                   <ColumnHeads left="DATE" right="AMOUNT" style={{ paddingHorizontal: 0, paddingBottom: 6 }} />
                   {chargeHistory.map((entry, index) => (
                     <LedgerLine
@@ -541,13 +699,31 @@ export default function SubscriptionDetailScreen() {
                 </View>
               )}
 
+              <Text style={styles.sectionLabel}>BILLED THROUGH</Text>
+              <View style={[styles.groupCard, { padding: 16 }]}>
+                <BillingSource subscription={sub} onChange={route => updateSubscription(sub.id, { billedThrough: route })} />
+              </View>
+
+              <Text style={styles.sectionLabel}>CLIENT WORK</Text>
+              <View style={[styles.groupCard, { padding: 16, gap: 10 }]}>
+                {sub.project ? <>
+                  <Text style={styles.urgencyTitle}>{sub.project.client}</Text>
+                  <Text style={styles.urgencySub}>{sub.project.reimbursable ? "Reimbursable" : "Not reimbursable"}{sub.project.endDate ? ` · Ends ${sub.project.endDate}` : ""}</Text>
+                  {sub.project.endDate && sub.nextRenewalDate && sub.status === "active" && sub.nextRenewalDate.slice(0, 10) > sub.project.endDate ? (
+                    <Text style={styles.urgencyTitle}>Next renewal falls after the project ends.</Text>
+                  ) : null}
+                  <Button variant="secondary" size="md" onPress={shareClient}>Export client CSV</Button>
+                </> : null}
+                <Button variant="ghost" size="md" onPress={() => startEditing(true)}>{sub.project ? "Edit client details" : "Add client details"}</Button>
+              </View>
+
               {/* Notifications */}
               <Text style={styles.sectionLabel}>NOTIFICATIONS</Text>
               <View style={styles.groupCard}>
                 {[
                   { label: "7-day reminder", sub2: "Reminder before renewal week", key: "sevenDay" as const, value: settings.sevenDay },
                   { label: "3-day reminder", sub2: "Final warning before charge",  key: "threeDay" as const, value: settings.threeDay },
-                  { label: "Charge day alert", sub2: "Confirmation when charged",  key: "dayOf"    as const, value: settings.dayOf }
+                  { label: "Charge day alert", sub2: "Reminder on the expected renewal date",  key: "dayOf"    as const, value: settings.dayOf }
                 ].map((row, i, arr) => (
                   <View key={row.key}>
                     <View style={styles.notifRow}>

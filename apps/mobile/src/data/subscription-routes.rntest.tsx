@@ -23,6 +23,7 @@ jest.mock("./subscription-store", () => ({
   useSubscriptionStore: () => ({
     subscriptions: mockStore.subscriptions,
     notificationSettings: {},
+    priceHistory: {},
     updateNotificationSettings: jest.fn(),
     updateSubscription: jest.fn(),
     deleteSubscription: jest.fn(),

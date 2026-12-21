@@ -50,8 +50,34 @@ export async function writeAppMeta(db: ZenoDatabase, key: string, value: string)
 // so existing installs (user_version 0) re-run it once harmlessly, then advance.
 const MIGRATIONS: { version: number; up: (db: ZenoDatabase) => Promise<void> }[] = [
   { version: 1, up: migrationV1 },
-  { version: 2, up: migrationV2 }
+  { version: 2, up: migrationV2 },
+  { version: 3, up: migrationV3 },
+  { version: 4, up: migrationV4 }
 ];
+
+async function migrationV3(db: ZenoDatabase): Promise<void> {
+  const hasBiller = async () => (await db.getAllAsync<{ name: string }>("PRAGMA table_info(subscriptions)"))
+    .some(column => column.name === "billed_through");
+  if (await hasBiller()) return;
+  try {
+    await db.execAsync("ALTER TABLE subscriptions ADD COLUMN billed_through TEXT");
+  } catch (error) {
+    // A concurrent open may already have run this exact ALTER.
+    if (!(error instanceof Error && /duplicate column name: billed_through/i.test(error.message)) && !(await hasBiller())) throw error;
+  }
+}
+
+async function migrationV4(db: ZenoDatabase): Promise<void> {
+  const columns = await db.getAllAsync<{ name: string }>("PRAGMA table_info(subscriptions)");
+  for (const name of ["client_tag", "project_end", "reimbursable"]) {
+    if (columns.some(column => column.name === name)) continue;
+    try {
+      await db.execAsync(`ALTER TABLE subscriptions ADD COLUMN ${name} ${name === "reimbursable" ? "INTEGER" : "TEXT"}`);
+    } catch (error) {
+      if (!(error instanceof Error && error.message.toLowerCase().includes("duplicate column name: " + name))) throw error;
+    }
+  }
+}
 
 export async function runMigrations(db: ZenoDatabase): Promise<void> {
   // WAL is a persisted connection/journal setting; harmless to set on every open.

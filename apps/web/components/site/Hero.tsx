@@ -173,12 +173,12 @@ export function Hero() {
   const finishCancelled = (name: string, next: string[]) => {
     setPhase((p) => ({ ...p, [name]: "cancelled" }));
     const t = totalsAfter(next);
-    say(`${name} cancelled, verifying next statement. Monthly total ${t.total} dollars, ${t.yearly} dollars a year back.`);
+    say(`${name} cancellation pending, check your next statement. Monthly total ${t.total} dollars, ${t.yearly} dollars a year back.`);
     later(
       name,
       () => {
         setPhase((p) => (p[name] ? { ...p, [name]: "verified" } : p));
-        say(`${name} verified cancelled, no new charge at renewal.`);
+        say(`${name} renewal date reached, check your statement.`);
       },
       4200
     );
@@ -261,8 +261,7 @@ export function Hero() {
               </span>
             </h1>
             <p className={`${styles.heroSub} ${styles.heroPrint}`} style={dvar(0.34)}>
-              Zeno finds your subscriptions in the receipts and statements you already have, warns you before each renewal, and marks a cancellation done
-              only when the renewal date passes with no new charge. No bank login required.
+              See upcoming renewals, follow cancellation guides and check your statement after the renewal date. No bank login required.
             </p>
             <div className={`${styles.heroFormWrap} ${styles.heroPrint}`} style={dvar(0.46)}>
               <WaitlistForm />
@@ -301,10 +300,10 @@ export function Hero() {
                         {off ? (
                           <span className={styles.auditVerified}>
                             {ph === "verified"
-                              ? "VERIFIED CANCELLED · NO NEW CHARGE AT RENEWAL"
+                              ? "CHECK DUE · REVIEW YOUR STATEMENT"
                               : ph === "running"
                                 ? "RUNNING THE CANCEL FLOW…"
-                                : "CANCELLED · VERIFYING NEXT STATEMENT"}
+                                : "PENDING · CHECK AFTER RENEWAL"}
                           </span>
                         ) : (
                           s.meta
@@ -343,8 +342,7 @@ export function Hero() {
               </div>
             </div>
             <p className={`${styles.auditNote} ${styles.heroPrint}`} style={dvar(1)}>
-              SAMPLE LEDGER. FLIP A SWITCH OFF TO SEE THE CANCEL FLOW, TRAPS INCLUDED. IN THE APP, A CANCELLATION COUNTS AS VERIFIED ONLY WHEN ITS
-              RENEWAL DATE PASSES WITH NO NEW CHARGE IN THE RECEIPTS OR STATEMENTS YOU SCAN OR IMPORT.
+              SAMPLE LEDGER. IN THE APP, CHECK YOUR STATEMENT AFTER RENEWAL AND RECORD THE RESULT YOURSELF.
             </p>
           </div>
         </div>

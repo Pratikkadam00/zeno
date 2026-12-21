@@ -215,7 +215,7 @@ describe("mutations", () => {
   it("addSubscription: random id, sensible defaults, settings + price history, persisted", async () => {
     const { result } = await mounted([]);
     let id = "";
-    act(() => { id = result.current.addSubscription({ name: "Netflix", category: "entertainment", amountMinor: 1549, billingCycle: "monthly", serviceSlug: "netflix" }); });
+    act(() => { id = result.current.addSubscription({ name: "Netflix", category: "entertainment", amountMinor: 1549, currency: "USD", billingCycle: "monthly", serviceSlug: "netflix" }); });
     expect(id).toBe("sub_uuid-1");
     const added = result.current.subscriptions.find((s) => s.id === id)!;
     expect(added).toMatchObject({ price: { amountMinor: 1549, currency: "USD" }, status: "active", source: "manual", version: 1 });
@@ -232,7 +232,7 @@ describe("mutations", () => {
     let id = "";
     act(() => {
       id = result.current.addSubscription({
-        name: "Gym", category: "health", amountMinor: 4000, billingCycle: "monthly",
+        name: "Gym", category: "health", amountMinor: 4000, currency: "USD", billingCycle: "monthly",
         notes: "Family plan", notificationSettings: { sevenDay: false, threeDay: true, dayOf: false }
       });
     });
@@ -244,8 +244,8 @@ describe("mutations", () => {
   it("two adds in one event both land (refs, not render snapshots)", async () => {
     const { result } = await mounted([]);
     act(() => {
-      result.current.addSubscription({ name: "A", category: "other", amountMinor: 1, billingCycle: "monthly" });
-      result.current.addSubscription({ name: "B", category: "other", amountMinor: 2, billingCycle: "monthly" });
+      result.current.addSubscription({ name: "A", category: "other", amountMinor: 1, currency: "USD", billingCycle: "monthly" });
+      result.current.addSubscription({ name: "B", category: "other", amountMinor: 2, currency: "USD", billingCycle: "monthly" });
     });
     expect(result.current.subscriptions.map((s) => s.name)).toEqual(["B", "A"]);
   });
@@ -261,6 +261,61 @@ describe("mutations", () => {
     expect(JSON.parse(mockMeta.get("price.history.v1")!).a).toHaveLength(2);
     act(() => result.current.updateSubscription("a", {}));
     expect(result.current.subscriptions.find((s) => s.id === "a")).toMatchObject({ name: "New", version: 4 });
+    expect(result.current.priceHikes).toHaveLength(0);
+    act(() => result.current.updateSubscription("a", { amountMinor: 1500 }));
+    expect(result.current.priceHikes[0]).toMatchObject({ previousMinor: 1200, currentMinor: 1500 });
+  });
+
+  it("C01: a new subscription is saved in the currency it was given, never a default", async () => {
+    const { result } = await mounted([]);
+    let id = "";
+    act(() => { id = result.current.addSubscription({ name: "Lumen Gym", category: "health", amountMinor: 49_900, currency: "INR", billingCycle: "annual", nextRenewalDate: iso(150) }); });
+    expect(mockRows.get(id)?.price).toEqual({ amountMinor: 49_900, currency: "INR" });
+  });
+
+  it("C01: correcting an older entry's currency keeps the amount, marks the history, and is not a price rise", async () => {
+    // The old defect's shape: ₹499 a year, saved as USD 499.
+    const { result } = await mounted([sub({ id: "gym", billingCycle: "annual", price: { amountMinor: 49_900, currency: "USD" } })]);
+    act(() => result.current.updateSubscription("gym", { currency: "INR" }));
+    const gym = result.current.subscriptions.find((s) => s.id === "gym")!;
+    expect(gym.price).toEqual({ amountMinor: 49_900, currency: "INR" });
+    expect(gym.version).toBe(2);
+    const history = JSON.parse(mockMeta.get("price.history.v1")!).gym;
+    // The original entry stays; the correction is added after it, marked.
+    expect(history).toHaveLength(2);
+    expect(history[0]).toEqual({ at: expect.any(String), amountMinor: 49_900 });
+    expect(history[1]).toMatchObject({ amountMinor: 49_900, currencyChanged: true, currency: "INR", previousCurrency: "USD" });
+    expect(history[1]).not.toHaveProperty("cycleChanged");
+    expect(result.current.priceHikes).toEqual([]);
+  });
+
+  it("C01: a correction that also changes the number (USD 6 was really INR 499) is still not a price rise", async () => {
+    const { result } = await mounted([sub({ id: "gym", price: { amountMinor: 600, currency: "USD" } })]);
+    act(() => result.current.updateSubscription("gym", { currency: "INR", amountMinor: 49_900 }));
+    expect(result.current.subscriptions.find((s) => s.id === "gym")!.price).toEqual({ amountMinor: 49_900, currency: "INR" });
+    expect(result.current.priceHikes).toEqual([]);
+    // A real rise afterwards, in the same currency, is one.
+    act(() => result.current.updateSubscription("gym", { amountMinor: 59_900 }));
+    expect(result.current.priceHikes[0]).toMatchObject({ previousMinor: 49_900, currentMinor: 59_900 });
+  });
+
+  it("C01: a currency and cycle changed together carry both marks; the same currency again is no change", async () => {
+    const { result } = await mounted([sub({ id: "a", price: { amountMinor: 1000, currency: "USD" } })]);
+    act(() => result.current.updateSubscription("a", { currency: "USD" }));
+    expect(mockMeta.get("price.history.v1")).toBeUndefined();
+    act(() => result.current.updateSubscription("a", { currency: "EUR", billingCycle: "annual", amountMinor: 9000 }));
+    expect(JSON.parse(mockMeta.get("price.history.v1")!).a.at(-1)).toMatchObject({ amountMinor: 9000, cycleChanged: true, currencyChanged: true, currency: "EUR", previousCurrency: "USD" });
+  });
+
+  it("C01: changing the reporting (home) currency never rewrites what a subscription was charged in", async () => {
+    const { result } = await mounted([
+      sub({ id: "inr", price: { amountMinor: 49_900, currency: "INR" } }),
+      sub({ id: "usd", price: { amountMinor: 2_000, currency: "USD" } })
+    ]);
+    const before = result.current.subscriptions.map((s) => ({ id: s.id, price: s.price, version: s.version }));
+    for (const home of ["INR", "EUR", "USD"] as const) act(() => result.current.setHomeCurrency(home));
+    expect(result.current.subscriptions.map((s) => ({ id: s.id, price: s.price, version: s.version }))).toEqual(before);
+    expect(repo.upsertSubscription).not.toHaveBeenCalled();
   });
 
   it("updating an unknown id or an unknown id's price changes nothing", async () => {
@@ -328,7 +383,15 @@ describe("mutations", () => {
     expect(status()).toBe("attention");
   });
 
-  it("requestCancellation: pending, re-check at the next real renewal, or in 34 days without one", async () => {
+  it("keeps today's renewal as the date to check after", async () => {
+    const now = new Date();
+    const date = new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())).toISOString();
+    const { result } = await mounted([sub({ id: "today", nextRenewalDate: date })]);
+    act(() => result.current.requestCancellation("today"));
+    expect(result.current.subscriptions[0]?.cancellationVerifyBy).toBe(date);
+  });
+
+  it("requestCancellation: pending, re-check at the next real renewal, or manually without one", async () => {
     const { result } = await mounted([sub({ id: "dated", nextRenewalDate: iso(10) }), sub({ id: "undated", nextRenewalDate: undefined })]);
     act(() => result.current.requestCancellation("dated"));
     const dated = result.current.subscriptions.find((s) => s.id === "dated")!;
@@ -336,20 +399,20 @@ describe("mutations", () => {
     expect(Date.parse(dated.cancellationVerifyBy!)).toBeGreaterThan(Date.now());
     act(() => result.current.requestCancellation("undated"));
     const undated = result.current.subscriptions.find((s) => s.id === "undated")!;
-    const days = (Date.parse(undated.cancellationVerifyBy!) - Date.now()) / DAY;
-    expect(days).toBeGreaterThan(33.9);
-    expect(days).toBeLessThan(34.1);
+    expect(undated.cancellationVerifyBy).toBeUndefined();
     act(() => result.current.requestCancellation("missing"));
     expect(result.current.subscriptions).toHaveLength(2);
   });
 
-  it("runCancellationVerification resolves only due pending cancellations: charged → attention, not → cancelled", async () => {
+  it("flags only recorded later charges and leaves missing or inconclusive evidence pending", async () => {
     const requestedAt = iso(-40);
     const { result } = await mounted([
       sub({ id: "charged", status: "pending", cancellationRequestedAt: requestedAt, cancellationVerifyBy: iso(-1), lastChargedDate: iso(-5) }),
       sub({ id: "clean", status: "pending", cancellationRequestedAt: requestedAt, cancellationVerifyBy: iso(-1) }),
       sub({ id: "clean-old-charge", status: "pending", cancellationRequestedAt: requestedAt, cancellationVerifyBy: iso(-1), lastChargedDate: iso(-50) }),
       sub({ id: "no-request-date", status: "pending", cancellationVerifyBy: iso(-1), lastChargedDate: iso(-5) }),
+      sub({ id: "future-charge", status: "pending", cancellationRequestedAt: requestedAt, cancellationVerifyBy: iso(-1), lastChargedDate: iso(2) }),
+      sub({ id: "same-time", status: "pending", cancellationRequestedAt: requestedAt, cancellationVerifyBy: iso(-1), lastChargedDate: requestedAt }),
       sub({ id: "not-due", status: "pending", cancellationRequestedAt: requestedAt, cancellationVerifyBy: iso(5) }),
       sub({ id: "no-verify-by", status: "pending" }),
       sub({ id: "active", status: "active" })
@@ -357,9 +420,9 @@ describe("mutations", () => {
     act(() => result.current.runCancellationVerification());
     const status = (id: string) => result.current.subscriptions.find((s) => s.id === id)!.status;
     expect(status("charged")).toBe("attention");
-    expect(status("clean")).toBe("cancelled");
-    expect(status("clean-old-charge")).toBe("cancelled");
-    expect(status("no-request-date")).toBe("attention");
+    for (const id of ["clean", "clean-old-charge", "no-request-date", "future-charge", "same-time"]) {
+      expect(status(id)).toBe("pending");
+    }
     expect(status("not-due")).toBe("pending");
     expect(status("no-verify-by")).toBe("pending");
     expect(status("active")).toBe("active");
@@ -434,7 +497,7 @@ describe("with no database (it failed to open)", () => {
     mockFetchRates.mockResolvedValue({ USD: 1, EUR: 0.9 });
     const { result } = renderHook(() => store.useSubscriptionStore(), { wrapper });
     await waitFor(() => expect(result.current.exchangeRatesAvailable).toBe(true));
-    act(() => { result.current.addSubscription({ name: "A", category: "other", amountMinor: 100, billingCycle: "monthly" }); });
+    act(() => { result.current.addSubscription({ name: "A", category: "other", amountMinor: 100, currency: "USD", billingCycle: "monthly" }); });
     act(() => result.current.updateSubscription("sub_netflix", { amountMinor: 99_999 }));
     act(() => result.current.updateNotificationSettings("sub_netflix", { dayOf: false }));
     act(() => result.current.setQuietHours({ enabled: true }));

@@ -4,9 +4,10 @@ import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, 
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useEffect, useMemo, useState, type ComponentType } from "react";
 import { useAuthStore } from "../src/auth/authStore";
-import { getLegalUrls } from "../src/config/site";
+import { getFeedbackMailto, getLegalUrls } from "../src/config/site";
 import { openExternalUrl } from "../src/utils/external-link";
 import { freeTrialOf } from "../src/billing/free-trial";
+import { pendingSatisfied, readAccessPending, writeAccessPending } from "../src/billing/access-pending";
 import { getOfferings, getPackagePrice, getTrialEligibility, purchaseFamily, purchaseLifetime, purchasePro, restorePurchases, type BillingPlan, type ProBillingPeriod, type ZenoOfferings } from "../src/billing/revenueCat";
 import { useZenoTheme } from "../src/theme/theme-provider";
 import type { ThemeTokens } from "../src/theme/tokens";
@@ -124,6 +125,27 @@ export default function PaywallScreen() {
   const [purchasedPlan, setPurchasedPlan]       = useState<BillingPlan | null>(null);
   const [trialEligibility, setTrialEligibility] = useState<Record<string, number>>({});
   const [error, setError]                       = useState<string | null>(null);
+  const [awaitingAccess, setAwaitingAccessState] = useState<"pro" | "family" | null>(null);
+  const currentPlan = useAuthStore((state) => state.plan);
+  // C05: the pending state is kept on the phone, so closing and reopening the
+  // paywall cannot lead to a second checkout for one plan (access-pending.ts).
+  const setAwaitingAccess = (next: "pro" | "family" | null) => {
+    setAwaitingAccessState(next);
+    void writeAccessPending(next);
+  };
+  useEffect(() => {
+    let live = true;
+    void readAccessPending().then((pending) => {
+      if (!live || !pending) return;
+      if (pendingSatisfied(pending, currentPlan)) void writeAccessPending(null);
+      else setAwaitingAccessState(pending);
+    });
+    return () => {
+      live = false;
+    };
+    // Read once, on open: the plan at that moment decides.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -135,7 +157,7 @@ export default function PaywallScreen() {
         const eligibility = await getTrialEligibility(ids);
         if (mounted) setTrialEligibility(eligibility);
       })
-      .catch((loadError) => { if (mounted) setError(getErrorMessage(loadError)); })
+      .catch(() => { if (mounted) setError("Live prices are unavailable. Check the final price in your store before confirming."); })
       .finally(() => { if (mounted) setIsLoadingOfferings(false); });
     return () => { mounted = false; };
   }, []);
@@ -218,7 +240,7 @@ export default function PaywallScreen() {
     setError(null);
     try {
       const plan = await purchaseFamily();
-      finishPurchase(plan);
+      finishPurchase(plan, "family");
     } catch (purchaseError) {
       if (!isPurchaseCancelled(purchaseError)) setError(getErrorMessage(purchaseError));
     } finally {
@@ -231,11 +253,16 @@ export default function PaywallScreen() {
     setError(null);
     try {
       const plan = await restorePurchases();
-      setPlan(plan);
       if (plan === "free") {
         setError("No active Zeno subscription was found on this store account.");
         return;
       }
+      setPlan(plan);
+      if (awaitingAccess === "family" && plan !== "family") {
+        setError("Pro is active, but Family access is still pending.");
+        return;
+      }
+      if (awaitingAccess) setAwaitingAccess(null);
       showSuccessToast(`Restored Zeno ${plan}.`);
       closePaywall();
     } catch (restoreError) {
@@ -245,17 +272,38 @@ export default function PaywallScreen() {
     }
   }
 
-  function finishPurchase(plan: BillingPlan) {
-    setPlan(plan);
-    // F137: the store took the purchase but RevenueCat reports no active plan
-    // (e.g. an entitlement not attached to the product). It said "Zeno Pro is
-    // active" regardless.
-    if (plan === "free") {
-      setError("The store completed the purchase, but Zeno Pro isn't active on this account yet. Try Restore purchases in a moment.");
+  function finishPurchase(plan: BillingPlan, expected: "pro" | "family" = "pro") {
+    if (plan !== "free") setPlan(plan);
+    if (plan === "free" || (expected === "family" && plan !== "family")) {
+      setAwaitingAccess(expected);
       return;
     }
     showSuccessToast(`Zeno ${plan === "family" ? "Family" : "Pro"} is active.`);
     setPurchasedPlan(plan);
+  }
+
+  if (awaitingAccess) {
+    return (
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
+        <ScrollView contentContainerStyle={[styles.successScreen, { flexGrow: 1, flex: undefined }]}>
+          <Text accessibilityRole="header" style={styles.successTitle}>Access pending</Text>
+          <Text style={styles.successBody}>
+            The store completed checkout, but your {awaitingAccess === "family" ? "Family" : "Pro"} access isn’t active yet. Don’t buy again. Restore purchases with the same store account.
+          </Text>
+          {error ? <Text accessibilityRole="alert" style={styles.errorText}>{error}</Text> : null}
+          <Pressable accessibilityRole="button" disabled={isPurchasing} style={styles.successBtn} onPress={() => void handleRestore()}>
+            <Text style={styles.successBtnText}>{isPurchasing ? "Restoring…" : "Restore purchases"}</Text>
+          </Pressable>
+          <Text style={styles.successBody}>Still waiting? Contact Zeno with the plan and purchase date. Leave out payment details.</Text>
+          <Pressable accessibilityRole="link" onPress={() => void openExternalUrl(getFeedbackMailto())}>
+            <Text selectable style={styles.footerLink}>{getFeedbackMailto().slice(7)}</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" style={{ padding: 16 }} onPress={closePaywall}>
+            <Text style={styles.footerLink}>Close</Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    );
   }
 
   // ── Success state ──
@@ -265,9 +313,9 @@ export default function PaywallScreen() {
         <Sparkles size={48} color={theme.primary} strokeWidth={2} />
         <Text style={styles.successTitle}>{purchasedPlan === "family" ? "Welcome to Family" : "Welcome to Pro"}</Text>
         <Text style={styles.successBody}>
-          You now have access to everything.{"\n"}Time to find what you can cancel.
+          Your plan is active. Continue where you left off.
         </Text>
-        <Pressable accessibilityRole="button" style={styles.successBtn} onPress={() => router.replace("/dashboard")}>
+        <Pressable accessibilityRole="button" style={styles.successBtn} onPress={closePaywall}>
           <Text style={styles.successBtnText}>Get Started</Text>
         </Pressable>
       </SafeAreaView>

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ActivityIndicator, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
-import { createSpendSummary, monthlyAmount, monthlyAmountIn } from "@zeno/shared";
+import { monthlyAmount, monthlyAmountIn } from "@zeno/shared";
 import { PenLine } from "lucide-react-native";
 import { Button } from "../src/components/zeno";
 import { fonts } from "../src/theme/zeno";
 import { getAiCoaching, type AiCoaching } from "../src/api/client";
+import { buildCoachRequest, describeCoverage } from "../src/coach/coach-request";
 import { useBudgetStore } from "../src/data/budget-store";
 import { useSubscriptionStore } from "../src/data/subscription-store";
 import { budgetStatus, computeBudgetForecast } from "../src/finance/budget";
@@ -36,6 +37,16 @@ export default function CoachScreen() {
 
   const [ai, setAi] = useState<AiCoaching | null>(null);
   const [loadingAi, setLoadingAi] = useState(true);
+  const activeCount = subscriptions.filter(item => item.status === "active").length;
+  // C02: the AI request is built once, from one eligible set (src/coach/coach-request.ts):
+  // the rows, the total, the count on screen and the insight lines all come from it.
+  const eligibility = useMemo(
+    () => buildCoachRequest(subscriptions, homeCurrency, fx?.rates, budgetConfig.capMinor),
+    [subscriptions, homeCurrency, fx, budgetConfig.capMinor]
+  );
+  // The request as text: the effect below runs when what would be SENT changes,
+  // not whenever the store hands back a new array with the same contents.
+  const requestKey = eligibility.request ? JSON.stringify(eligibility.request) : null;
 
   // Deterministic, budget-aware coaching that needs no AI key: forecast vs cap,
   // and the cheapest cuts that get the user back under.
@@ -70,54 +81,32 @@ export default function CoachScreen() {
 
   useEffect(() => {
     let active = true;
+    // Whatever the request is now, an answer to an earlier one is not shown.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAi(null);
     // Consent gate (P2.2): the coach must never transmit the subscription list
-    // to the server until the user has explicitly opted in. Until then, clear
-    // any stale AI result and show only the on-device deterministic sections.
-    if (!aiConsented) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setAi(null);
+    // to the server until the user has explicitly opted in. Nothing eligible
+    // means nothing is sent either (C02).
+    if (!aiConsented || requestKey === null) {
       setLoadingAi(false);
       return () => { active = false; };
     }
     // Deliberate: this kicks off an async fetch, so the loading flag must
     // flip synchronously at the start of the effect, not in a derived value.
     setLoadingAi(true);
-    // Gmail-derived data must not flow to a third-party AI model (Google API
-    // Services User Data Policy, Limited Use). Exclude email-sourced items from
-    // the transmitted payload — and recompute the total from the same filtered
-    // set so the transmitted aggregate can't leak a Gmail-derived amount either.
-    // The on-device sections below still use the full portfolio.
-    const shareable = subscriptions.filter((subscription) => subscription.status === "active" && subscription.source !== "email");
-    const shareableSubscriptions = shareable.map((subscription) => ({
-      name: subscription.name,
-      category: subscription.category,
-      monthlyMinor: monthlyAmount(subscription),
-      billingCycle: subscription.billingCycle
-    }));
-    const shareableTotalMinor = shareableSubscriptions.reduce((sum, subscription) => sum + (subscription.monthlyMinor ?? 0), 0);
-    // Insights are recomputed over the SAME shareable set — the store's
-    // spendSummary.insights is built from the full portfolio and its titles/
-    // bodies embed subscription names and amounts (e.g. "Check annual pricing
-    // for Netflix"), which would re-introduce Gmail-derived data into the
-    // transmitted payload that payload.subscriptions above just excluded.
-    const shareableSummary = createSpendSummary(shareable, new Date(), fx);
-    const payload = {
-      totalMonthlyMinor: shareableTotalMinor,
-      currency: homeCurrency,
-      subscriptions: shareableSubscriptions,
-      insights: shareableSummary.insights.map((insight) => ({ title: insight.title, body: insight.body })),
-      ...(budgetConfig.capMinor != null ? { budgetCapMinor: budgetConfig.capMinor } : {})
-    };
-    void getAiCoaching(payload)
+    // Gmail-derived data stays out (Google API Services User Data Policy,
+    // Limited Use), and so does anything that cannot be stated in the home
+    // currency: see buildCoachRequest.
+    void getAiCoaching(JSON.parse(requestKey))
       // On any non-ok result (offline / server / auth) fall back to the on-device
-      // deterministic sections below — same graceful degradation as before, now
-      // without collapsing every failure into an ambiguous null.
+      // deterministic sections below. An answer that arrives after consent was
+      // withdrawn or the data changed is dropped (`active`).
       .then((result) => { if (active) setAi(result.ok ? result.data : null); })
       .finally(() => { if (active) setLoadingAi(false); });
     return () => { active = false; };
-  }, [aiConsented, subscriptions, homeCurrency, fx, budgetConfig.capMinor]);
+  }, [aiConsented, requestKey]);
 
-  const aiActive = ai?.source === "ai";
+  const aiActive = aiConsented && requestKey !== null && ai?.source === "ai";
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.background }}>
@@ -128,12 +117,17 @@ export default function CoachScreen() {
           <Text style={{ color: theme.mutedText, marginTop: 6, fontSize: 16 }}>
             {!aiConsented
               ? "Deterministic insights, computed entirely on your device."
+              : requestKey === null
+                ? "No active subscriptions are eligible for AI coaching, so nothing is sent. Your on-device insights are still available."
               : aiActive
                 ? "Personalized coaching from your configured AI model, grounded in your subscriptions."
                 : loadingAi
                   ? "Asking your AI coach for personalized coaching."
                   // F142: told users to "add an AI key on the server"; also shown offline.
                   : "Personalized coaching isn't available right now. These insights are computed on your device."}
+          </Text>
+          <Text style={{ color: theme.mutedText, marginTop: 6 }}>
+            {describeCoverage(eligibility, activeCount)}
           </Text>
           <Text style={{ color: theme.quietText, marginTop: 6, fontSize: 12 }}>
             General information, not financial advice.
@@ -239,7 +233,7 @@ export default function CoachScreen() {
                   <Text style={{ color: theme.mutedText, marginTop: 8, lineHeight: 21 }}>{rec.detail}</Text>
                   {rec.estimatedMonthlySavingsLabel ? (
                     <Text style={{ color: theme.secondary, marginTop: 8, fontWeight: "800" }}>
-                      Potential savings: {rec.estimatedMonthlySavingsLabel}
+                      AI estimate, not a saving: {rec.estimatedMonthlySavingsLabel}
                     </Text>
                   ) : null}
                 </Surface>
@@ -270,9 +264,11 @@ export default function CoachScreen() {
                 <Surface key={`${insight.kind}-${insight.title}`}>
                   <Text style={{ color: theme.text, fontSize: 17, fontWeight: "900" }}>{insight.title}</Text>
                   <Text style={{ color: theme.mutedText, marginTop: 8, lineHeight: 21 }}>{insight.body}</Text>
+                  {/* C03: only the annual-pricing line carries a figure, and it is
+                      a scenario ("if annual billing saves 18%"), so it says so. */}
                   {insight.estimatedMonthlyImpactMinor ? (
                     <Text style={{ color: theme.secondary, marginTop: 8, fontWeight: "800" }}>
-                      Potential impact: {money(insight.estimatedMonthlyImpactMinor)}/mo
+                      A scenario, not a saving: about {money(insight.estimatedMonthlyImpactMinor)}/mo
                     </Text>
                   ) : null}
                 </Surface>

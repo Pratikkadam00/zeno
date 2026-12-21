@@ -38,6 +38,7 @@ type Transaction = {
   date: Date;
   description: string;
   amount: number;
+  currency: CurrencyCode;
 };
 
 type ColumnMap = {
@@ -45,15 +46,40 @@ type ColumnMap = {
   description: number;
   amount?: number | undefined;
   debit?: number | undefined;
+  currency?: number;
 };
 
-// Finding F18: every detection was labelled USD. That is right for the five US
-// bank formats recognised below (the format itself says USD), and unfounded for
-// a "Generic" file. A Generic file now takes the currency its own amount cells
-// show (€, £, ₹, Rs., CA$, A$ or an ISO code); with bare numbers only, it takes
-// `fallbackCurrency`, which the app passes as the user's home currency.
+export class StatementCurrencyError extends Error {}
+
+// A statement may bill the same merchant in two currencies. Infer a default
+// only for bare amounts. Explicit codes and symbols belong to individual rows.
 // Required, so no caller can silently fall back to USD again.
-export function parseCSV(csvContent: string, fallbackCurrency: CurrencyCode): CSVParseResult {
+type DateOrder = "DMY" | "MDY";
+export class StatementDateError extends Error {}
+export class AmbiguousStatementDate extends StatementDateError {}
+
+const numericDate = /^(\d{1,2})[-/](\d{1,2})[-/](\d{2}|\d{4})(?:[T ].*)?$/;
+
+function statementOrder(rows: string[][], index: number, selected?: DateOrder): DateOrder | undefined {
+  let order = selected;
+  let example = "";
+  for (const row of rows) {
+    const match = numericDate.exec(row[index]?.trim() ?? "");
+    if (!match || !parseDay(match[0])) continue;
+    const a = Number(match[1]), b = Number(match[2]);
+    if (a <= 12 && b <= 12) {
+      if (a !== b && !example) example = `${match[1]}/${match[2]}/${match[3]}`;
+      continue;
+    }
+    const inferred = a > 12 ? "DMY" : "MDY";
+    if (order && order !== inferred) throw new StatementDateError("This file mixes date formats. Use YYYY-MM-DD for all dates and try again.");
+    order = inferred;
+  }
+  if (!order && example) throw new AmbiguousStatementDate(example);
+  return order;
+}
+
+export function parseCSV(csvContent: string, fallbackCurrency: CurrencyCode, selected?: DateOrder): CSVParseResult {
   const rows = parseCsvRows(csvContent).filter((row) => row.some((cell) => cell.trim().length > 0));
   if (rows.length === 0) {
     return { subscriptions: [], totalRows: 0, chargeCount: 0, detectedFormat: "Unknown" };
@@ -62,14 +88,19 @@ export function parseCSV(csvContent: string, fallbackCurrency: CurrencyCode): CS
   const header = rows[0].map((cell) => cell.trim());
   const detectedFormat = detectFormat(header);
   const columnMap = getColumnMap(header, detectedFormat);
+  const currencyIndex = header.findIndex(cell => /^(?:transaction )?currency(?: code)?$/i.test(cell));
+  if (currencyIndex >= 0) columnMap.currency = currencyIndex;
+  const moneyHeaders = [columnMap.amount, columnMap.debit].map(index => index === undefined ? "" : header[index]);
+  const defaultCurrency = currencyEvidence(moneyHeaders.join(" ")) ??
+    (detectedFormat === "Generic" || detectedFormat === "Citi" ? fallbackCurrency : "USD");
+  const order = statementOrder(rows.slice(1), columnMap.date, selected);
   const transactions = rows
     .slice(1)
-    .map((row) => parseTransaction(row, columnMap))
+    .map((row) => parseTransaction(row, columnMap, defaultCurrency, order))
     .filter((transaction): transaction is Transaction => Boolean(transaction));
-  const currency = fileCurrency(detectedFormat, rows.slice(1), columnMap, fallbackCurrency);
 
   return {
-    subscriptions: detectRecurringSubscriptions(transactions, currency),
+    subscriptions: detectRecurringSubscriptions(transactions),
     totalRows: Math.max(0, rows.length - 1),
     chargeCount: transactions.length,
     detectedFormat
@@ -103,7 +134,7 @@ function getColumnMap(header: string[], format: BankFormat): ColumnMap {
 
   const lowered = header.map((cell) => cell.toLowerCase());
   const date = firstColumn(lowered, ["transaction date", "posting date", "posted date", "date"]);
-  const description = firstColumn(lowered, ["description", "merchant", "name"]);
+  const description = firstColumn(lowered, ["description", "merchant", "name", "narration", "particulars"]);
   const amount = firstColumn(lowered, ["amount"]);
   const debit = firstColumn(lowered, ["debit", "withdrawal"]);
 
@@ -117,8 +148,8 @@ function getColumnMap(header: string[], format: BankFormat): ColumnMap {
   };
 }
 
-function parseTransaction(row: string[], columns: ColumnMap): Transaction | null {
-  const date = parseDate(row[columns.date]);
+function parseTransaction(row: string[], columns: ColumnMap, fallback: CurrencyCode, order?: DateOrder): Transaction | null {
+  const date = parseDate(row[columns.date], order);
   if (!date) {
     return null;
   }
@@ -134,7 +165,14 @@ function parseTransaction(row: string[], columns: ColumnMap): Transaction | null
     return null;
   }
 
-  return { date, description, amount };
+  const code = columns.currency === undefined ? "" : row[columns.currency]?.trim().toUpperCase() ?? "";
+  const declared = currencyEvidence(code);
+  const cell = columns.debit !== undefined && (parseMoney(row[columns.debit]) ?? 0) > 0 ? columns.debit : columns.amount;
+  const marker = currencyEvidence(cell === undefined ? "" : row[cell] ?? "");
+  if (code && (!declared || (marker && declared !== marker))) {
+    throw new StatementCurrencyError("Check the Currency column. Use matching USD, INR, GBP, EUR, CAD or AUD amounts.");
+  }
+  return { date, description, amount, currency: declared ?? marker ?? fallback };
 }
 
 function parseChargeAmount(row: string[], columns: ColumnMap): number | null {
@@ -156,16 +194,10 @@ function parseChargeAmount(row: string[], columns: ColumnMap): number | null {
   return null;
 }
 
-function fileCurrency(format: BankFormat, dataRows: string[][], columns: ColumnMap, fallback: CurrencyCode): CurrencyCode {
-  if (format !== "Generic") return "USD";
-  const moneyCells = dataRows.flatMap((row) => [columns.amount, columns.debit].map((index) => (index === undefined ? "" : row[index] ?? "")));
-  return currencyEvidence(moneyCells.join(" ")) ?? fallback;
-}
-
-function detectRecurringSubscriptions(transactions: Transaction[], currency: CurrencyCode): ParsedSubscription[] {
+function detectRecurringSubscriptions(transactions: Transaction[]): ParsedSubscription[] {
   const grouped = new Map<string, Transaction[]>();
   for (const transaction of transactions) {
-    const key = slugify(transaction.description);
+    const key = `${transaction.currency}:${slugify(transaction.description)}`;
     grouped.set(key, [...(grouped.get(key) ?? []), transaction]);
   }
 
@@ -195,7 +227,7 @@ function detectRecurringSubscriptions(transactions: Transaction[], currency: Cur
     parsed.push({
       name: service?.name ?? lastCharge.description,
       amount: Number(averageAmount.toFixed(2)),
-      currency,
+      currency: lastCharge.currency,
       billingCycle,
       lastCharged: lastCharge.date.toISOString(),
       nextRenewal: nextRenewal.toISOString(),
@@ -232,7 +264,7 @@ function detectCycle(transactions: Transaction[]): ParsedSubscription["billingCy
 function dedupe(subscriptions: ParsedSubscription[]): ParsedSubscription[] {
   const grouped = new Map<string, ParsedSubscription>();
   for (const subscription of subscriptions) {
-    const key = slugify(subscription.serviceId ?? subscription.name);
+    const key = `${subscription.currency}:${slugify(subscription.serviceId ?? subscription.name)}`;
     const current = grouped.get(key);
     if (!current || confidenceRank(subscription.confidence) > confidenceRank(current.confidence) || subscription.amount > current.amount) {
       grouped.set(key, subscription);
@@ -268,8 +300,13 @@ function cleanDescription(description: string): string {
 
 // F21: a strict UTC day. `Date.parse` kept "02/30/2026" as 2 March and read
 // "01/05/2026" as local midnight, a day early once stored as UTC on a UTC+ device.
-function parseDate(value: string | undefined): Date | null {
-  return value ? parseDay(value) : null;
+function parseDate(value: string | undefined, order?: DateOrder): Date | null {
+  if (!value) return null;
+  const parts = numericDate.exec(value.trim());
+  if (!parts || !order) return parseDay(value);
+  const year = parts[3]!.length === 2 ? "20" + parts[3] : parts[3];
+  const [day, month] = order === "DMY" ? [parts[1], parts[2]] : [parts[2], parts[1]];
+  return parseDay(`${year}-${month}-${day}`);
 }
 
 function parseMoney(value: string | undefined): number | null {

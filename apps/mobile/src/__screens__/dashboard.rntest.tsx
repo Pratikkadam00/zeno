@@ -92,14 +92,14 @@ describe("Ledger tab, seed data", () => {
     }
   });
 
-  it("F108: the seed data's only insight is the spend summary (not previewed), so no empty 'Ways to save' heading", async () => {
+  it("F108: the seed data's only insight is the spend summary (not previewed), so no empty 'Things to review' heading", async () => {
     expect(generateInsights(seedSubscriptions).map((i) => i.type)).toEqual(["spend_summary"]);
     await show(<DashboardScreen />);
-    expect(screen.queryByText("Ways to save")).toBeNull();
+    expect(screen.queryByText("Things to review")).toBeNull();
   });
 });
 
-describe("Ledger tab, ways to save", () => {
+describe("Ledger tab, things to review (C03: no savings total)", () => {
   type El = { props: Record<string, unknown>; parent: El | null };
   const buttonAround = (el: El) => {
     let node: El | null = el;
@@ -107,16 +107,11 @@ describe("Ledger tab, ways to save", () => {
     return node!;
   };
 
-  it("two services in one category: the saving and each insight are named buttons that open Insights", async () => {
+  it("two services in one category: each insight is a named button that opens Insights, and no total is claimed", async () => {
     resetFakes({ rows: [sub({ id: "a", name: "Netflix", category: "entertainment", price: { amountMinor: 2500, currency: "USD" } }), sub({ id: "b", name: "Max", category: "entertainment", price: { amountMinor: 2200, currency: "USD" } })] });
-    await show(<DashboardScreen />);
-    expect(screen.getByText("Ways to save")).toBeTruthy();
-    const saving = screen.getByRole("button", { name: /^You could save \$\d+ a month\. See how\.$/ });
-    const amount = /save \$(\d+)/.exec(String(saving.props.accessibilityLabel))![1];
-    expect(Number(amount)).toBeGreaterThan(20);
-    expect(screen.getByText(`$${amount}/mo`)).toBeTruthy();
-    fireEvent.press(saving);
-    expect(routerMock.push).toHaveBeenLastCalledWith("/analytics");
+    const r = await show(<DashboardScreen />);
+    expect(screen.getByText("Things to review")).toBeTruthy();
+    expect(JSON.stringify(r.toJSON())).not.toMatch(/You could save|Could stop paying|Ways to save/);
     const rows = screen.getAllByText("REVIEW").map((t) => buttonAround(t as unknown as El));
     expect(rows.length).toBeGreaterThan(0);
     for (const row of rows) {
@@ -125,7 +120,7 @@ describe("Ledger tab, ways to save", () => {
       fireEvent.press(row as never);
       expect(routerMock.push).toHaveBeenLastCalledWith("/analytics");
     }
-    press("See all Ways to save");
+    press("See all Things to review");
     expect(routerMock.push).toHaveBeenLastCalledWith("/analytics");
   });
 });
@@ -146,6 +141,17 @@ describe("Ledger tab, empty", () => {
 });
 
 describe("Ledger tab, needs attention", () => {
+  it("only asks for a statement check when the cancellation is due", async () => {
+    resetFakes({ rows: [
+      sub({ id: "due", name: "Pool", status: "pending", cancellationVerifyBy: iso(-1) }),
+      sub({ id: "later", name: "Box", status: "pending", cancellationVerifyBy: iso(3) })
+    ] });
+    await show(<DashboardScreen />);
+    expect(screen.queryByText("Check your statement for Box")).toBeNull();
+    press("Check your statement for Pool. Was there another charge after you requested cancellation?");
+    expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/due");
+  });
+
   it("a still-charging cancellation, a trial ending, and a price rise each get a row that leads to the right place", async () => {
     const charging = sub({ id: "sub_charging", name: "Hulu", status: "attention" });
     const trial = sub({ id: "sub_trial", name: "Max", billingCycle: "trial", nextRenewalDate: iso(3) });
@@ -158,7 +164,7 @@ describe("Ledger tab, needs attention", () => {
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/sub_charging");
     press("Max trial ends in 3 days. Converts to paid — cancel before then?");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/cancel/sub_trial");
-    press("Spotify went up 20%. $9.99 → $11.99/mo");
+    press(`Spotify went up 20%. $9.99 → $11.99/month · +$24.00/year · Recorded ${formatShortDate(iso(-5))}`);
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/sub_hiked");
   });
 

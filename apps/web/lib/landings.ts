@@ -45,7 +45,7 @@ export const LANDINGS: Landing[] = [
     path: "/subscription-tracker",
     metaTitle: "Subscription tracker app with no bank login",
     description:
-      "Zeno lists every subscription you pay for, from receipts and statements you control, and warns you before each renewal. No bank login required. Free for 10.",
+      "Zeno keeps one list of the subscriptions you pay, from receipts and statements you control, and can remind you before renewals. No bank login. Free for 10.",
     eyebrow: "Subscription tracker",
     h1: "A subscription tracker that starts from your receipts, not your bank login",
     lead:
@@ -151,7 +151,7 @@ export const LANDINGS: Landing[] = [
           "Pick the subscription. Zeno opens the guide for that service, with a direct link to its cancellation page.",
           "Follow the steps. Known traps, such as a retention offer or a pause button placed where you expect cancel, are pointed out before you reach them.",
           "Mark it cancelled. Zeno records the date and keeps the subscription on your list as pending.",
-          "Let the date pass. If the renewal date goes by with no new charge in the receipts or statements you scan or import, the cancellation is marked verified. If a charge appears anyway, Zeno flags it so you can follow it up."
+          "Save the confirmation email and note the date your next payment would have been due. After that date, compare the merchant name on your last receipt with the charges on your statement. If the statement does not yet cover the renewal date, leave the cancellation pending."
         ]
       },
       {
@@ -162,9 +162,9 @@ export const LANDINGS: Landing[] = [
         ]
       },
       {
-        heading: "Pending, verified, or flagged",
+        heading: "Checking a pending cancellation",
         paragraphs: [
-          "Once you mark a subscription cancelled, it stays on your list until Zeno knows how it ended. Pending means you have cancelled and the renewal date hasn't arrived. Verified means the date passed and no new charge appeared in the receipts or statements you scanned or imported. If a charge does turn up after you cancelled, Zeno flags it.",
+          "Reporting a cancellation leaves it pending. After the renewal date, open the subscription and check your statement. Select I found no charge to mark it cancelled, or I was charged again to flag it for follow-up.",
           "A flagged charge is worth dealing with quickly. Contact the service with the date you cancelled, which Zeno has kept, along with any confirmation email, and ask for that charge back. The sooner you ask, the easier it usually is."
         ]
       },
@@ -194,7 +194,7 @@ export const LANDINGS: Landing[] = [
       },
       {
         q: "How do I know a cancellation worked?",
-        a: "Zeno waits for the next renewal date. If no new charge appears by then in the receipts or statements you scan or import, it marks the cancellation verified. If one does appear, it flags it."
+        a: "Check the end date in your billing account and look for a new payment after that date. Open the subscription in Zeno to record what you found. The date alone cannot tell you whether a payment went through."
       },
       {
         q: "I cancelled, but I'm still being charged. What should I do?",

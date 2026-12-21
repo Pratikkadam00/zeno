@@ -1,5 +1,7 @@
 import type { Subscription } from "@zeno/shared";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { Pressable } from "react-native";
+import { useSubscriptionStore } from "../data/subscription-store";
 import CoachScreen from "../../app/coach";
 import { fakeStorage, renderScreen, resetFakes, unnamedControls } from "../test-support/screen-harness";
 
@@ -74,6 +76,12 @@ describe("coach, before consent", () => {
 });
 
 describe("coach, with consent", () => {
+  it("keeps email-only coaching local even with consent", async () => {
+    await open(GRANTED, ROWS.filter(row => row.source === "email"));
+    expect(screen.getByText("0 of 1 active subscription included in AI coaching. Left out: 1 from email imports.")).toBeTruthy();
+    expect(api.getAiCoaching).not.toHaveBeenCalled();
+    expect(screen.getByText("RULE-BASED INSIGHTS")).toBeTruthy();
+  });
   it("sends names, categories and monthly amounts, never an email-found subscription; shows the AI's advice", async () => {
     await open(GRANTED);
     const payload = api.getAiCoaching.mock.calls[0]![0];
@@ -83,7 +91,7 @@ describe("coach, with consent", () => {
     expect(payload.budgetCapMinor).toBeUndefined();
     expect(screen.getByText("Personalized coaching from your configured AI model, grounded in your subscriptions.")).toBeTruthy();
     expect(screen.getByText("Drop the gym.")).toBeTruthy();
-    expect(screen.getByText("Potential savings: $40/mo")).toBeTruthy();
+    expect(screen.getByText("AI estimate, not a saving: $40/mo")).toBeTruthy();
     expect(screen.getByText("Keep Box")).toBeTruthy();
     expect(screen.queryByText("RULE-BASED INSIGHTS")).toBeNull();
   });
@@ -119,6 +127,114 @@ describe("coach, with consent", () => {
     const r = await open(GRANTED);
     r.unmount();
     await act(async () => { answer({ ok: true, data: AI }); });
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("C02: one eligible set, stated in the home currency", () => {
+  // Fixed rates, as the store caches them: USD 1, INR 80.
+  const INDIA = {
+    ...GRANTED,
+    "fx.homeCurrency.v1": "INR",
+    "fx.rates.v1": JSON.stringify({ rates: { USD: 1, INR: 80 }, fetchedAt: "2026-10-10T11:00:00.000Z" })
+  };
+  const MIXED = [
+    sub({ id: "gym", name: "Gym", price: { amountMinor: 49_900, currency: "INR" } }),
+    sub({ id: "tool", name: "Design Tool", category: "productivity", price: { amountMinor: 2_000, currency: "USD" } })
+  ];
+
+  it("₹499 + $20 a month under INR: the serialized body says 209900 INR, the dollar row converted", async () => {
+    await open(INDIA, MIXED);
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
+    const body = JSON.parse(JSON.stringify(api.getAiCoaching.mock.calls[0]![0]));
+    expect(body.currency).toBe("INR");
+    expect(body.totalMonthlyMinor).toBe(209_900);
+    expect(body.subscriptions).toEqual([
+      { name: "Gym", category: "health", monthlyMinor: 49_900, billingCycle: "monthly" },
+      { name: "Design Tool", category: "productivity", monthlyMinor: 160_000, billingCycle: "monthly" }
+    ]);
+    expect(screen.getByText("2 of 2 active subscriptions included in AI coaching.")).toBeTruthy();
+  });
+
+  it("with no USD rate, only the rupee plan is sent, and the screen says what was left out and why", async () => {
+    await open({ ...INDIA, "fx.rates.v1": JSON.stringify({ rates: { INR: 80 }, fetchedAt: "2026-10-10T11:00:00.000Z" }) }, MIXED);
+    const body = api.getAiCoaching.mock.calls[0]![0];
+    expect(body.totalMonthlyMinor).toBe(49_900);
+    expect(JSON.stringify(body)).not.toContain("Design Tool");
+    expect(screen.getByText("1 of 2 active subscriptions included in AI coaching. Left out: 1 in another currency without an exchange rate.")).toBeTruthy();
+  });
+
+  it("when nothing can be stated in the home currency, nothing is sent and the screen says so", async () => {
+    await open({ ...INDIA, "fx.rates.v1": JSON.stringify({ rates: { INR: 80 }, fetchedAt: "2026-10-10T11:00:00.000Z" }) }, [MIXED[1]!]);
+    expect(api.getAiCoaching).not.toHaveBeenCalled();
+    expect(screen.getByText("No active subscriptions are eligible for AI coaching, so nothing is sent. Your on-device insights are still available.")).toBeTruthy();
+  });
+
+  it("trials and unknown schedules are not sent as zero-cost rows", async () => {
+    await open(GRANTED, [ROWS[0]!, sub({ id: "t", name: "Trialing", billingCycle: "trial" }), sub({ id: "u", name: "Mystery", billingCycle: "unknown" })]);
+    const body = api.getAiCoaching.mock.calls[0]![0];
+    expect(body.subscriptions.map((s: { name: string }) => s.name)).toEqual(["Gym"]);
+    expect(screen.getByText("1 of 3 active subscriptions included in AI coaching. Left out: 2 trials or unknown schedules.")).toBeTruthy();
+  });
+
+  it("notes and client details never leave the phone", async () => {
+    await open(GRANTED, [sub({ id: "f", name: "Figma", notes: "card ending 4242", project: { client: "Studio North", endDate: "2027-01-10", reimbursable: true } })]);
+    const sent = JSON.stringify(api.getAiCoaching.mock.calls[0]![0]);
+    for (const secret of ["4242", "Studio North", "2027-01-10"]) expect(sent).not.toContain(secret);
+  });
+
+  // Consent is withdrawn in Settings, and data changes anywhere: both through
+  // the same store the coach reads. This renders the coach beside two plain
+  // controls wired to that store, so the change reaches the SAME coach.
+  function CoachWithControls() {
+    const { setCoachAiConsent, addSubscription } = useSubscriptionStore();
+    return (
+      <>
+        <CoachScreen />
+        <Pressable accessibilityRole="button" accessibilityLabel="Withdraw consent" onPress={() => setCoachAiConsent("declined")} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Add a plan" onPress={() => addSubscription({ name: "New Plan", category: "other", amountMinor: 3_000, currency: "USD", billingCycle: "monthly", nextRenewalDate: "2026-11-01T00:00:00.000Z" })} />
+      </>
+    );
+  }
+  const openWithControls = async (meta: Record<string, string>) => {
+    resetFakes({ rows: ROWS });
+    for (const [k, v] of Object.entries(meta)) fakeStorage.meta.set(k, v);
+    return renderScreen(<CoachWithControls />, { settleMs: 500 });
+  };
+
+  it("consent withdrawn while a request is out: the late answer is never shown, and nothing more is sent", async () => {
+    let answer: (v: unknown) => void = () => {};
+    api.getAiCoaching.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+    await openWithControls(GRANTED);
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("Asking your AI coach…")).toBeTruthy();
+    await press("Withdraw consent");
+    expect(fakeStorage.meta.get("coach.aiConsent.v1")).toBe("declined");
+    expect(screen.queryByText("Asking your AI coach…")).toBeNull();
+    await act(async () => { answer({ ok: true, data: AI }); });
+    expect(screen.queryByText("Drop the gym.")).toBeNull();
+    expect(screen.getByText(/^AI coaching is off\./)).toBeTruthy();
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
+  });
+
+  it("an answer to an earlier request is dropped when the data changed before it arrived; the new data is asked about", async () => {
+    const answers: ((v: unknown) => void)[] = [];
+    api.getAiCoaching.mockImplementation(() => new Promise((resolve) => { answers.push(resolve); }));
+    await openWithControls(GRANTED);
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
+    await press("Add a plan");
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(2);
+    expect(JSON.stringify(api.getAiCoaching.mock.calls[1]![0])).toContain("New Plan");
+    await act(async () => { answers[0]!({ ok: true, data: { ...AI, summary: "Stale advice." } }); });
+    expect(screen.queryByText("Stale advice.")).toBeNull();
+    await act(async () => { answers[1]!({ ok: true, data: { ...AI, summary: "Fresh advice." } }); });
+    expect(screen.getByText("Fresh advice.")).toBeTruthy();
+  });
+
+  it("withdrawing consent sends nothing", async () => {
+    await openWithControls(GRANTED);
+    expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
+    await press("Withdraw consent");
     expect(api.getAiCoaching).toHaveBeenCalledTimes(1);
   });
 });

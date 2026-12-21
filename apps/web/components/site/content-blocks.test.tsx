@@ -33,7 +33,7 @@ describe("ComparePageCta", () => {
     render(<ComparePageCta title="Try Zeno instead" />);
     expect(screen.getByText("Try Zeno instead")).toBeTruthy();
     expect(screen.getByText(/Zeno is pre-launch/).textContent).toContain("Join the waitlist");
-    expect(screen.getByRole("button").textContent).toBe("Join waitlist→");
+    expect(screen.getByRole("button").textContent).toBe("Join the waitlist→");
     expect(screen.queryByRole("link")).toBeNull();
   });
 });

@@ -40,7 +40,7 @@ describe("buildRenewalTriggers — weekly ladder (P1.6)", () => {
       NOW
     );
     expect(triggers).toHaveLength(1);
-    expect(triggers[0]?.title).toContain("charged today");
+    expect(triggers[0]?.title).toContain("renewal due today");
   });
 
   it("keeps the full 3-reminder ladder for a monthly subscription", () => {
@@ -64,7 +64,7 @@ describe("buildRenewalTriggers — day-of fires ON the renewal day (P1.5)", () =
       undefined,
       NOW
     );
-    const dayOf = triggers.find((t) => t.title.includes("charged today"));
+    const dayOf = triggers.find((t) => t.title.includes("renewal due today"));
     expect(dayOf).toBeDefined();
     expect(dayOf!.fireAt.getDate()).toBe(20); // the renewal day, not the 19th
     expect(dayOf!.fireAt.getHours()).toBe(9);
@@ -79,7 +79,7 @@ describe("buildRenewalTriggers — day-of fires ON the renewal day (P1.5)", () =
       { enabled: true, startHour: 8, endHour: 6 },
       NOW
     );
-    const dayOf = triggers.find((t) => t.title.includes("charged today"));
+    const dayOf = triggers.find((t) => t.title.includes("renewal due today"));
     expect(dayOf).toBeDefined();
     expect(dayOf!.fireAt.getDate()).toBe(20); // clamped back to the renewal day
   });

@@ -108,7 +108,7 @@ export function Nav({ showAnalytics = false }: NavProps) {
         <div className={styles.navRight}>
           <ThemeToggle />
           <Link href="/#waitlist" className={`${styles.btn} ${styles.btnPrimary} ${styles.btnSm}`}>
-            Join waitlist
+            Join the waitlist
           </Link>
           <button
             type="button"
@@ -136,7 +136,7 @@ export function Nav({ showAnalytics = false }: NavProps) {
           </Link>
         ))}
         <Link href="/#waitlist" className={`${styles.btn} ${styles.btnPrimary}`} onClick={() => setOpen(false)}>
-          Join waitlist
+          Join the waitlist
         </Link>
       </div>
     </nav>

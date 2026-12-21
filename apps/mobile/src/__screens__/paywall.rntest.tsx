@@ -1,7 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Alert, Linking, Platform, ToastAndroid } from "react-native";
 import PaywallScreen from "../../app/paywall";
-import { renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
+import { fakeStorage, renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
 
 /**
  * P3.8e-2: the paywall (app/paywall.tsx). The billing module is faked with
@@ -26,11 +26,11 @@ jest.mock("../billing/revenueCat", () => ({
 }));
 jest.mock("../auth/authStore", () => {
   const { create } = jest.requireActual("zustand");
-  return { useAuthStore: create(() => ({ setPlan: jest.fn() })) };
+  return { useAuthStore: create(() => ({ plan: "free", setPlan: jest.fn() })) };
 });
 /* eslint-disable @typescript-eslint/no-require-imports */
 const rc = require("../billing/revenueCat") as Record<string, jest.Mock>;
-const { useAuthStore } = require("../auth/authStore") as { useAuthStore: { getState: () => { setPlan: jest.Mock } } };
+const { useAuthStore } = require("../auth/authStore") as { useAuthStore: { getState: () => { setPlan: jest.Mock }; setState: (s: object) => void } };
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 type Pkg = { identifier: string; product: { identifier: string; priceString: string; introPrice: unknown; defaultOption: unknown } };
@@ -117,7 +117,8 @@ describe("paywall, prices", () => {
   it("no store configured: the fallback prices, and an annual plan dearer than monthly claims no saving", async () => {
     rc.getOfferings!.mockRejectedValue(new Error("RevenueCat is not configured."));
     await open();
-    expect(screen.getByText("RevenueCat is not configured.")).toBeTruthy();
+    expect(screen.queryByText(/RevenueCat/)).toBeNull();
+    expect(screen.getByText(/^Live prices are unavailable/)).toBeTruthy();
     expect(screen.getByText("$29.99/yr")).toBeTruthy();
     rc.getOfferings!.mockResolvedValue(offerings({ proAnnual: pkg("zeno_pro_annual", "$59.99") }));
     await open();
@@ -127,7 +128,7 @@ describe("paywall, prices", () => {
   it("a non-Error failure gets a generic message", async () => {
     rc.getOfferings!.mockRejectedValue("boom");
     await open();
-    expect(screen.getByText("Purchase failed. Please try again.")).toBeTruthy();
+    expect(screen.getByText(/^Live prices are unavailable/)).toBeTruthy();
   });
 });
 
@@ -176,6 +177,20 @@ describe("paywall, the free trial it promises (F134, F133)", () => {
 });
 
 describe("paywall, buying", () => {
+  it("keeps Family checkout pending while the store returns an older Pro plan", async () => {
+    rc.purchaseFamily!.mockResolvedValue("pro");
+    rc.restorePurchases!.mockResolvedValueOnce("pro").mockResolvedValueOnce("family");
+    await open();
+    await press(/^Family plan/);
+    expect(screen.getByText("Access pending")).toBeTruthy();
+    await press("Restore purchases");
+    expect(screen.getByText(/Family access is still pending/)).toBeTruthy();
+    expect(routerMock.back).not.toHaveBeenCalled();
+    await press("Restore purchases");
+    expect(useAuthStore.getState().setPlan).toHaveBeenLastCalledWith("family");
+    expect(routerMock.back).toHaveBeenCalledTimes(1);
+  });
+
   it("Pro: buys the selected period, sets the plan, says so (iOS alert), Get Started to the ledger", async () => {
     rc.purchasePro!.mockResolvedValue("pro");
     await open();
@@ -185,7 +200,7 @@ describe("paywall, buying", () => {
     expect(alert).toHaveBeenCalledWith("Success", "Zeno Pro is active.");
     expect(screen.getByText("Welcome to Pro")).toBeTruthy();
     await press("Get Started");
-    expect(routerMock.replace).toHaveBeenCalledWith("/dashboard");
+    expect(routerMock.back).toHaveBeenCalledTimes(1);
   });
 
   it("F136: Family says Family; on Android the confirmation is a toast", async () => {
@@ -214,9 +229,60 @@ describe("paywall, buying", () => {
     rc.purchasePro!.mockResolvedValue("free");
     await open();
     await press("Start 1-week free trial");
-    expect(screen.getByText(/^The store completed the purchase, but Zeno Pro isn't active/)).toBeTruthy();
+    expect(screen.getByText("Access pending")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start 1-week free trial" })).toBeNull();
+    expect(screen.getByText(/^feedback@/)).toBeTruthy();
     expect(screen.queryByText("Welcome to Pro")).toBeNull();
     expect(alert).not.toHaveBeenCalled();
+    rc.restorePurchases!.mockResolvedValueOnce("free").mockResolvedValueOnce("pro");
+    await press("Restore purchases");
+    expect(screen.getByText("Access pending")).toBeTruthy();
+    await press("Restore purchases");
+    expect(useAuthStore.getState().setPlan).toHaveBeenLastCalledWith("pro");
+    expect(routerMock.back).toHaveBeenCalledTimes(1);
+  });
+
+  // C05: no second checkout until restore has been tried. The pending state
+  // lived only while the paywall stayed open; reopening it offered "buy" again.
+  it("C05: checkout done, access not here: reopening the paywall still shows Access pending, not the buy buttons", async () => {
+    rc.purchasePro!.mockResolvedValue("free");
+    const first = await open();
+    await press("Start 1-week free trial");
+    expect(screen.getByText("Access pending")).toBeTruthy();
+    expect(fakeStorage.meta.get("billing.accessPending.v1")).toBe("pro");
+    await press("Close");
+    first.unmount();
+    await open();
+    expect(screen.getByText("Access pending")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Start 1-week free trial" })).toBeNull();
+    rc.restorePurchases!.mockResolvedValueOnce("pro");
+    await press("Restore purchases");
+    expect(fakeStorage.meta.get("billing.accessPending.v1")).toBe("");
+    expect(routerMock.back).toHaveBeenCalled();
+  });
+
+  it("C05: a pending purchase the plan now covers is cleared on open, and the paywall is the normal one", async () => {
+    fakeStorage.meta.set("billing.accessPending.v1", "pro");
+    useAuthStore.setState({ plan: "pro" });
+    try {
+      await open();
+      expect(screen.queryByText("Access pending")).toBeNull();
+      expect(fakeStorage.meta.get("billing.accessPending.v1")).toBe("");
+    } finally {
+      useAuthStore.setState({ plan: "free" });
+    }
+  });
+
+  it("C05: a pending Family purchase is not covered by Pro", async () => {
+    fakeStorage.meta.set("billing.accessPending.v1", "family");
+    useAuthStore.setState({ plan: "pro" });
+    try {
+      await open();
+      expect(screen.getByText("Access pending")).toBeTruthy();
+      expect(screen.getByText(/your Family access isn’t active yet/)).toBeTruthy();
+    } finally {
+      useAuthStore.setState({ plan: "free" });
+    }
   });
 
   it("F135: closing the store sheet is not an error; a real failure is shown (each way to buy)", async () => {

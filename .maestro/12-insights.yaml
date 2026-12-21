@@ -9,17 +9,19 @@ tags: [insights]
 - tapOn: "Search services"
 - inputText: "Lumen Gym"
 - tapOn: "Add Lumen Gym as a custom service"
-- tapOn: "Amount in dollars"
+- tapOn: "Amount in USD"
 - eraseText
 - inputText: "120"
 - tapOn: "Bill annual"
+- runFlow: common/renews-in-one-month.yaml
 - tapOn: "Save subscription"
 - tapOn: "INSIGHTS"
 - assertVisible: "MONTHLY SPEND"
 - assertVisible: "\\$25\\.49"
-# The chart: this month's real charge (Netflix, charged Oct 2), read as one
-# month with its amount (F164).
-- assertVisible: "October 2026, \\$15\\.49, this month"
+# The chart: this month's real charge (Netflix, a month before its renewal, so
+# today), read as one month with its amount (F164). The month is whichever one
+# the flow runs in: this read "October 2026" and could only pass in October.
+- assertVisible: "[A-Z][a-z]+ \\d{4}, \\$15\\.49, this month"
 # The overview names the user's own category (F198), and the biggest plan.
 - assertVisible: "You pay \\$25\\.49/mo across 2 subscriptions\\. Netflix is your biggest at \\$15\\.49/mo\\. Entertainment leads your category spend\\..*"
 - scrollUntilVisible:

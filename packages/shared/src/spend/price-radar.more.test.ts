@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Subscription } from "../domain";
-import { detectPriceHikes, type PriceHistoryEntry } from "./price-radar";
+import { detectPriceHikes, withEntryCurrencies, type PriceHistoryEntry } from "./price-radar";
 
 const sub = (id: string, over: Partial<Subscription> = {}): Subscription => ({
   id,
@@ -58,5 +58,62 @@ describe("detectPriceHikes", () => {
     const history = [{ at: "2026-01-01T00:00:00.000Z", amountMinor: 1000 }, { at: "2026-06-05T00:00:00.000Z", amountMinor: 1250 }];
     expect(detectPriceHikes([sub("a")], { a: history }, NOW, 10)).toHaveLength(1); // exactly 10 days before NOW
     expect(detectPriceHikes([sub("a")], { a: history }, NOW, 9)).toEqual([]);
+  });
+});
+
+describe("C01: a currency correction is not a price change", () => {
+  const base = { id: "gym", createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z", version: 1, name: "Gym", category: "health", billingCycle: "annual", status: "active", ownerProfileId: "p", source: "manual" } as const;
+  const now = new Date("2026-12-20T00:00:00.000Z");
+
+  it("USD 6 corrected to INR 499 is a higher number and not a hike", () => {
+    const subscription = { ...base, price: { amountMinor: 49_900, currency: "INR" as const } };
+    const history = { gym: [
+      { at: "2026-10-01T00:00:00.000Z", amountMinor: 600 },
+      { at: "2026-12-01T00:00:00.000Z", amountMinor: 49_900, currencyChanged: true, currency: "INR" as const, previousCurrency: "USD" as const }
+    ] };
+    expect(detectPriceHikes([subscription], history, now)).toEqual([]);
+  });
+
+  it("a real rise after the correction, in the corrected currency, is still found", () => {
+    const subscription = { ...base, price: { amountMinor: 59_900, currency: "INR" as const } };
+    const history = { gym: [
+      { at: "2026-10-01T00:00:00.000Z", amountMinor: 600 },
+      { at: "2026-11-01T00:00:00.000Z", amountMinor: 49_900, currencyChanged: true, currency: "INR" as const, previousCurrency: "USD" as const },
+      { at: "2026-12-01T00:00:00.000Z", amountMinor: 59_900 }
+    ] };
+    expect(detectPriceHikes([subscription], history, now)).toMatchObject([{ previousMinor: 49_900, currentMinor: 59_900, increasePct: 20 }]);
+  });
+});
+
+describe("withEntryCurrencies: each recorded price in the currency it was recorded in", () => {
+  it("with no correction, every entry is in the subscription's currency", () => {
+    expect(withEntryCurrencies([{ at: "2026-01-01T00:00:00.000Z", amountMinor: 1000 }, { at: "2026-02-01T00:00:00.000Z", amountMinor: 1200 }], "EUR").map((e) => e.currency)).toEqual(["EUR", "EUR"]);
+    expect(withEntryCurrencies([], "USD")).toEqual([]);
+  });
+
+  it("entries before a correction keep the currency they were recorded in; later ones take the new one", () => {
+    const resolved = withEntryCurrencies([
+      { at: "2026-03-01T00:00:00.000Z", amountMinor: 49_900, currencyChanged: true, currency: "INR", previousCurrency: "USD" },
+      { at: "2026-01-01T00:00:00.000Z", amountMinor: 49_900 },
+      { at: "2026-04-01T00:00:00.000Z", amountMinor: 59_900 }
+    ], "INR");
+    expect(resolved.map((e) => [e.at.slice(0, 10), e.amountMinor, e.currency])).toEqual([
+      ["2026-01-01", 49_900, "USD"],
+      ["2026-03-01", 49_900, "INR"],
+      ["2026-04-01", 59_900, "INR"]
+    ]);
+  });
+
+  it("two corrections in a row are followed in order", () => {
+    const resolved = withEntryCurrencies([
+      { at: "2026-01-01T00:00:00.000Z", amountMinor: 100 },
+      { at: "2026-02-01T00:00:00.000Z", amountMinor: 100, currencyChanged: true, currency: "EUR", previousCurrency: "USD" },
+      { at: "2026-03-01T00:00:00.000Z", amountMinor: 100, currencyChanged: true, currency: "GBP", previousCurrency: "EUR" }
+    ], "GBP");
+    expect(resolved.map((e) => e.currency)).toEqual(["USD", "EUR", "GBP"]);
+  });
+
+  it("a change mark with no currencies on it (older data) changes nothing", () => {
+    expect(withEntryCurrencies([{ at: "2026-01-01T00:00:00.000Z", amountMinor: 1 }, { at: "2026-02-01T00:00:00.000Z", amountMinor: 2, currencyChanged: true }], "CAD").map((e) => e.currency)).toEqual(["CAD", "CAD"]);
   });
 });

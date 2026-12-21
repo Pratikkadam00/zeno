@@ -53,11 +53,45 @@ const press = async (name: string | RegExp) => {
 };
 const saved = () => JSON.parse(fakeStorage.meta.get("budget.config.v1") ?? "{}") as Record<string, unknown>;
 
+describe("long-term budget preview", () => {
+  it("models a new price and exclusions without changing saved subscriptions or cap", async () => {
+    await open({ capMinor: 10000 });
+    const before = JSON.stringify([...fakeStorage.rows]);
+    await press("Compare 1, 3 and 5 years");
+    expect(screen.getByText("$3,795.00")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("New tool price"), "10");
+    expect(screen.getByText("$4,395.00")).toBeTruthy();
+    fireEvent.press(screen.getByRole("checkbox", { name: "Exclude Box from forecast" }));
+    expect(screen.getByText("$3,900.00")).toBeTruthy();
+    await press("Yearly");
+    expect(screen.getByText("$3,350.00")).toBeTruthy();
+    await press("Reset preview");
+    expect(screen.getByText("$3,795.00")).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("New tool price"), "-12");
+    expect(screen.queryByText("5 years")).toBeNull();
+    await press("Close forecast");
+    expect(saved().capMinor).toBe(10000);
+    expect(JSON.stringify([...fakeStorage.rows])).toBe(before);
+  });
+});
+
 describe("budget, no cap yet", () => {
+  it("previews skipping the full yearly bill without changing the cap or real forecast", async () => {
+    await open({ capMinor: 10000 });
+    await press(/^Preview without Box/);
+    expect(screen.getByText("Without Box")).toBeTruthy();
+    expect(screen.getAllByText("$55.00").length).toBeGreaterThan(0);
+    expect(screen.getByText("$45.00")).toBeTruthy();
+    expect(saved().capMinor).toBe(10000);
+    await press("Clear preview");
+    expect(screen.queryByText("Without Box")).toBeNull();
+    expect(screen.getByText("Cut $54.00 to get back under")).toBeTruthy();
+  });
+
   it("F144: forecasts the month and STARTS at the suggested cap, rounded up to $5; every control is named", async () => {
     const r = await open(null);
     expect(screen.getByText("Set a recurring budget")).toBeTruthy();
-    expect(screen.getByText("$40.00 charged · $114.00 still to renew")).toBeTruthy();
+    expect(screen.getByText("$40.00 due through today · $114.00 still to renew")).toBeTruthy();
     expect(screen.getByText("Use suggested · $155")).toBeTruthy();
     expect(screen.getByText("$1 of headroom above your forecast.")).toBeTruthy();
     expect(unnamedControls(r.toJSON() as never)).toEqual([]);
@@ -83,7 +117,7 @@ describe("budget, with a cap", () => {
   it("over the cap: the verdict, the ledger, and the cheapest cuts each with its own cycle (F139)", async () => {
     const r = await open({ capMinor: 10000 });
     expect(screen.getByText("Over")).toBeTruthy();
-    expect(screen.getByText("Charged so far")).toBeTruthy();
+    expect(screen.getByText("Due through today")).toBeTruthy();
     // 12:00 UTC on 10 Oct is 10 Oct for a user west of UTC+12 and 11 Oct beyond
     // it; "days left" counts from the user's own date to the 31st, inclusive (F202).
     expect(screen.getByText(`${32 - new Date().getDate()} DAYS LEFT`)).toBeTruthy();

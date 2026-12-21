@@ -1,0 +1,30 @@
+appId: app.zeno.mobile
+name: Private start and change the billing source across launches
+tags: [subscriptions, cancel]
+---
+- clearState
+- launchApp:
+    permissions:
+      notifications: allow
+- assertVisible: "Step 1 of 3"
+- tapOn: "Continue without an account"
+- runFlow: common/add-netflix.yaml
+- tapOn: "Netflix, .*"
+- scrollUntilVisible:
+    element: "Google Play"
+    direction: DOWN
+- tapOn: "Google Play"
+- stopApp
+- launchApp
+- tapOn: "Netflix, .*"
+- tapOn: "Cancel Subscription"
+- scrollUntilVisible:
+    element: "Open Google Play cancellation page"
+    direction: DOWN
+- assertNotVisible: "Open Netflix cancellation page"
+- scrollUntilVisible:
+    element: "Unsure"
+    direction: UP
+- tapOn: "Unsure"
+- assertVisible: "Choose a billing source to see cancellation steps.*"
+- assertNotVisible: "HOW TO CANCEL"

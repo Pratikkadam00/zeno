@@ -18,11 +18,11 @@ export const FAQS = [
   },
   {
     q: "How does discovery work?",
-    a: `You connect an inbox (read-only) and tap scan, or you import a statement file from any bank. Zeno reads it on your phone, and a scan runs only when you tap. Each charge is matched against a catalogue of ${SERVICE_COUNT} services, which fills in the usual price, the billing cycle and the cancellation guide.`
+    a: `You connect an inbox (read-only) and tap scan, or you import a supported CSV statement with dates, descriptions and amounts. Zeno reads it on your phone, and a scan runs only when you tap. Each charge is matched against a catalogue of ${SERVICE_COUNT} services, which fills in the usual price, the billing cycle and the cancellation guide.`
   },
   {
     q: "Can Zeno cancel subscriptions for me?",
-    a: "Zeno opens the cancellation guide for the service, step by step, with its known traps marked. Then it waits for the renewal date before marking the subscription cancelled. If a receipt or statement you scan or import shows the charge again, Zeno flags it instead. The final confirmation is always yours."
+    a: "You cancel with your billing provider. Zeno walks you through the steps. After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending."
   },
   {
     q: "Is my data private?",
@@ -30,7 +30,7 @@ export const FAQS = [
   },
   {
     q: "What will it cost?",
-    a: "Free, for up to 10 subscriptions, with reminders, cancellation guides with verification, and insights included. Pro is $3.99 a month or $29.99 a year and adds unlimited subscriptions, category budgets and envelope budgeting. If you would rather pay once, Lifetime is a single payment of $79.99 with no renewal. Family is $6.99 a month for up to 5 people."
+    a: "Free, for up to 10 subscriptions, with reminders, cancellation guides, insights and the spend coach included. Pro is $3.99 a month or $29.99 a year and adds unlimited subscriptions, category budgets and envelope budgeting. If you would rather pay once, Lifetime is a single payment of $79.99 with no renewal. Family is $6.99 a month for up to 5 people."
   }
 ] as const;
 

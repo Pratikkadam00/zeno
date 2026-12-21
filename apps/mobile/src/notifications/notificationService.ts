@@ -95,6 +95,51 @@ export async function notificationsAllowed(): Promise<boolean | null> {
   }
 }
 
+/**
+ * C05: what the phone says about Zeno's notifications, without asking.
+ * "denied" means the system will not show its dialog again (canAskAgain is
+ * false), so only the phone's settings can change it. Resolves, never rejects.
+ */
+export async function reminderPermission(): Promise<"granted" | "undetermined" | "denied" | "unsupported"> {
+  if (Platform.OS === "web") return "unsupported";
+  try {
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted) return "granted";
+    return current.canAskAgain === false ? "denied" : "undetermined";
+  } catch {
+    return "unsupported";
+  }
+}
+
+/**
+ * C05: the launch-time part only. The Android channel must exist before
+ * anything is scheduled, but asking for permission here, before the person had
+ * saved anything, put a context-free system dialog on every cold start. The ask
+ * now happens in context (src/notifications/reminder-ask.ts).
+ */
+export async function setUpReminderChannel(): Promise<void> {
+  if (Platform.OS !== "android") return;
+  try {
+    await Notifications.setNotificationChannelAsync(notificationChannelId, reminderChannel());
+  } catch {
+    // Retried by the in-context ask, which sets the channel up again.
+  }
+}
+
+function reminderChannel(): Notifications.NotificationChannelInput {
+  return {
+    name: "Renewal reminders",
+    importance: Notifications.AndroidImportance.HIGH,
+    vibrationPattern: [0, 250, 250, 250],
+    lightColor: notificationAccentColor,
+    // A reminder names the service and the amount. On a locked phone the
+    // system then shows only that Zeno has a notification; the text waits
+    // for the unlock (U6.1). The user can relax this per channel in the
+    // phone's settings; the app's default is the private one.
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE
+  };
+}
+
 export type ReminderPreparationResult =
   | { ok: true }
   | { ok: false; reason: "unsupported" | "denied" | "failed" };
@@ -105,8 +150,8 @@ export type ReminderPreparationResult =
 // phone's FCM registration to Expo's push service for a token nothing used
 // (U6.23). What the reminders need is the Android channel and the user's
 // POST_NOTIFICATIONS permission, on an emulator as much as on a device.
-// Resolves, never rejects: app/_layout.tsx fire-and-forgets this with `void`,
-// so a rejection would be an unhandled one (§7).
+// Asks the phone, so it is called only where the person asked for reminders
+// (reminder-ask.ts), never at launch (C05). Resolves, never rejects (§7).
 export async function prepareReminderNotifications(): Promise<ReminderPreparationResult> {
   if (Platform.OS === "web") {
     return { ok: false, reason: "unsupported" };
@@ -114,17 +159,7 @@ export async function prepareReminderNotifications(): Promise<ReminderPreparatio
 
   try {
     if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync(notificationChannelId, {
-        name: "Renewal reminders",
-        importance: Notifications.AndroidImportance.HIGH,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: notificationAccentColor,
-        // A reminder names the service and the amount. On a locked phone the
-        // system then shows only that Zeno has a notification; the text waits
-        // for the unlock (U6.1). The user can relax this per channel in the
-        // phone's settings; the app's default is the private one.
-        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PRIVATE
-      });
+      await Notifications.setNotificationChannelAsync(notificationChannelId, reminderChannel());
     }
 
     const existingPermissions = await Notifications.getPermissionsAsync();
@@ -223,8 +258,8 @@ export function buildRenewalTriggers(
         },
         {
           daysBefore: 0,
-          title: `${subscription.name} charged today`,
-          body: `${amount} was charged · Was this expected?`,
+          title: `${subscription.name} renewal due today`,
+          body: `${amount} expected · Check your statement`,
           action: "confirm",
           enabled: preferences.dayOf
         }

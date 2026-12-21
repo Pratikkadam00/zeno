@@ -1,33 +1,52 @@
 appId: app.zeno.mobile
-name: Notifications blocked by the phone - the app says reminders won't appear (F192), and stops saying it once allowed
+name: Notifications refused - asked in context after the first save, never at launch; the app says a saved date is not a reminder (F192, C05)
 tags: [notifications]
 ---
-# The phone's answer is set at launch, before the app can ask. Until F230
-# (2026-10-09) the app skipped the request on an emulator entirely, because it
-# was tied to fetching a push token nothing used; it now asks wherever it runs,
-# so the answer has to be decided here or the dialog lands mid-flow.
+# C05: the app no longer asks for notification permission at launch. The
+# question comes after the first subscription is saved, names it, and offers a
+# way to carry on without reminders. The phone's permission starts undecided.
 - clearState
 - launchApp:
     permissions:
-      notifications: deny
+      notifications: unset
 - tapOn: "Continue"
 - tapOn: "Continue"
 - tapOn: "Continue without an account"
-# A revoke leaves the permission ASKABLE, so the platform prompts anyway:
-# measured on the emulator on 2026-10-09 (granted -> no dialog; revoked -> the
-# dialog appears a beat after the ledger opens). Refusing here is what puts the
-# app in the state this flow is about. A COLD start would be asked again, which
-# is Android's own two-strike rule, not ours; the relaunches below all pass
-# stopApp: false, so the app resumes and never re-asks inside this flow.
+- assertVisible: "Your ledger"
+# Nothing asked at launch.
+- assertNotVisible: "Allow .*to send you notifications.*"
+- assertNotVisible: "Get a reminder before you.re charged\\?"
+# The add steps, without add-netflix.yaml's last check: the reminder question
+# now sits over the ledger, so the Netflix row is checked after it is answered.
+- tapOn: "Add one manually"
+- tapOn: "Search services"
+- inputText: "Netflix"
+- tapOn:
+    text: "Netflix, .*"
+- runFlow: common/renews-in-one-month.yaml
+- tapOn: "Save subscription"
+# The question, in context, naming what was just saved.
+- extendedWaitUntil:
+    visible: "Get a reminder before you.re charged\\?"
+    timeout: 10000
+- assertVisible: ".*before Netflix renews\\. Your phone will ask you to allow notifications\\."
+- assertVisible: "(?i)continue without reminders"
+- tapOn: "(?i)turn on reminders"
+# Only now the phone's own dialog; refuse it.
 - extendedWaitUntil:
     visible: "Don.t allow"
     timeout: 10000
 - tapOn: "Don.t allow"
-- assertVisible: "Your ledger"
-- runFlow: common/add-netflix.yaml
+- extendedWaitUntil:
+    visible: "Reminders are off on this phone"
+    timeout: 10000
+- assertVisible: "Your renewal dates are saved in Zeno, but saving a date is not the same as a reminder.*"
+- tapOn: "(?i)not now"
+- assertVisible:
+    text: "Netflix, .* · ENTERTAINMENT, \\$15\\.49 per mo"
 - tapOn: "Notifications"
 - assertVisible: "Notifications are off for Zeno"
-- assertVisible: "Reminders won't appear until you allow them in your phone's settings\\."
+- assertVisible: "Your renewal dates are saved, but the phone won't show any of the reminders below until you allow them in its settings\\."
 # The reminders still listed are what WOULD fire once allowed.
 - assertVisible: ".*Netflix.*"
 - tapOn: "Go back"
@@ -35,7 +54,13 @@ tags: [notifications]
 - scrollUntilVisible:
     element: "BLOCKED IN PHONE SETTINGS"
     direction: DOWN
-# Allowed: the notice goes (re-read when the app returns to the foreground).
+# A cold start asks nothing, and adding another plan asks nothing more.
+- stopApp
+- launchApp
+- assertVisible: "Your ledger"
+- assertNotVisible: "Get a reminder before you.re charged\\?"
+- assertNotVisible: "Don.t allow"
+# Allowed in the phone's settings: the notice goes (re-read on foreground).
 - launchApp:
     stopApp: false
     permissions:
@@ -43,5 +68,9 @@ tags: [notifications]
 - pressKey: Home
 - launchApp:
     stopApp: false
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Renewal reminders"
+    direction: DOWN
 - assertNotVisible: "BLOCKED IN PHONE SETTINGS"
 - assertVisible: "7D · 3D · DAY OF"

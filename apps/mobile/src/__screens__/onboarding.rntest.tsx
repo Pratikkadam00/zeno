@@ -56,6 +56,8 @@ describe("arriving on a slide (F243: Back from sign-in lands on the last one)", 
   it("without the param, onboarding starts at the first slide", async () => {
     const r = await open();
     expect(screen.getByLabelText("Step 1 of 3")).toBeTruthy();
+    await press("Continue without an account");
+    expect(useAuthStore.getState().continueLocalOnly).toHaveBeenCalledTimes(1);
     r.unmount();
   });
 });
@@ -76,7 +78,7 @@ describe("onboarding", () => {
     await press("Continue");
     expect(screen.getByText("No bank login required.")).toBeTruthy();
     expect(screen.getByLabelText("Step 2 of 3")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Continue without an account" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Continue without an account" })).toBeTruthy();
     await press("Continue");
     expect(screen.getByText("Warned before every charge.")).toBeTruthy();
     expect(screen.getByLabelText("Step 3 of 3")).toBeTruthy();

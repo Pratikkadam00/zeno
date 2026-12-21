@@ -1,3 +1,4 @@
+import type { Subscription } from "@zeno/shared";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Second suite for notificationService.ts (notificationService.test.ts pins the
@@ -33,6 +34,7 @@ const Notifications = await import("expo-notifications");
 const SecureStore = await import("expo-secure-store");
 const { themes } = await import("../theme/tokens");
 const service = await import("./notificationService");
+const { reminderSubscriptions } = await import("./reminder-subscriptions");
 
 const N = {
   setChannel: vi.mocked(Notifications.setNotificationChannelAsync),
@@ -396,5 +398,59 @@ describe("rescheduleAllNotifications — never leaves duplicate reminders", () =
     await expect(failed).rejects.toThrow("native module busy");
     await expect(next).resolves.toBeUndefined();
     expect(queue).toHaveLength(3);
+  });
+});
+
+// C05: the lifecycle cases, through the same path the root layout uses:
+// stored subscriptions -> reminderSubscriptions (status + switch filter) ->
+// rescheduleAllNotifications -> the OS queue.
+describe("C05: reminders across a plan's lifecycle", () => {
+  const stored = (id: string, days: number, over: Partial<Subscription> = {}): Subscription => ({
+    id, createdAt: "2026-05-01T00:00:00.000Z", updatedAt: "2026-05-01T00:00:00.000Z", version: 1, name: `Plan ${id}`,
+    category: "entertainment", price: { amountMinor: 999, currency: "USD" }, billingCycle: "monthly",
+    nextRenewalDate: daysFromNow(days), status: "active", ownerProfileId: "p", source: "manual", ...over
+  });
+  const reconcile = (subs: Subscription[], enabled: boolean) =>
+    service.rescheduleAllNotifications(reminderSubscriptions(subs, enabled), {});
+  const titles = () => queue.map((n) => String(n.content.title));
+
+  it("reminders off during a multi-item import: nothing is scheduled, and earlier reminders are cleared", async () => {
+    const existing = stored("a", 10);
+    await reconcile([existing], true);
+    expect(queue.length).toBe(3);
+
+    const imported = [stored("b", 12, { source: "email" }), stored("c", 20, { source: "csv" as Subscription["source"] }), stored("d", 25)];
+    await reconcile([existing, ...imported], false);
+    expect(queue).toEqual([]);
+    expect(N.schedule).toHaveBeenCalledTimes(3); // only the first reconcile scheduled
+  });
+
+  it("a free trial turned into a paid plan swaps the 'cancel before you're charged' ladder for the renewal ladder", async () => {
+    const trial = stored("t", 10, { billingCycle: "trial", price: { amountMinor: 0, currency: "USD" } });
+    await reconcile([trial], true);
+    const trialKeys = keysIn(queue);
+    expect(trialKeys).toHaveLength(3);
+    expect(titles().every((t) => t.includes("Plan t free trial ends"))).toBe(true);
+
+    // What the detail screen saves on conversion: a paid cycle and price.
+    const paid: Subscription = { ...trial, billingCycle: "monthly", price: { amountMinor: 1599, currency: "USD" }, version: 2 };
+    await reconcile([paid], true);
+    const paidKeys = keysIn(queue);
+    expect(paidKeys).toHaveLength(3);
+    expect(paidKeys.some((k) => trialKeys.includes(k))).toBe(false); // no trial reminder survives
+    expect(titles().sort()).toEqual(["Plan t renewal due today", "Plan t renews in 7 days", "⚠️ Plan t renews in 3 days"].sort());
+  });
+
+  it("pausing clears a plan's reminders; resuming brings back its full ladder", async () => {
+    const plan = stored("p", 10);
+    await reconcile([plan], true);
+    const before = keysIn(queue).sort();
+    expect(before).toHaveLength(3);
+
+    await reconcile([{ ...plan, status: "paused", version: 2 }], true);
+    expect(queue).toEqual([]);
+
+    await reconcile([{ ...plan, status: "active", version: 3 }], true);
+    expect(keysIn(queue).sort()).toEqual(before);
   });
 });

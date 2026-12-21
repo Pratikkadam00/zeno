@@ -49,6 +49,36 @@ describe("LedgerBook, document mode (the base every visitor gets first)", () => 
     expect(document.documentElement.style.overflow).toBe("");
   });
 
+  // C04: at 390x844 a jump from the footer to #waitlist ended with the form
+  // below the screen, because sections not yet drawn held 900px placeholder
+  // heights. An in-page jump now lays every section out first.
+  it("C04: a click on a link to a section of this page lays every section out before the jump; other links don't", () => {
+    book();
+    const root = document.documentElement;
+    root.removeAttribute("data-hash-jump");
+    const link = (href: string) => {
+      const a = document.createElement("a");
+      a.href = href;
+      document.body.appendChild(a);
+      return a;
+    };
+    for (const href of ["/cancel", "/cancel#pricing", "https://example.com/#waitlist", "/"]) {
+      fireEvent.click(link(href));
+      expect(root.hasAttribute("data-hash-jump"), href).toBe(false);
+    }
+    fireEvent.click(document.body); // not a link
+    expect(root.hasAttribute("data-hash-jump")).toBe(false);
+    fireEvent.click(link("/#waitlist"));
+    expect(root.hasAttribute("data-hash-jump")).toBe(true);
+    fireEvent.click(link("/#faq")); // set once; a second jump changes nothing
+    expect(root.hasAttribute("data-hash-jump")).toBe(true);
+    root.removeAttribute("data-hash-jump");
+    act(() => void window.dispatchEvent(new HashChangeEvent("hashchange")));
+    expect(root.hasAttribute("data-hash-jump")).toBe(true);
+    root.removeAttribute("data-hash-jump");
+    for (const a of document.querySelectorAll("body > a")) a.remove();
+  });
+
   it("no matchMedia at all: stays a document", () => {
     const original = window.matchMedia;
     // @ts-expect-error simulating an old browser
@@ -262,6 +292,24 @@ describe("LedgerBook, book mode", () => {
     step(TURN);
     expect(current()).toBe("THE METHOD");
     for (const a of document.querySelectorAll("body > a")) a.remove();
+  });
+
+  it("C04: an address change with no click (Back, Forward, a typed #hash) turns to that page; an unknown one is ignored", () => {
+    fakeClock();
+    openBook();
+    const hash = (h: string) => {
+      window.history.replaceState(null, "", h);
+      act(() => void window.dispatchEvent(new HashChangeEvent("hashchange")));
+      step(TURN);
+    };
+    hash("#pricing");
+    expect(current()).toBe("THE BILL");
+    hash("#nowhere");
+    expect(current()).toBe("THE BILL");
+    hash("#how");
+    expect(current()).toBe("THE METHOD");
+    expect(document.documentElement.hasAttribute("data-hash-jump")).toBe(false); // book mode has no placeholders to undo
+    window.history.replaceState(null, "", "/");
   });
 
   it("the running total chip appears from page 2 and carries the hero's cancellations", () => {

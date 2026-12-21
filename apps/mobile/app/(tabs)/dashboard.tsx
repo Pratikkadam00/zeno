@@ -1,4 +1,5 @@
 import type { BillingCycle } from "@zeno/shared";
+import { useDueCancellationChecks } from "../../src/utils/use-cancellation-check-due";
 import { router, Stack } from "expo-router";
 import { AlarmClock, AlertTriangle, Bell, ChevronRight, Plus, Search, TrendingUp, User } from "lucide-react-native";
 import { useEffect, useMemo, type ReactNode } from "react";
@@ -10,9 +11,10 @@ import { AmountDisplay, Button, LedgerLine, ListRow, Masthead, SectionHead, Serv
 import { useBudgetStore } from "../../src/data/budget-store";
 import { computeBudgetForecast } from "../../src/finance/budget";
 import { useSubscriptionStore } from "../../src/data/subscription-store";
-import { generateInsights, getTotalSavingOpportunity } from "../../src/insights/insightsEngine";
+import { generateInsights } from "../../src/insights/insightsEngine";
 import { useZenoTokens } from "../../src/theme/useZenoTokens";
 import { useZenoTheme } from "../../src/theme/theme-provider";
+import { annualAmountMinor, billingSuffix } from "../../src/utils/billing-label";
 import { currencySymbol, formatMoney } from "../../src/utils/format";
 import { categoryLabel, formatShortDate, getCategoryColor } from "../../src/utils/subscription-ui";
 
@@ -35,14 +37,14 @@ export default function DashboardScreen() {
   // analytics screen), so the rule-bar colors match the charts exactly.
   const { theme } = useZenoTheme();
   const insets = useSafeAreaInsets();
-  const { subscriptions, totalMonthlyMinor, upcoming, endingTrials, priceHikes, homeCurrency, fx, spendSummary } = useSubscriptionStore();
+  const { subscriptions, totalMonthlyMinor, upcoming, endingTrials, priceHikes: allHikes, homeCurrency, fx, spendSummary } = useSubscriptionStore();
+  const priceHikes = allHikes.filter(({ subscription }) => annualAmountMinor(1, subscription.billingCycle) !== null);
   const { plan, setPlan } = useAuthStore();
 
   // Memoized so insight generation and budget forecasting only re-run when the
   // subscriptions/fx inputs actually change, not on every unrelated re-render
   // (P4.4). Fully effective once the store hands these stable identities (P4.2).
   const allInsights = useMemo(() => generateInsights(subscriptions, fx), [subscriptions, fx]);
-  const savingOpportunity = useMemo(() => getTotalSavingOpportunity(allInsights), [allInsights]);
   const previewInsights = useMemo(
     () => allInsights.filter((i) => i.type !== "spend_summary").slice(0, 2),
     [allInsights]
@@ -51,6 +53,7 @@ export default function DashboardScreen() {
   const { config: budgetConfig } = useBudgetStore();
   const budgetForecast = useMemo(() => computeBudgetForecast(subscriptions, undefined, fx), [subscriptions, fx]);
   const attentionSubs = subscriptions.filter((s) => s.status === "attention");
+  const checks = useDueCancellationChecks(subscriptions);
   const trackedCount = subscriptions.filter((s) => s.status !== "cancelled").length;
   const atFreeLimit = trackedCount >= FREE_LIMIT;
   // The category rule-bar: the month's spend ruled proportionally. Reuses the
@@ -212,7 +215,7 @@ export default function DashboardScreen() {
           ) : null}
 
           <View style={{ borderBottomWidth: 1, borderColor: c.ruleStrong, marginTop: 14 }}>
-            <LedgerLine label="Charged so far" value={formatMoney(budgetForecast.committedMinor, homeCurrency)} />
+            <LedgerLine label="Due through today" sub="SCHEDULED" value={formatMoney(budgetForecast.committedMinor, homeCurrency)} />
             <LedgerLine
               label="Still to renew"
               sub={`${budgetForecast.remaining.length} ${budgetForecast.remaining.length === 1 ? "RENEWAL" : "RENEWALS"}`}
@@ -227,10 +230,21 @@ export default function DashboardScreen() {
         </View>
 
         {/* Needs attention — still-charging + trials ending + price hikes */}
-        {attentionSubs.length > 0 || endingTrials.length > 0 || priceHikes.length > 0 ? (
+        {checks.length > 0 || attentionSubs.length > 0 || endingTrials.length > 0 || priceHikes.length > 0 ? (
           <>
             <SectionTitle t={t}>Needs attention</SectionTitle>
             <View style={{ paddingHorizontal: 20 }}>
+              {checks.map((sub) => (
+                <AttentionRow
+                  key={`check-${sub.id}`}
+                  t={t}
+                  tone="info"
+                  icon={<AlarmClock size={19} color={c.info} strokeWidth={2} />}
+                  title={`Check your statement for ${sub.name}`}
+                  body="Was there another charge after you requested cancellation?"
+                  onPress={() => router.push(`/subscription/${sub.id}` as never)}
+                />
+              ))}
               {attentionSubs.slice(0, 3).map((sub) => (
                 <AttentionRow
                   key={`attn-${sub.id}`}
@@ -259,6 +273,9 @@ export default function DashboardScreen() {
               })}
               {priceHikes.slice(0, 3).map((hike) => {
                 const sub = hike.subscription;
+                const yearly = annualAmountMinor(hike.increaseMinor, sub.billingCycle);
+                if (yearly === null) return null;
+                const money = (amount: number) => formatMoney(amount, sub.price.currency);
                 return (
                   <AttentionRow
                     key={`hike-${sub.id}`}
@@ -266,7 +283,7 @@ export default function DashboardScreen() {
                     tone="info"
                     icon={<TrendingUp size={19} color={c.info} strokeWidth={2} />}
                     title={`${sub.name} went up ${hike.increasePct}%`}
-                    body={`${formatMoney(hike.previousMinor, sub.price.currency)} → ${formatMoney(hike.currentMinor, sub.price.currency)}/mo`}
+                    body={`${money(hike.previousMinor)} → ${money(hike.currentMinor)}${billingSuffix(sub.billingCycle)} · +${money(yearly)}/year · Recorded ${formatShortDate(hike.changedAt)}`}
                     onPress={() => router.push(`/subscription/${sub.id}` as never)}
                   />
                 );
@@ -299,28 +316,15 @@ export default function DashboardScreen() {
         {/* Ways to save. F108: only when there is something to show; the spend
             summary alone (the seed data's only insight) is not previewed here, and
             used to leave a "Ways to save" heading over an empty section. */}
-        {savingOpportunity > 20 || previewInsights.length > 0 ? (
+        {/* C03: what to review, never a summed "You could save X a month". That
+            total added a benchmark gap (not a saving), two scenarios about the
+            same plan, and plans already cancelled. */}
+        {previewInsights.length > 0 ? (
           <>
             <SectionTitle t={t} onSeeAll={() => router.push("/analytics")} seeAllLabel="MORE ↗">
-              Ways to save
+              Things to review
             </SectionTitle>
             <View style={{ paddingHorizontal: 20 }}>
-              {savingOpportunity > 20 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`You could save ${currencySymbol(homeCurrency)}${savingOpportunity.toFixed(0)} a month. See how.`}
-                  onPress={() => router.push("/analytics")}
-                >
-                  {/* the one money-positive figure on the page reads green */}
-                  <LedgerLine
-                    label="Could stop paying"
-                    sub="ACROSS YOUR LEDGER"
-                    value={`${currencySymbol(homeCurrency)}${savingOpportunity.toFixed(0)}/mo`}
-                    valueColor={c.accentText}
-                    strong
-                  />
-                </Pressable>
-              ) : null}
               {previewInsights.map((insight) => (
                 <Pressable key={insight.id} accessibilityRole="button" accessibilityLabel={`${insight.title}. ${insight.message}`} onPress={() => router.push("/analytics")}>
                   <LedgerLine label={insight.title} value="REVIEW" valueColor={c.textSecondary} />
@@ -400,7 +404,7 @@ function AttentionRow({
       {icon}
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text numberOfLines={2} style={{ fontFamily: t.fonts.sans.semibold, fontSize: 14.5, color: c.textPrimary, letterSpacing: -0.14 }}>{title}</Text>
-        <Text numberOfLines={1} style={{ fontFamily: t.fonts.mono.regular, fontSize: 9.5, letterSpacing: 0.8, color: c.textTertiary, marginTop: 3, textTransform: "uppercase" }}>{body}</Text>
+        <Text style={{ fontFamily: t.fonts.mono.regular, fontSize: 9.5, letterSpacing: 0.8, color: c.textTertiary, marginTop: 3, textTransform: "uppercase" }}>{body}</Text>
       </View>
       <ChevronRight size={16} color={c.textTertiary} strokeWidth={2} />
     </Pressable>

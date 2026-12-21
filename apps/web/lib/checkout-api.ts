@@ -36,7 +36,7 @@ export const NO_PRICES: PriceList = { currency: "INR", configured: false, produc
  * What the website may sell right now. Any failure — the API down, a shape we
  * do not recognise, a timeout — reads as "nothing for sale", because a
  * checkout that cannot quote a price must not guess one. The page then says
- * Pro is available in the app, which is true regardless.
+ * Pro is not on sale yet and points at the waitlist (Zeno is pre-launch).
  */
 export async function fetchPrices(currency: WebCurrency = "INR", timeoutMs = 4_000): Promise<PriceList> {
   const controller = new AbortController();

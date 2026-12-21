@@ -19,7 +19,7 @@ describe("Nav links", () => {
       ["FAQ", "/#faq"]
     ]);
     // The closed mobile menu is `hidden`, so only the bar's waitlist link is exposed.
-    expect(screen.getAllByRole("link", { name: "Join waitlist" }).map((a) => a.getAttribute("href"))).toEqual(["/#waitlist"]);
+    expect(screen.getAllByRole("link", { name: "Join the waitlist" }).map((a) => a.getAttribute("href"))).toEqual(["/#waitlist"]);
     expect(screen.getAllByRole("link", { name: "zeno" })[0]!.getAttribute("href")).toBe("/");
   });
 
@@ -75,7 +75,7 @@ describe("Nav mobile menu", () => {
     expect(toggle().getAttribute("aria-label")).toBe("Close navigation menu");
     expect(toggle().getAttribute("aria-expanded")).toBe("true");
     expect(document.body.style.overflow).toBe("hidden");
-    expect(within(menu()).getAllByRole("link").map((a) => a.textContent)).toEqual(["How it works", "Cancel guides", "Pricing", "FAQ", "Join waitlist"]);
+    expect(within(menu()).getAllByRole("link").map((a) => a.textContent)).toEqual(["How it works", "Cancel guides", "Pricing", "FAQ", "Join the waitlist"]);
   });
 
   it.each([
@@ -83,7 +83,7 @@ describe("Nav mobile menu", () => {
     ["the toggle again", () => fireEvent.click(toggle())],
     ["the backdrop", () => fireEvent.click(document.querySelector(".navBackdrop")!)],
     ["a menu link", () => fireEvent.click(within(menu()).getByRole("link", { name: "Pricing" }))],
-    ["the menu's waitlist button", () => fireEvent.click(within(menu()).getByRole("link", { name: "Join waitlist" }))],
+    ["the menu's waitlist button", () => fireEvent.click(within(menu()).getByRole("link", { name: "Join the waitlist" }))],
     ["the logo", () => fireEvent.click(screen.getAllByRole("link", { name: "zeno" })[0]!)]
   ])("closes on %s and gives the page its scroll back", (_how, close) => {
     document.body.style.overflow = "auto";

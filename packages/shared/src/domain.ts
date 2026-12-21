@@ -72,10 +72,12 @@ export type Subscription = EntityMeta & {
   billingCycle: BillingCycle;
   nextRenewalDate?: string;
   lastChargedDate?: string;
+  billedThrough?: "app_store" | "play_store" | "direct";
   status: SubscriptionStatus;
   ownerProfileId: string;
   valueRating?: "low" | "medium" | "high";
   notes?: string;
+  project?: { client: string; endDate?: string; reimbursable: boolean };
   mutedUntil?: string;
   // Cancellation verification lifecycle (CHANGE 4).
   cancellationRequestedAt?: string; // when the user self-reported cancelling

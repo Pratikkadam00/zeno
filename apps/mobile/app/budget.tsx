@@ -24,6 +24,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuthStore } from "../src/auth/authStore";
 import { AmountDisplay, Badge, Button, Card, IconButton, Input, LedgerLine, ListRow, ServiceAvatar, Stamp } from "../src/components/zeno";
 import { useBudgetStore } from "../src/data/budget-store";
+import { LongTermForecast } from "../src/components/LongTermForecast";
 import { useSubscriptionStore } from "../src/data/subscription-store";
 import { budgetStatus, computeBudgetForecast, computeCategoryForecast, suggestedCapMinor, type BudgetStatus } from "../src/finance/budget";
 import { useZenoTokens } from "../src/theme/useZenoTokens";
@@ -55,7 +56,7 @@ export default function BudgetScreen() {
   const t = useZenoTokens();
   const c = t.color;
   const insets = useSafeAreaInsets();
-  const { subscriptions, homeCurrency, fx } = useSubscriptionStore();
+  const { subscriptions, totalMonthlyMinor, homeCurrency, fx } = useSubscriptionStore();
   const { config, setCap, setIncome, addEnvelope, logEnvelope, removeEnvelope, setCategoryCap } = useBudgetStore();
   const { plan } = useAuthStore();
   const isPro = plan === "pro" || plan === "family";
@@ -70,6 +71,10 @@ export default function BudgetScreen() {
 
   const forecast = computeBudgetForecast(subscriptions, undefined, fx);
   const { committedMinor, projectedMinor, remaining, daysLeftInMonth } = forecast;
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const preview = remaining.find((row) => row.id === previewId);
+  const previewTotal = projectedMinor - remaining.reduce((sum, row) =>
+    row.id === previewId ? sum + row.amountMinor : sum, 0);
 
   // F144: null until the user changes it, then their value. It was seeded once
   // from the forecast on the FIRST render, before the subscriptions load, when
@@ -109,7 +114,7 @@ export default function BudgetScreen() {
             <Text style={{ fontFamily: t.fonts.sans.semibold, fontSize: 12.5, color: t.palette.ink[300], letterSpacing: t.letterSpacing.wide, textTransform: "uppercase" }}>Forecast this month</Text>
             <View style={{ marginTop: 8 }}><AmountDisplay amount={projectedMinor / 100} currency={currencySymbol(homeCurrency)} size="lg" color="#FFFFFF" /></View>
             <Text style={{ fontFamily: t.fonts.sans.regular, fontSize: 12.5, color: t.palette.ink[400], marginTop: 4 }}>
-              {money(committedMinor)} charged · {money(projectedMinor - committedMinor)} still to renew
+              {money(committedMinor)} due through today · {money(projectedMinor - committedMinor)} still to renew
             </Text>
           </View>
 
@@ -188,7 +193,7 @@ export default function BudgetScreen() {
             <Text style={{ fontFamily: t.fonts.mono.regular, fontSize: 15, color: c.textTertiary }}>/ {dollarsRound(capMinor)}</Text>
           </View>
 
-          {/* Two-tone rule bar: solid = already charged, tinted = still forecast,
+          {/* Two-tone rule bar: solid = due through today, tinted = still forecast,
               and the cap is a hard rule drawn across it. */}
           <View style={{ height: 8, backgroundColor: c.surfaceSunken, marginTop: 16, overflow: "hidden" }}>
             <View style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: `${pct}%`, backgroundColor: status === "over" ? c.stampAlert : status === "approaching" ? c.warning : c.accent }} />
@@ -198,9 +203,10 @@ export default function BudgetScreen() {
           </View>
 
           <View style={{ borderBottomWidth: 1, borderColor: c.ruleStrong, marginTop: 10 }}>
-            <LedgerLine label="Charged so far" value={money(committedMinor)} />
+            <LedgerLine label="Due through today" sub="SCHEDULED" value={money(committedMinor)} />
             <LedgerLine label="Still to renew" sub={`${daysLeftInMonth} DAYS LEFT`} value={money(Math.max(0, projectedMinor - committedMinor))} />
             <LedgerLine label="Forecast month-end" value={money(projectedMinor)} strong />
+            <LedgerLine label="Monthly average" sub="ANNUAL COST ÷ 12" value={money(totalMonthlyMinor)} />
           </View>
 
           <Text style={{ fontFamily: t.fonts.mono.regular, fontSize: 9.5, letterSpacing: 0.8, color: c.textTertiary, marginTop: 8 }}>
@@ -212,6 +218,8 @@ export default function BudgetScreen() {
             </Text>
           ) : null}
         </View>
+
+        <LongTermForecast subscriptions={subscriptions} fx={fx} capMinor={capMinor} />
 
         {/* Get back under */}
         {(status === "over" || status === "approaching") && cutCandidates.length > 0 ? (
@@ -252,12 +260,24 @@ export default function BudgetScreen() {
         {remaining.length > 0 ? (
           <>
             <SectionLabel t={t} Icon={CalendarClock}>Forecast · still to renew</SectionLabel>
+            <Text style={{ color: c.textSecondary, fontSize: 14, marginBottom: 10 }}>
+              Tap a plan to preview this month without its upcoming charges. Nothing will be cancelled.
+            </Text>
+            {preview ? (
+              <Card>
+                <LedgerLine label={`Without ${preview.name}`} value={money(previewTotal)} strong />
+                <LedgerLine label={previewTotal > capMinor ? "Over budget" : "Left in budget"} value={money(Math.abs(capMinor - previewTotal))} />
+                <Button variant="secondary" size="sm" onPress={() => setPreviewId(null)}>Clear preview</Button>
+              </Card>
+            ) : null}
             <Card padding="none">
               {remaining.map((r, i) => {
                 const running = committedMinor + remaining.slice(0, i + 1).reduce((sum, x) => sum + x.amountMinor, 0);
                 return (
                   <ListRow
                     key={`${r.id}-${i}`}
+                    accessibilityLabel={`Preview without ${r.name}, ${money(r.amountMinor)} on ${formatShortDate(r.date)}`}
+                    onPress={() => setPreviewId(r.id)}
                     divider={i < remaining.length - 1}
                     leading={<ServiceAvatar name={r.name} size={36} />}
                     title={r.name}

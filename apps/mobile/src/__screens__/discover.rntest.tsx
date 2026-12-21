@@ -86,6 +86,11 @@ afterEach(() => jest.useRealTimers());
 const press = async (name: string | RegExp) => {
   await act(async () => { fireEvent.press(screen.getByRole("button", { name })); });
 };
+async function confirmDates() {
+  expect(alert.mock.calls.at(-1)?.[0]).toBe("Confirm renewal dates");
+  await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+}
+
 async function withScanResults(results: ParsedSubscription[]) {
   mockGmail.list.mockResolvedValue([{ address: "me@gmail.test", token: "t" }]);
   mockGmail.scan.mockResolvedValue(results);
@@ -107,10 +112,11 @@ describe("Discover, before any scan", () => {
     expect(routerMock.replace).toHaveBeenLastCalledWith("/dashboard");
   });
 
-  it("Connect Gmail without a client id says what is missing, and opens nothing", async () => {
+  it("hides the Gmail connection action without configuration and keeps CSV available", async () => {
     await renderScreen(<DiscoverScreen />);
-    await press("Connect Gmail");
-    expect(screen.getByText("Add EXPO_PUBLIC_GOOGLE_CLIENT_ID before connecting Gmail.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Connect Gmail" })).toBeNull();
+    expect(screen.getByText(/Gmail is unavailable/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Import CSV file" })).toBeTruthy();
     expect(mockAuth.prompt).not.toHaveBeenCalled();
   });
 
@@ -138,7 +144,12 @@ describe("Discover, Gmail", () => {
     mockGmail.connect.mockRejectedValueOnce(new Error("Gmail authorization was cancelled."));
     mockAuth.response = { type: "success", url: "zeno://auth?code=2" };
     await renderScreen(<DiscoverScreen />);
-    expect(screen.getAllByText("Gmail authorization was cancelled.").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Couldn’t connect Gmail. Try again or import a CSV statement.").length).toBeGreaterThan(0);
+  });
+
+  it("offers alternatives after an empty inbox scan", async () => {
+    await withScanResults([]);
+    expect(screen.getByText(/No recurring receipts found/)).toBeTruthy();
   });
 
   it("connected inboxes are listed; Disconnect removes one; two inboxes scan as 'all'", async () => {
@@ -173,11 +184,21 @@ describe("Discover, Gmail", () => {
     mockGmail.scan.mockRejectedValue(new Error("Gmail rate limit"));
     await renderScreen(<DiscoverScreen />);
     await press("Scan inbox");
-    expect(screen.getByText("Gmail rate limit")).toBeTruthy();
+    expect(screen.getByText("Couldn’t scan Gmail. Try again later or reconnect your inbox.")).toBeTruthy();
   });
 });
 
 describe("Discover, bank CSV", () => {
+  it("asks before interpreting a day-first INR statement", async () => {
+    const file = "Date,Narration,Withdrawal (INR)\n05/01/2026,Netflix,499\n05/02/2026,Netflix,499";
+    mockPick.mockResolvedValue({ canceled: false, assets: [{ uri: "file://x.csv", file: { text: async () => file } }] });
+    await renderScreen(<DiscoverScreen />);
+    await press("Import CSV file");
+    expect(alert.mock.calls.at(-1)?.[0]).toBe("Which date comes first?");
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+    expect(screen.getByText("Netflix")).toBeTruthy();
+    expect(screen.getAllByText(/₹/).length).toBeGreaterThan(0);
+  });
   const csv = [
     "Date,Description,Amount",
     `${iso(-75).slice(0, 10)},NETFLIX.COM,-15.49`,
@@ -215,7 +236,7 @@ describe("Discover, bank CSV", () => {
     expect(screen.getByText("Find your subscriptions")).toBeTruthy();
     mockPick.mockRejectedValueOnce("not an Error");
     await press("Import CSV file");
-    expect(screen.getByText("Discovery scan failed.")).toBeTruthy();
+    expect(screen.getByText("Couldn’t read this file. Choose a CSV with dates, descriptions and amounts.")).toBeTruthy();
   });
 });
 
@@ -237,34 +258,128 @@ describe("Discover, the results receipt", () => {
     expect(screen.getByRole("button", { name: "Select subscriptions to add" }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 
-  it("adding saves each selected one, schedules its reminders, records the import, and returns to the ledger", async () => {
-    await withScanResults([found({ name: "Spotify" }), found({ name: "Hulu", amount: 7.99 })]);
+  it("reviews a new charge on a pending account without adding a duplicate or reactivating it", async () => {
+    const original = { ...tracked(1)[0]!, name: "Spotify", status: "pending" as const, cancellationRequestedAt: iso(-30) };
+    resetFakes({ rows: [original] });
+    const charge = found({ billedThrough: "play_store" });
+    await withScanResults([charge]);
+    await press("Review charge for Spotify");
+    expect(fakeStorage.rows.get(original.id)?.status).toBe("pending");
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+    expect(fakeStorage.rows.size).toBe(1);
+    expect(fakeStorage.rows.get(original.id)).toMatchObject({
+      status: "attention", billedThrough: "play_store", source: "email", lastChargedDate: charge.lastCharged
+    });
+  });
+
+  it("shows the upcoming estimate before writing and preserves the original charge", async () => {
+    jest.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    const charge = "2026-09-05T00:00:00.000Z";
+    await withScanResults([found({ lastCharged: charge, nextRenewal: "2026-10-05T00:00:00.000Z" })]);
+    await press("Add 1 subscription");
+    expect(alert.mock.calls.at(-1)?.[1]).toContain("Spotify · 2027-01-05 (estimated)");
+    expect([...fakeStorage.rows.values()].some(row => row.name === "Spotify")).toBe(false);
+    await confirmDates();
+    expect([...fakeStorage.rows.values()].find(row => row.name === "Spotify")).toMatchObject({
+      nextRenewalDate: "2027-01-05T00:00:00.000Z", lastChargedDate: charge
+    });
+  });
+
+  it("C05: the first import asks about reminders once, naming the plan (one) or 'each of these' (several)", async () => {
+    fakeNotificationsModule.reminderPermission.mockResolvedValue("undetermined");
+    try {
+      await withScanResults([found({})]);
+      await press("Add 1 subscription");
+      await confirmDates();
+      await act(async () => { await jest.advanceTimersByTimeAsync(50); });
+      expect(alert.mock.calls.at(-1)?.[0]).toBe("Get a reminder before you're charged?");
+      expect(alert.mock.calls.at(-1)?.[1]).toContain("before Spotify renews.");
+      expect(fakeNotificationsModule.prepareReminderNotifications).not.toHaveBeenCalled();
+
+      resetFakes({ rows: [] });
+      alert.mockClear();
+      await withScanResults([found({}), found({ name: "Netflix", rawMerchant: "NETFLIX" })]);
+      await press("Add 2 subscriptions");
+      await confirmDates();
+      await act(async () => { await jest.advanceTimersByTimeAsync(50); });
+      expect(alert.mock.calls.at(-1)?.[1]).toContain("before each of these renews.");
+    } finally {
+      fakeNotificationsModule.reminderPermission.mockResolvedValue("granted");
+    }
+  });
+
+  it("C05: 'Continue without reminders' after a multi-item import saves every plan and turns reminders off", async () => {
+    fakeNotificationsModule.reminderPermission.mockResolvedValue("undetermined");
+    resetFakes({ rows: [] });
+    try {
+      await withScanResults([found({}), found({ name: "Netflix", rawMerchant: "NETFLIX" })]);
+      await press("Add 2 subscriptions");
+      await confirmDates();
+      await act(async () => { await jest.advanceTimersByTimeAsync(50); });
+      const buttons = (alert.mock.calls.at(-1)?.[2] ?? []) as { text?: string; onPress?: () => void }[];
+      const keepOff = buttons.find((b) => b.text === "Continue without reminders");
+      expect(keepOff).toBeTruthy();
+      await act(async () => { keepOff?.onPress?.(); });
+      expect(fakeStorage.rows.size).toBe(2);
+      expect(fakeStorage.meta.get("notification.enabled.v1")).toBe("false");
+      expect(fakeNotificationsModule.prepareReminderNotifications).not.toHaveBeenCalled();
+    } finally {
+      fakeNotificationsModule.reminderPermission.mockResolvedValue("granted");
+    }
+  });
+
+  it("never overwrites a repeated charge and requires confirmation for a separate account", async () => {
+    const charge = found({});
+    resetFakes({ rows: [{ ...tracked(1)[0]!, name: "Spotify", lastChargedDate: charge.lastCharged }] });
+    await withScanResults([charge]);
+    expect(screen.queryByText(/Review charge from/)).toBeNull();
+    fireEvent.press(screen.getByRole("checkbox", { name: "Select Spotify" }));
+    await press("Add 1 subscription");
+    expect(alert.mock.calls.at(-1)?.[0]).toBe("Add a separate subscription?");
+    expect(fakeStorage.rows.size).toBe(1);
+  });
+
+  it("adding saves each selected one, defers reminders to the central scheduler, records the import, and returns to the ledger", async () => {
+    jest.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    await withScanResults([found({ name: "Spotify", billedThrough: "app_store" }), found({ name: "Hulu", amount: 7.99, dateEstimated: true })]);
     await press("Add 2 subscriptions");
+    expect(fakeNotificationsModule.scheduleRenewalNotifications).not.toHaveBeenCalled();
+    expect(screen.getByText(/Check your billing account/)).toBeTruthy();
+    fireEvent.changeText(screen.getByLabelText("Next renewal date"), "2027-05-12");
+    await press("Save");
+    await press("Add 2 subscriptions");
+    await confirmDates();
     const saved = [...fakeStorage.rows.values()].filter((s) => ["Spotify", "Hulu"].includes(s.name));
     expect(saved.map((s) => [s.name, s.price.amountMinor, s.source])).toEqual([["Spotify", 1199, "email"], ["Hulu", 799, "email"]]);
-    expect(fakeNotificationsModule.scheduleRenewalNotifications).toHaveBeenCalledTimes(2);
+    expect(saved[0]).toMatchObject({ billedThrough: "app_store", lastChargedDate: iso(-20) });
+    expect(saved[1]?.lastChargedDate).toBeUndefined();
+    expect(fakeNotificationsModule.scheduleRenewalNotifications).not.toHaveBeenCalled();
     expect(mockFunnel).toHaveBeenCalledWith("import_completed", "email");
     expect(alert).toHaveBeenCalledWith("Zeno", "Added 2 subscriptions.");
     expect(routerMock.replace).toHaveBeenLastCalledWith("/dashboard");
   });
 
-  it("the free plan cap: with 8 tracked, 3 selected adds 2 and sends the user to upgrade", async () => {
+  it("preserves all matches at the limit and adds only the subscriptions the user chooses", async () => {
     resetFakes({ rows: tracked(8) });
     await withScanResults([found({ name: "A" }), found({ name: "B" }), found({ name: "C" })]);
-    expect(screen.getByText("Free plan tracks up to 10 — you can add 2 more of these 3.")).toBeTruthy();
-    await press("Add 2 of 3 (Free plan)");
-    expect([...fakeStorage.rows.values()].filter((s) => ["A", "B", "C"].includes(s.name))).toHaveLength(2);
+    expect(screen.getByText(/Choose up to 2 of these 3/)).toBeTruthy();
+    await press("See Pro prices");
     expect(mockFunnel).toHaveBeenCalledWith("free_cap_hit");
-    expect(alert).toHaveBeenCalledWith("Zeno", "Added 2 of 3 — Free plan tracks up to 10. Upgrade to track the rest.");
     expect(routerMock.push).toHaveBeenLastCalledWith("/paywall");
+    expect(fakeStorage.rows.size).toBe(8);
+    fireEvent.press(screen.getByRole("checkbox", { name: "Deselect A" }));
+    await press("Add 2 subscriptions");
+    expect(alert.mock.calls.at(-1)?.[1]).not.toContain("A ·");
+    await confirmDates();
+    expect([...fakeStorage.rows.values()].slice(-2).map(row => row.name)).toEqual(["B", "C"]);
   });
 
   it("at the cap nothing is added, and the user is told to upgrade", async () => {
     resetFakes({ rows: tracked(10) });
     await withScanResults([found({ name: "A" })]);
-    expect(screen.getByText("Free plan limit reached (10 tracked). Upgrade to track any of these.")).toBeTruthy();
-    await press("Upgrade to add 1 subscription");
-    expect(alert).toHaveBeenCalledWith("Zeno", "Free plan limit reached (10 tracked). Upgrade to track any of the 1 you selected.");
+    expect(screen.getByText(/You’re tracking 10 subscriptions free/)).toBeTruthy();
+    await press("See Pro prices");
+    expect(routerMock.push).toHaveBeenLastCalledWith("/paywall");
     expect([...fakeStorage.rows.values()].some((s) => s.name === "A")).toBe(false);
   });
 
@@ -273,6 +388,7 @@ describe("Discover, the results receipt", () => {
     useAuthStore.setState({ plan: "pro" });
     await withScanResults([found({ name: "A" })]);
     await press("Add 1 subscription");
+    await confirmDates();
     expect([...fakeStorage.rows.values()].some((s) => s.name === "A")).toBe(true);
   });
 
@@ -280,11 +396,14 @@ describe("Discover, the results receipt", () => {
     await withScanResults([found({ name: "Spotify", amount: 10 }), found({ name: "Hulu", amount: 5 })]);
     expect(screen.getByText("$180.00/year")).toBeTruthy();
     await press("Share what Zeno found");
-    // F193: what they cost, not "saving", and nothing presumed forgotten.
-    expect(screen.getByText("These cost you")).toBeTruthy();
-    expect(screen.getByText("a year, at their current prices")).toBeTruthy();
-    expect(screen.queryByText(/could be saving|forgotten/i)).toBeNull();
-    expect(mockShare).toHaveBeenCalledWith("Zeno found $180.00/year in subscriptions I'm paying for.");
+    expect(screen.getByText("Estimated yearly cost")).toBeTruthy();
+    expect(screen.getByText(/2 of 2 matches included/)).toBeTruthy();
+    expect(mockShare).not.toHaveBeenCalled();
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
+    expect(mockShare).toHaveBeenCalledWith("I’m using Zeno to keep track of subscription renewals.");
+    await press("Share what Zeno found");
+    await act(async () => { alert.mock.calls.at(-1)?.[2]?.[2]?.onPress?.(); });
+    expect(mockShare).toHaveBeenLastCalledWith(expect.stringContaining("$180.00/year"));
     expect(mockFunnel).toHaveBeenCalledWith("share_card_generated", "found_money");
   });
 
@@ -312,6 +431,7 @@ describe("Discover, edges", () => {
   });
 
   it("a failed inbox listing or disconnect never breaks the screen", async () => {
+    process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID = "client.apps.googleusercontent.com";
     mockGmail.list.mockRejectedValueOnce(new Error("keychain locked"));
     await renderScreen(<DiscoverScreen />);
     expect(screen.getByRole("button", { name: "Connect Gmail" })).toBeTruthy();
@@ -342,6 +462,7 @@ describe("Discover, edges", () => {
     useAuthStore.setState({ plan: "pro" });
     await withScanResults(cases.map(([id]) => found({ name: `Found ${id}`, serviceId: id })));
     await press(`Add ${cases.length} subscriptions`);
+    await confirmDates();
     const saved = new Map([...fakeStorage.rows.values()].map((s) => [s.name, s]));
     for (const [id, category] of cases) {
       expect([id, saved.get(`Found ${id}`)?.serviceSlug, saved.get(`Found ${id}`)?.category]).toEqual([id, services.find((x) => x.id === id)!.slug, category]);
@@ -365,8 +486,9 @@ describe("Discover, edges", () => {
     try {
       await withScanResults([found({ name: "Spotify" })]);
       await press("Add 1 subscription");
-      expect(toast).toHaveBeenCalledWith("Added 1 subscriptions.", ToastAndroid.SHORT);
-      expect(alert).not.toHaveBeenCalled();
+      await confirmDates();
+      expect(toast).toHaveBeenCalledWith("Added 1 subscription.", ToastAndroid.SHORT);
+      expect(alert).toHaveBeenCalledTimes(1);
     } finally {
       // Only what this test replaced: the file-level Alert spy must survive.
       os.restore();
@@ -415,6 +537,8 @@ describe("Discover, editing a result (F113)", () => {
     expect(screen.getByLabelText("Next renewal date").props.value).toBe("2026-1");
     expect(screen.getByText("Use YYYY-MM-DD")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Save" }).props.accessibilityState).toMatchObject({ disabled: true });
+    type("Next renewal date", "2000-02-01");
+    expect(screen.getByText("Choose today or a future renewal date")).toBeTruthy();
     type("Next renewal date", "2026-02-30");
     expect(screen.getByRole("button", { name: "Save" }).props.accessibilityState).toMatchObject({ disabled: true });
   });

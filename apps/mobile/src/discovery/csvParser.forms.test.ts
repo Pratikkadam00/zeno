@@ -17,6 +17,38 @@ function charges(merchant: string, days: string[]) {
 const cycleOf = (days: string[]) => parseCSV(charges("ZZQX STREAMS", days), "USD").subscriptions[0]?.billingCycle ?? "none";
 const gapsFrom = (start: string, gaps: number[]) => gaps.reduce((days, gap) => [...days, dayAfter(days[days.length - 1]!, gap)], [start]);
 
+describe("statement dates", () => {
+  it("requires a choice for ambiguous dates and applies it consistently", () => {
+    const file = charges("ZZQX CLUB", ["05/01/2026", "05/02/2026"]);
+    expect(() => parseCSV(file, "INR")).toThrow("05/01/2026");
+    expect(parseCSV(file, "INR", "DMY").subscriptions[0]?.lastCharged).toBe("2026-02-05T00:00:00.000Z");
+    expect(parseCSV(file, "USD", "MDY").subscriptions).toEqual([]);
+  });
+
+  it("uses unambiguous dates in the same file and rejects mixed orders", () => {
+    const file = charges("ZZQX CLUB", ["05/01/26", "05/02/26"]) + "\n23/02/26,Other,-8,Other";
+    expect(parseCSV(file, "INR").subscriptions[0]?.billingCycle).toBe("monthly");
+    expect(() => parseCSV(file + "\n02/23/26,Other,-8,Other", "INR")).toThrow("mixes date formats");
+  });
+});
+
+describe("statement currencies", () => {
+  it("keeps INR and USD charges for one merchant separate", () => {
+    const rows = [["Transaction Date", "Narration", "Withdrawal", "Currency"],
+      ...["2026-01-05", "2026-02-05"].flatMap(date => [
+        [date, "NETFLIX.COM", "499.00", "INR"], [date, "NETFLIX.COM", "15.49", "USD"]
+      ])];
+    expect(parseCSV(csv(rows), "USD").subscriptions.map(s => [s.name, s.amount, s.currency]))
+      .toEqual([["Netflix", 499, "INR"], ["Netflix", 15.49, "USD"]]);
+  });
+
+  it("reads rupees even in a three-column export and rejects conflicting codes", () => {
+    const rows = [["Date", "Description", "Amount"], ["2026-01-05", "Netflix", "-₹499"], ["2026-02-05", "Netflix", "-₹499"]];
+    expect(parseCSV(csv(rows), "USD").subscriptions[0]?.currency).toBe("INR");
+    expect(() => parseCSV(csv(rows.map((row, i) => [...row, i ? "USD" : "Currency"])), "USD")).toThrow("Currency column");
+  });
+});
+
 describe("which bank layout a file is read as", () => {
   it("Wells Fargo: no header, five columns, two of them '*'", () => {
     const rows = [0, 30, 60].map((d) => [dayAfter("2026-01-05", d), "-9.99", "*", "*", "ZZQX CLUB"]);

@@ -1,0 +1,25 @@
+appId: app.zeno.mobile
+name: C05 - Help from Settings, by what went wrong; each topic says how to fix it in the app; the email carries nothing
+tags: [support]
+---
+- runFlow: common/fresh-local-start.yaml
+- tapOn: "Settings"
+- scrollUntilVisible:
+    element: "Help & feedback"
+    direction: DOWN
+- tapOn: "Help & feedback"
+- assertVisible: "Most things can be fixed in the app right away. Pick what went wrong."
+- assertVisible: "Wrong amount"
+- assertVisible: "Wrong date"
+- assertVisible: "Reminder missing"
+- assertVisible: "Couldn't cancel"
+- assertVisible: "Payment problem"
+- assertVisible: "Other"
+- tapOn: "Couldn't cancel"
+- assertVisible: "Check who bills you under Billed through.*leave the cancellation pending.*"
+- tapOn: "Payment problem"
+- assertVisible: "If you paid for Pro but don't have it, don't buy again\\..*"
+- scrollUntilVisible:
+    element: "The email starts empty\\..*"
+    direction: DOWN
+- assertVisible: ".*Nothing from your ledger is attached or sent.*"

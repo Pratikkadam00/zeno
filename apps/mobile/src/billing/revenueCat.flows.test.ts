@@ -192,11 +192,11 @@ describe("purchases", () => {
   it("family purchase via its package records the funnel event and returns the plan", async () => {
     const fam = pkg("zeno_family_monthly");
     rc.getOfferings.mockResolvedValue({ current: null, all: { family: offering([fam]) } });
-    rc.purchasePackage.mockResolvedValue({ customerInfo: info(["family"]) });
+    rc.purchasePackage.mockResolvedValue({ customerInfo: { ...info(["family"]), activeSubscriptions: ["zeno_family_monthly"] } });
     const m = await load();
     expect(await m.purchaseFamily()).toBe("family");
     expect(rc.purchasePackage).toHaveBeenCalledWith(fam);
-    expect(api.recordFunnelEvent).toHaveBeenCalledWith("paywall_purchase_completed", "zeno_family_monthly");
+    expect(api.recordFunnelEvent).toHaveBeenCalledWith("paywall_access_activated", "zeno_family_monthly");
   });
 
   it("annual pro with no package in the offering buys the store product directly", async () => {
@@ -221,23 +221,23 @@ describe("purchases", () => {
     rc.getOfferings.mockResolvedValue({ current: null, all: {} });
     rc.getProducts.mockResolvedValue([]);
     const m = await load();
-    await expect(m.purchasePro("monthly")).rejects.toThrow("RevenueCat product zeno_pro_monthly is not available.");
+    await expect(m.purchasePro("monthly")).rejects.toThrow("This plan is unavailable in your store.");
     expect(api.recordFunnelEvent).not.toHaveBeenCalled();
   });
 
-  it("without RevenueCat configured, a purchase fails with the setup hint", async () => {
+  it("without RevenueCat configured, a purchase fails without exposing configuration details", async () => {
     constants.extra = {};
     const m = await load();
-    await expect(m.purchaseFamily()).rejects.toThrow("RevenueCat is not configured.");
+    await expect(m.purchaseFamily()).rejects.toThrow("Purchases are unavailable on this device.");
   });
 
-  it("restore returns the restored plan; unconfigured → free", async () => {
+  it("restore returns the restored plan; a missing store connection cannot downgrade the plan", async () => {
     rc.restorePurchases.mockResolvedValue(info(["pro"]));
     const m = await load();
     expect(await m.restorePurchases()).toBe("pro");
     constants.extra = {};
     const unconfigured = await load();
-    expect(await unconfigured.restorePurchases()).toBe("free");
+    await expect(unconfigured.restorePurchases()).rejects.toThrow("Restore is unavailable on this device.");
   });
 });
 

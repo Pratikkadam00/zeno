@@ -110,8 +110,8 @@ export default function PrivacyPage() {
           app&rsquo;s insights about them, passed to the AI provider to generate an answer (section 8).
         </li>
         <li>
-          <strong>Four product events:</strong> an import finishing from CSV or email, a share card being made, the free plan&rsquo;s limit being
-          reached, and which plan a purchase was. Sent without an account id or device id; the server keeps only counts, so that we can tell
+          <strong>Product events:</strong> an import finishing from CSV or email, a share card being made, the free plan&rsquo;s limit being
+          reached, and which plan a checkout activated, including trials. Older app versions report checkout completion. Sent without an account id or device id; the server keeps only counts, so that we can tell
           whether those features work.
         </li>
         <li>

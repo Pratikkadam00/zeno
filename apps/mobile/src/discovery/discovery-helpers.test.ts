@@ -146,7 +146,7 @@ describe("summarizeFoundMoney", () => {
       { amount: 5, currency: "USD", billingCycle: "weekly" },   // -> 260/yr
       { amount: 100, currency: "USD", billingCycle: "annual" }  // -> 100/yr
     ]);
-    expect(summary).toEqual({ annualTotal: 480, currency: "USD", excludedCount: 0 });
+    expect(summary).toEqual({ totals: [{ currency: "USD", amountMinor: 48000 }], includedCount: 3, excludedCount: 0 });
   });
 
   it("does not fabricate a yearly figure for an unknown cadence", () => {
@@ -154,32 +154,24 @@ describe("summarizeFoundMoney", () => {
       { amount: 50, currency: "USD", billingCycle: "unknown" },
       { amount: 10, currency: "USD", billingCycle: "monthly" }
     ]);
-    expect(summary).toEqual({ annualTotal: 120, currency: "USD", excludedCount: 0 });
+    expect(summary).toEqual({ totals: [{ currency: "USD", amountMinor: 12000 }], includedCount: 1, excludedCount: 1 });
   });
 
-  it("sums only the dominant currency and reports the rest as excluded, never mixing currencies", () => {
-    const summary = summarizeFoundMoney([
-      { amount: 10, currency: "USD", billingCycle: "monthly" },
-      { amount: 12, currency: "USD", billingCycle: "monthly" },
-      { amount: 499, currency: "INR", billingCycle: "monthly" }
-    ]);
-    expect(summary.currency).toBe("USD");
-    expect(summary.annualTotal).toBe((10 + 12) * 12);
-    expect(summary.excludedCount).toBe(1);
+  it("separates currencies and counts unknown cycles and unsupported currencies", () => {
+    expect(summarizeFoundMoney([
+      { amount: 100, currency: "INR", billingCycle: "monthly" },
+      { amount: 1200, currency: "INR", billingCycle: "annual" },
+      { amount: 42, currency: "INR", billingCycle: "unknown" },
+      { amount: 1.99, currency: "USD", billingCycle: "monthly" },
+      { amount: 99, currency: "JPY", billingCycle: "monthly" }
+    ])).toEqual({
+      totals: [{ currency: "INR", amountMinor: 240000 }, { currency: "USD", amountMinor: 2388 }],
+      includedCount: 3, excludedCount: 2
+    });
   });
 
-  it("picks INR as dominant when it's the majority, excluding the lone USD item", () => {
-    const summary = summarizeFoundMoney([
-      { amount: 499, currency: "INR", billingCycle: "monthly" },
-      { amount: 999, currency: "INR", billingCycle: "monthly" },
-      { amount: 10, currency: "USD", billingCycle: "monthly" }
-    ]);
-    expect(summary.currency).toBe("INR");
-    expect(summary.excludedCount).toBe(1);
-  });
-
-  it("returns a zero total for an empty batch", () => {
-    expect(summarizeFoundMoney([])).toEqual({ annualTotal: 0, currency: "USD", excludedCount: 0 });
+  it("does not invent a currency for empty results", () => {
+    expect(summarizeFoundMoney([])).toEqual({ totals: [], includedCount: 0, excludedCount: 0 });
   });
 });
 
@@ -193,7 +185,7 @@ describe("quarterly cadence", () => {
   });
 
   it("annualizes a quarterly amount as ×4 (not ×12)", () => {
-    expect(summarizeFoundMoney([{ amount: 30, currency: "USD", billingCycle: "quarterly" }])).toEqual({ annualTotal: 120, currency: "USD", excludedCount: 0 });
+    expect(summarizeFoundMoney([{ amount: 30, currency: "USD", billingCycle: "quarterly" }])).toEqual({ totals: [{currency: "USD", amountMinor: 12000}], includedCount: 1, excludedCount: 0 });
   });
 });
 

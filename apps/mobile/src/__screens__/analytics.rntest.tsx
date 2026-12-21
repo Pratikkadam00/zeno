@@ -48,7 +48,7 @@ describe("Insights tab, seed data", () => {
     expect(screen.getByText(`Set a cap — forecast $${forecast} this month`)).toBeTruthy();
     fireEvent.press(screen.getByRole("button", { name: "Budget" }));
     expect(routerMock.push).toHaveBeenLastCalledWith("/budget");
-    // The seed's only insight is the spend summary: no saving to promise.
+    // C03: no header total, ever.
     expect(screen.queryByText(/^Save up to/)).toBeNull();
     expect(unnamedControls(r.toJSON() as never)).toEqual([]);
   });
@@ -90,14 +90,37 @@ describe("Insights tab, seed data", () => {
   });
 });
 
-describe("Insights tab, a saving to make (F110)", () => {
-  it("two services in one category: the header promises the saving, and the card states it in dollars, not cents", async () => {
+describe("Insights tab, a scenario stated as one (F110, C03)", () => {
+  it("two services in one category: no header total; the card states the scenario in dollars, not cents", async () => {
     resetFakes({ rows: twoStreaming });
     await renderScreen(<AnalyticsScreen />);
     const duplicate = generateInsights(twoStreaming).find((i) => i.savingAmount && i.savingAmount > 0)!;
     expect(duplicate.savingAmount).toBe(22); // dollars: min($25, $22)
-    expect(screen.getByText("Save up to $22")).toBeTruthy();
-    expect(screen.getByText("Save $22.00/mo")).toBeTruthy(); // was "$0.22/mo"
+    expect(screen.queryByText(/^Save up to/)).toBeNull();
+    expect(screen.getByText("If you remove the cheaper plan: $22.00/mo less")).toBeTruthy(); // was "$0.22/mo"
+    expect(screen.queryByText(/^Save \$/)).toBeNull();
+  });
+
+  // The handoff's C03 acceptance case: one high-priced essential tool, two
+  // overlapping plans, a mixed-currency ledger and an unconfirmed cancellation.
+  it("C03 acceptance: no unearned savings claim in the text or the screen-reader labels", async () => {
+    const rows = [
+      sub({ id: "essential", name: "Adobe Creative Cloud", category: "productivity", price: { amountMinor: 9000, currency: "USD" } }),
+      sub({ id: "s1", name: "Netflix", category: "entertainment", price: { amountMinor: 2500, currency: "USD" } }),
+      sub({ id: "s2", name: "Max", category: "entertainment", price: { amountMinor: 2200, currency: "USD" } }),
+      sub({ id: "inr", name: "Hotstar", category: "entertainment", price: { amountMinor: 29900, currency: "INR" } }),
+      sub({ id: "gone", name: "Hulu", category: "entertainment", status: "cancelled", nextRenewalDate: "2026-11-20T00:00:00.000Z", price: { amountMinor: 799, currency: "USD" } })
+    ];
+    resetFakes({ rows });
+    const r = await renderScreen(<AnalyticsScreen />);
+    const tree = JSON.stringify(r.toJSON());
+    // Labels as a screen reader gets them, plus all visible text.
+    expect(tree).not.toMatch(/Save up to|You could save|Could stop paying|Potential savings|"Save |save \$|you save/i);
+    // The costly essential tool is a reason to review, with no figure.
+    expect(screen.getByText("Review this cost: productivity")).toBeTruthy();
+    expect(tree).not.toContain("$50.00/mo less");
+    // The cancellation states no outcome until a renewal passes uncharged.
+    expect(tree).not.toMatch(/After that you (save|stop paying)/);
   });
 
   it("an insight's action is a named button that goes where the engine says", async () => {
@@ -108,6 +131,17 @@ describe("Insights tab, a saving to make (F110)", () => {
     for (const insight of withAction) {
       routerMock.push.mockClear();
       fireEvent.press(screen.getByRole("button", { name: insight.actionLabel! }));
+      if (insight.type === "duplicate") {
+        expect(routerMock.push).not.toHaveBeenCalled();
+        fireEvent.changeText(screen.getByLabelText("Use for Netflix"), "Movies");
+        fireEvent.changeText(screen.getByLabelText("Use for Max"), "Series");
+        fireEvent.press(screen.getByRole("button", { name: "Review Max" }));
+        expect(routerMock.push).toHaveBeenCalledWith("/subscription/b");
+        fireEvent.press(screen.getByRole("button", { name: "Close comparison" }));
+        fireEvent.press(screen.getByRole("button", { name: "Compare" }));
+        expect(screen.getByLabelText("Use for Max").props.value).toBe("");
+        continue;
+      }
       expect(routerMock.push).toHaveBeenLastCalledWith(insight.actionRoute);
     }
   });

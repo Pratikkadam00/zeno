@@ -11,10 +11,14 @@ type SubscriptionRow = {
   billing_cycle: Subscription["billingCycle"];
   next_renewal_date: string | null;
   last_charged_date: string | null;
+  billed_through: Subscription["billedThrough"] | null;
   status: Subscription["status"];
   owner_profile_id: string;
   value_rating: Subscription["valueRating"] | null;
   notes: string | null;
+  client_tag: string | null;
+  project_end: string | null;
+  reimbursable: number | null;
   muted_until: string | null;
   cancellation_requested_at: string | null;
   cancellation_verify_by: string | null;
@@ -36,10 +40,10 @@ export async function upsertSubscription(db: ZenoDatabase, subscription: Subscri
   await db.runAsync(
     `INSERT INTO subscriptions (
       id, service_slug, name, category, amount_minor, currency, billing_cycle, next_renewal_date,
-      last_charged_date, status, owner_profile_id, value_rating, notes, muted_until,
+      last_charged_date, billed_through, status, owner_profile_id, value_rating, notes, muted_until,
       cancellation_requested_at, cancellation_verify_by, paused_periods, source,
-      created_at, updated_at, deleted_at, device_id, version
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      created_at, updated_at, deleted_at, device_id, version, client_tag, project_end, reimbursable
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT(id) DO UPDATE SET
       service_slug = excluded.service_slug,
       name = excluded.name,
@@ -49,6 +53,7 @@ export async function upsertSubscription(db: ZenoDatabase, subscription: Subscri
       billing_cycle = excluded.billing_cycle,
       next_renewal_date = excluded.next_renewal_date,
       last_charged_date = excluded.last_charged_date,
+      billed_through = excluded.billed_through,
       status = excluded.status,
       owner_profile_id = excluded.owner_profile_id,
       value_rating = excluded.value_rating,
@@ -60,6 +65,9 @@ export async function upsertSubscription(db: ZenoDatabase, subscription: Subscri
       source = excluded.source,
       updated_at = excluded.updated_at,
       deleted_at = excluded.deleted_at,
+      client_tag = excluded.client_tag,
+      project_end = excluded.project_end,
+      reimbursable = excluded.reimbursable,
       version = excluded.version`,
     subscription.id,
     subscription.serviceSlug ?? null,
@@ -70,6 +78,7 @@ export async function upsertSubscription(db: ZenoDatabase, subscription: Subscri
     subscription.billingCycle,
     subscription.nextRenewalDate ?? null,
     subscription.lastChargedDate ?? null,
+    subscription.billedThrough ?? null,
     subscription.status,
     subscription.ownerProfileId,
     subscription.valueRating ?? null,
@@ -83,7 +92,10 @@ export async function upsertSubscription(db: ZenoDatabase, subscription: Subscri
     subscription.updatedAt,
     subscription.deletedAt ?? null,
     subscription.deviceId ?? null,
-    subscription.version
+    subscription.version,
+    subscription.project?.client ?? null,
+    subscription.project?.endDate ?? null,
+    subscription.project ? Number(subscription.project.reimbursable) : null
   );
 }
 
@@ -121,10 +133,14 @@ function mapRow(row: SubscriptionRow): Subscription {
     billingCycle: row.billing_cycle,
     nextRenewalDate: row.next_renewal_date ?? undefined,
     lastChargedDate: row.last_charged_date ?? undefined,
+    billedThrough: row.billed_through ?? undefined,
     status: row.status,
     ownerProfileId: row.owner_profile_id,
     valueRating: row.value_rating ?? undefined,
     notes: row.notes ?? undefined,
+    project: row.client_tag ? {
+      client: row.client_tag, endDate: row.project_end ?? undefined, reimbursable: row.reimbursable === 1
+    } : undefined,
     mutedUntil: row.muted_until ?? undefined,
     cancellationRequestedAt: row.cancellation_requested_at ?? undefined,
     cancellationVerifyBy: row.cancellation_verify_by ?? undefined,

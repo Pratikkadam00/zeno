@@ -3,7 +3,7 @@ import { parseCSV } from "./csvParser";
 
 // These cases are about US bank formats and detection, not currency (F18 has
 // its own tests): a fallback of USD keeps them as they were.
-const parse = (content: string) => parseCSV(content, "USD");
+const parse = (content: string) => parseCSV(content, "USD", "MDY");
 
 // A bank export is untrusted input: every row can be malformed. These cover
 // format detection for each supported bank, every reason a row is rejected,

@@ -1,0 +1,38 @@
+appId: app.zeno.mobile
+name: Discover - choose day first and review INR and USD separately
+tags: [discover]
+---
+- runFlow: common/fresh-local-start.yaml
+- tapOn: "Discover subscriptions"
+- tapOn: "Import CSV file"
+- runFlow:
+    when:
+      visible: "No items"
+    commands:
+      - tapOn: "Show roots"
+      - tapOn: "Downloads"
+- tapOn: "zeno-india.csv"
+- runFlow:
+    when:
+      visible: "1 selected"
+    commands:
+      - tapOn: "Select"
+- assertVisible: "Which date comes first.*"
+- tapOn: "Day first.*"
+- assertVisible: "Found 2 subscriptions"
+- assertVisible: ".*5,988.00/year · INR"
+- assertVisible: ".*131.88/year · USD"
+- assertVisible: "2 of 2 matches included · 2 selected"
+- tapOn: "Deselect Spotify"
+- scrollUntilVisible:
+    element: "Add 1 subscription"
+    direction: DOWN
+- tapOn: "Add 1 subscription"
+- assertVisible: "Confirm renewal dates"
+- tapOn: "Confirm and add"
+- assertVisible: "Your ledger"
+- assertVisible: "Netflix, .*499.00 per mo"
+- tapOn: "Netflix, .*499.00 per mo"
+- tapOn: "Cancel Subscription"
+- assertVisible: ".*UPI is a payment method.*"
+- assertNotVisible: "HOW TO CANCEL"

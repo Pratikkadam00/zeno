@@ -274,7 +274,7 @@ export async function createOpenBankingIntentViaApi(provider: "plaid" | "mx"): P
 // is signed in — the whole point is that no event can be linked to an
 // account or device, so a local-only user and an authenticated user produce
 // identical, uncorrelated pings.
-export type FunnelEvent = "import_completed" | "share_card_generated" | "free_cap_hit" | "paywall_purchase_completed";
+export type FunnelEvent = "import_completed" | "share_card_generated" | "free_cap_hit" | "paywall_access_activated";
 
 export function recordFunnelEvent(event: FunnelEvent, label?: string): void {
   void fetch(`${getApiBaseUrl()}/events`, {

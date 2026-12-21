@@ -8,7 +8,17 @@ import { LedgerLine } from "./ledger";
    route and its tests untouched. The success state is a printed receipt
    line, not a celebration: joining a waitlist is an entry, not a win.
    (The Stamp stays reserved for verified moments.) */
-export function WaitlistForm({ compact = false }: { compact?: boolean }) {
+// C04: the person is told what actually happened. Success only after the
+// server accepted the address (2xx); a rate limit and a failure to save are
+// different situations with different advice, and neither is "done".
+function failureMessage(status: number | null): string {
+  if (status === 429) return "Too many tries from this connection. Wait a minute, then try again.";
+  if (status === 422 || status === 400) return "Please enter a valid email.";
+  if (status !== null && status >= 500) return "We couldn't save your address, so you're not on the list yet. Please try again.";
+  return "We couldn't reach Zeno, so you're not on the list yet. Check your connection and try again.";
+}
+
+export function WaitlistForm() {
   const [email, setEmail] = useState("");
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [error, setError] = useState<string | null>(null);
@@ -28,10 +38,14 @@ export function WaitlistForm({ compact = false }: { compact?: boolean }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email })
       });
-      if (!res.ok) throw new Error("Request failed");
+      if (!res.ok) {
+        setError(failureMessage(res.status));
+        setState("error");
+        return;
+      }
       setState("done");
     } catch {
-      setError("Something went wrong. Try again.");
+      setError(failureMessage(null));
       setState("error");
     }
   }
@@ -68,7 +82,7 @@ export function WaitlistForm({ compact = false }: { compact?: boolean }) {
         aria-describedby={error ? "waitlist-error" : undefined}
       />
       <button className={`${styles.btn} ${styles.btnPrimary}`} type="submit" disabled={state === "loading"}>
-        {state === "loading" ? "Joining…" : compact ? "Join waitlist" : "Join the waitlist"}
+        {state === "loading" ? "Joining…" : "Join the waitlist"}
         {state !== "loading" ? <span aria-hidden>→</span> : null}
       </button>
       {error ? (

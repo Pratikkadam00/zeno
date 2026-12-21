@@ -245,6 +245,50 @@ export function LedgerBook({ sheets, footer }: { sheets: Sheet[]; footer: ReactN
     return () => document.removeEventListener("click", onClick, true);
   }, [book, sheets, go]);
 
+  // ── Book mode, the address changed without a click (Back, Forward, or a
+  //    typed "#waitlist"): turn to that sheet too. The click handler above
+  //    covers links; nothing covered a hashchange (C04). ──
+  useEffect(() => {
+    if (!book) return;
+    const onHash = () => {
+      const ix = sheets.findIndex((s) => s.id === window.location.hash.slice(1));
+      if (ix >= 0) go(ix);
+    };
+    window.addEventListener("hashchange", onHash);
+    return () => window.removeEventListener("hashchange", onHash);
+  }, [book, sheets, go]);
+
+  // ── Scroll mode: an in-page jump lands on its target (C04). Each section
+  //    keeps a 900px placeholder height until it nears the viewport
+  //    (content-visibility, home.module.css), which is what makes the first
+  //    paint fast. A smooth jump aimed at the target using those placeholders;
+  //    as the sections it passed rendered at their real heights, the target
+  //    moved, and at 390x844 the waitlist form ended at y=962, below the
+  //    screen. Just before the jump starts (capture phase, ahead of the
+  //    browser's and Next's own handling), lay every section out for real, so
+  //    the jump aims at where the target really is. Nothing else changes:
+  //    the browser still scrolls, updates the address and moves focus. ──
+  useEffect(() => {
+    if (book) return;
+    const layOutAll = () => {
+      if (document.documentElement.hasAttribute("data-hash-jump")) return;
+      document.documentElement.setAttribute("data-hash-jump", "");
+      void document.documentElement.offsetHeight; // apply it now, before the jump is measured
+    };
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a) return;
+      const url = new URL(a.href, window.location.href);
+      if (url.origin === window.location.origin && url.pathname === window.location.pathname && url.hash) layOutAll();
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("hashchange", layOutAll);
+    return () => {
+      document.removeEventListener("click", onClick, true);
+      window.removeEventListener("hashchange", layOutAll);
+    };
+  }, [book]);
+
   // ── Focus follows the turn: after a commit, move focus to the new sheet so a
   //    keyboard/screen-reader user's place isn't orphaned to <body>. Skips the
   //    initial mount so the cover isn't force-focused on load. ──

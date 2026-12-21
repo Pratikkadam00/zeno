@@ -67,6 +67,7 @@ async function open(rows: Subscription[] = [sub({})]) {
 const press = async (name: string | RegExp) => {
   await act(async () => { fireEvent.press(screen.getAllByRole("button", { name }).at(-1)!); });
 };
+const consent = () => fireEvent(screen.getByLabelText("Share my name and total"), "valueChange", true);
 const typeCode = async (text: string) => {
   await act(async () => { fireEvent.changeText(screen.getByLabelText("Household share code"), text); });
 };
@@ -103,9 +104,20 @@ describe("family, not in a household", () => {
     expect(unnamedControls(r.toJSON() as never)).toEqual([]);
   });
 
+  it("does not create or join a household without explicit permission", async () => {
+    await open();
+    expect(screen.getByText("sam.lee · $40.00/month (USD)")).toBeTruthy();
+    await typeCode("ABCD2345");
+    await press("Create household");
+    await press("Join household");
+    expect(api.createHousehold).not.toHaveBeenCalled();
+    expect(api.joinHousehold).not.toHaveBeenCalled();
+  });
+
   it("F148: create shares the EMAIL's name (never the account id) and this member's monthly total", async () => {
     api.createHousehold!.mockResolvedValue({ ok: true, data: HOUSEHOLD });
     await open();
+    consent();
     await press("Create household");
     expect(api.createHousehold).toHaveBeenCalledWith("self", "sam.lee", 4000, "USD");
     expect(vault.store.get(KEY)).toBe("hh1");
@@ -118,6 +130,7 @@ describe("family, not in a household", () => {
     useAuthStore.setState({ email: null });
     api.createHousehold!.mockResolvedValue({ ok: true, data: HOUSEHOLD });
     await open();
+    consent();
     await press("Create household");
     expect(api.createHousehold).toHaveBeenCalledWith("self", "Member", 4000, "USD");
   });
@@ -130,12 +143,14 @@ describe("family, not in a household", () => {
   ])("a failed create (%s) says why", async (reason, message) => {
     api.createHousehold!.mockResolvedValue({ ok: false, reason });
     await open();
+    consent();
     await press("Create household");
     expect(screen.getByText(message)).toBeTruthy();
   });
 
   it("F149: a join code must be the server's 8 characters; it is upper-cased as typed", async () => {
     await open();
+    consent();
     await typeCode("abcd234");
     expect(screen.getByLabelText("Household share code").props.value).toBe("ABCD234");
     await press("Join household");
@@ -146,6 +161,7 @@ describe("family, not in a household", () => {
   it("join: sent with the name and total; a wrong code, or any failure, says which", async () => {
     api.joinHousehold!.mockResolvedValueOnce({ ok: false, reason: "not_found" }).mockResolvedValueOnce({ ok: false, reason: "server" }).mockResolvedValueOnce({ ok: true, data: HOUSEHOLD });
     await open();
+    consent();
     await typeCode(" abcd2345 ");
     await press("Join household");
     expect(api.joinHousehold).toHaveBeenLastCalledWith("ABCD2345", "self", "sam.lee", 4000, "USD");
@@ -160,6 +176,7 @@ describe("family, not in a household", () => {
     let finish: (v: unknown) => void = () => {};
     api.createHousehold!.mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
     await open();
+    consent();
     await press("Create household");
     expect(screen.getAllByText("Working…").length).toBe(2);
     await act(async () => { finish({ ok: false, reason: "offline" }); });
@@ -215,6 +232,7 @@ describe("family, in a household", () => {
     expect(screen.getByText("Start a household")).toBeTruthy();
     v.setItemAsync!.mockRejectedValueOnce(new Error("keychain"));
     api.createHousehold!.mockResolvedValue({ ok: true, data: HOUSEHOLD });
+    consent();
     await press("Create household");
     expect(screen.getByText("SHARE CODE")).toBeTruthy();
     v.deleteItemAsync!.mockRejectedValueOnce(new Error("keychain"));

@@ -123,7 +123,7 @@ export function createSpendSummary(subscriptions: Subscription[], now = new Date
     insights: [
       ...categoryBudgetInsights(categoryMap, totalsCurrency, rates),
       ...duplicateCategoryInsights(categoryMap),
-      ...annualSavingsInsights(active),
+      ...annualSavingsInsights(active, totalsCurrency, rates),
       ...unusedReviewInsights(active, now),
       spendTwinInsight(totalMonthlyMinor, totalsCurrency, rates)
     ].filter((insight): insight is SpendInsight => Boolean(insight))
@@ -183,14 +183,15 @@ function categoryBudgetInsights(
       return [];
     }
 
-    const overage = value.monthlyMinor - benchmark;
+    // C03: the gap above a fixed reference is not a saving, so it carries no
+    // estimatedMonthlyImpactMinor (the coach screen showed it as "Potential
+    // impact"). It is a reason to review the category, said as one.
     return [{
       kind: "category_over_budget",
       severity: "warning",
-      title: `${labelCategory(category)} is above profile benchmark`,
-      body: `You spend ${formatMoneyMinor(value.monthlyMinor, currency)} per month; the profile benchmark is ${formatMoneyMinor(benchmark, currency)}.`,
-      subscriptionIds: value.ids,
-      estimatedMonthlyImpactMinor: overage
+      title: `Review this cost: ${labelCategory(category)}`,
+      body: `You spend ${formatMoneyMinor(value.monthlyMinor, currency)} per month here. Zeno's fixed reference for this category is ${formatMoneyMinor(benchmark, currency)}. It is a reference, not a budget, and the difference is not a saving.`,
+      subscriptionIds: value.ids
     }];
   });
 }
@@ -211,20 +212,24 @@ function duplicateCategoryInsights(categoryMap: Map<SubscriptionCategory, { mont
   });
 }
 
-function annualSavingsInsights(subscriptions: Subscription[]): SpendInsight[] {
+function annualSavingsInsights(subscriptions: Subscription[], currency: CurrencyCode | undefined, rates: ExchangeRates): SpendInsight[] {
   return subscriptions.flatMap((subscription) => {
     if (subscription.billingCycle !== "monthly" || subscription.price.amountMinor < 1000) {
       return [];
     }
 
     const estimate = Math.round(subscription.price.amountMinor * 12 * 0.18 / 12);
+    // C03: the figure is shown in the totals' currency, so it must BE in it.
+    // It was the plan's own amount (cents of a USD plan) shown under an INR
+    // label. No rate to convert it: the sentence stays, the figure does not.
+    const impact = currency ? convertMinor(estimate, subscription.price.currency, currency, rates) : null;
     const insight: SpendInsight = {
       kind: "annual_savings",
       severity: "opportunity",
       title: `Check annual pricing for ${subscription.name}`,
       body: `If annual billing saves 18%, this could reduce spend by about ${formatMoneyMinor(estimate, subscription.price.currency)} per month.`,
       subscriptionIds: [subscription.id],
-      estimatedMonthlyImpactMinor: estimate
+      ...(impact !== null ? { estimatedMonthlyImpactMinor: impact } : {})
     };
 
     return [insight];
@@ -245,8 +250,10 @@ function unusedReviewInsights(subscriptions: Subscription[], now: Date): SpendIn
     return [{
       kind: "unused_review",
       severity: "info",
-      title: `Confirm value for ${subscription.name}`,
-      body: `No recent value signal is available and the last charge is ${daysSinceCharge} days old.`,
+      title: `Would you renew ${subscription.name} today?`,
+      // C03: a payment date says nothing about use. An annual plan paid ten
+      // months ago can be opened every day. Ask; never infer.
+      body: "Zeno can't tell how often you use it. If you wouldn't buy it again today, review it before it renews.",
       subscriptionIds: [subscription.id]
     }];
   });

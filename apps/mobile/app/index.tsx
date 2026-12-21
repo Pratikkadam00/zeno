@@ -101,7 +101,7 @@ export default function OnboardingScreen() {
           <View style={styles.beat}>
             <Text style={styles.headline}>Warned before every charge.</Text>
             <Text style={styles.body}>
-              7 days out, 3 days out, day of. Trials get flagged before they convert. Cancellations get verified — not assumed.
+              7 days out, 3 days out, day of. Trials get flagged before they convert. Check your statement after cancelling and record the result.
             </Text>
           </View>
         )}
@@ -119,16 +119,14 @@ export default function OnboardingScreen() {
           {isLast ? "Sign in" : "Continue"}
         </Button>
 
-        {isLast ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Continue without an account"
-            onPress={() => void handleContinueLocalOnly()}
-            style={styles.localOnlyLink}
-          >
-            <Text style={styles.localOnlyLinkText}>Continue without an account</Text>
-          </Pressable>
-        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Continue without an account"
+          onPress={() => void handleContinueLocalOnly()}
+          style={styles.localOnlyLink}
+        >
+          <Text style={styles.localOnlyLinkText}>Continue without an account</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );

@@ -1,0 +1,33 @@
+appId: app.zeno.mobile
+name: Check after today's renewal without inventing another month
+tags: [cancel]
+---
+- clearState
+- launchApp:
+    permissions:
+      notifications: allow
+- tapOn: "Continue without an account"
+- tapOn: "Add one manually"
+- tapOn: "Search services"
+- inputText: "Netflix"
+- tapOn: "Netflix, .*"
+# C01: "today" is one tap now (it was Tomorrow, then Renew earlier).
+- scrollUntilVisible:
+    element: "Renews today"
+    direction: DOWN
+- tapOn: "Renews today"
+- assertVisible: ".* · today"
+- tapOn: "Save subscription"
+- tapOn: "Netflix, .*"
+- tapOn: "Cancel Subscription"
+- copyTextFrom: "Renews TODAY .*"
+- evalScript: ${output.renewal = maestro.copiedText.split(" — ")[1]}
+- scrollUntilVisible:
+    element: "I requested cancellation for Netflix"
+    direction: DOWN
+- tapOn: "I requested cancellation for Netflix"
+- assertVisible: "Netflix cancellation pending.*after ${output.renewal}.*"
+- back
+- assertVisible: "Cancellation pending"
+- assertNotVisible: "I found no charge"
+- assertVisible: "I was charged again"

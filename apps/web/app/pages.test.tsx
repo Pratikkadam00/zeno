@@ -15,10 +15,14 @@ vi.mock("./fonts", () => ({ fontClassNames: "fonts" }));
 
 const PAGES = listPages();
 const FIRST_SLUG = services[0]!.slug;
-const NOINDEX = new Set(["/analytics"]);
+// C06: the renewal-check preview is noindex too, under both headings.
+const PREVIEW = "/preview/renewal-check/[variant]";
+const NOINDEX = new Set(["/analytics", PREVIEW, "/preview/renewal-check/a", "/preview/renewal-check/b"]);
 // A [slug] route renders with its own first slug: a guide's or a post's.
 const slugFor = (route: string) => (route.startsWith("/blog/") ? POSTS[0]!.slug : FIRST_SLUG);
-const urlOf = (p: PageFile) => p.route.replace("[slug]", slugFor(p.route));
+const urlOf = (p: PageFile) => p.route.replace("[slug]", slugFor(p.route)).replace("[variant]", "a");
+const paramsFor = (p: PageFile): Record<string, string> =>
+  p.route.includes("[slug]") ? { slug: slugFor(p.route) } : p.route.includes("[variant]") ? { variant: "a" } : {};
 const PUBLIC_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "../public") + "/";
 
 type Rendered = { page: PageFile; url: string; doc: Document; metadata: Awaited<ReturnType<typeof renderPage>>["metadata"] };
@@ -27,9 +31,10 @@ let rendered: Rendered[] = [];
 beforeAll(async () => {
   // The sample analytics page exists only behind its flag; render it with the flag on.
   vi.stubEnv("SHOW_PUBLIC_ANALYTICS", "1");
+  vi.stubEnv("ZENO_PREVIEW", "1"); // likewise the C06 preview
   rendered = await Promise.all(
     PAGES.map(async (p) => {
-      const { html, metadata } = await renderPage(p, p.route.includes("[slug]") ? { slug: slugFor(p.route) } : {});
+      const { html, metadata } = await renderPage(p, paramsFor(p));
       return { page: p, url: urlOf(p), doc: parse(html), metadata };
     })
   );
@@ -39,7 +44,10 @@ beforeAll(async () => {
 // Every route the site serves (the 509 guides expanded), for the link check.
 const ROUTES = new Set(
   PAGES.flatMap((p) =>
-    p.route === "/cancel/[slug]" ? services.map((s) => `/cancel/${s.slug}`) : p.route === "/blog/[slug]" ? POSTS.map((post) => `/blog/${post.slug}`) : [p.route]
+    p.route === "/cancel/[slug]" ? services.map((s) => `/cancel/${s.slug}`)
+      : p.route === "/blog/[slug]" ? POSTS.map((post) => `/blog/${post.slug}`)
+      : p.route === PREVIEW ? ["/preview/renewal-check/a", "/preview/renewal-check/b"]
+      : [p.route]
   )
 );
 
@@ -70,6 +78,7 @@ describe("the page list itself", () => {
       "/legal/refunds",
       "/legal/terms",
       "/press",
+      "/preview/renewal-check/[variant]",
       "/pro",
       "/roadmap",
       "/subscription-tracker"

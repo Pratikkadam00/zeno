@@ -44,7 +44,7 @@ async function open(rows: Subscription[], meta: Record<string, string> = {}) {
 const press = async (name: string | RegExp) => {
   await act(async () => { fireEvent.press(screen.getAllByRole("button", { name }).at(-1)!); });
 };
-const reminderTitles = () => screen.queryAllByText(/renews in|charged today|free trial ends/).map((n) => n.props.children as string);
+const reminderTitles = () => screen.queryAllByText(/renews in|renewal due today|free trial ends/).map((n) => n.props.children as string);
 
 describe("notifications, nothing to say", () => {
   it("no subscriptions: says so; every control is named", async () => {
@@ -67,7 +67,7 @@ describe("notifications, the reminders that will fire (F129)", () => {
     expect(screen.getByText("Upcoming reminders")).toBeTruthy();
     expect(reminderTitles()).toEqual([
       // Pool renews on day 12, Gym on day 20: 5, 9, 12, then 13, 17, 20.
-      "Pool renews in 7 days", "⚠️ Pool renews in 3 days", "Pool charged today", "Gym renews in 7 days", "⚠️ Gym renews in 3 days", "Gym charged today"
+      "Pool renews in 7 days", "⚠️ Pool renews in 3 days", "Pool renewal due today", "Gym renews in 7 days", "⚠️ Gym renews in 3 days", "Gym renewal due today"
     ]);
     await press("Gym renews in 7 days");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/a");
@@ -109,7 +109,7 @@ describe("notifications, flags", () => {
     );
     expect(screen.getByText("Flags")).toBeTruthy();
     expect(screen.getByText("Hulu is still charging you")).toBeTruthy();
-    expect(screen.getByText("Verifying Peacock cancellation")).toBeTruthy();
+    expect(screen.getByText("Peacock cancellation pending")).toBeTruthy();
     expect(screen.getByText("Max trial ends in 1 day")).toBeTruthy();
     expect(screen.getByText("Converts to $16.99 — cancel before then?")).toBeTruthy();
     expect(screen.getByText("Box went up 20%")).toBeTruthy();
@@ -117,7 +117,7 @@ describe("notifications, flags", () => {
     expect(screen.getByText("$99.00 → $119.00/year")).toBeTruthy();
     await press("Hulu is still charging you");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/x");
-    await press("Verifying Peacock cancellation");
+    await press("Peacock cancellation pending");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/p");
     await press("Max trial ends in 1 day");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/cancel/t");
@@ -136,7 +136,7 @@ describe("notifications, flags", () => {
     ]);
     expect(screen.getByText("E trial ends today")).toBeTruthy();
     expect(screen.getByText("F trial ends in 3 days")).toBeTruthy();
-    expect(screen.getAllByText(/^We'll confirm around /)).toHaveLength(2);
+    expect(screen.getAllByText(/^Check your statement after /)).toHaveLength(2);
     expect(screen.getAllByText(/is still charging you$/)).toHaveLength(2);
   });
 

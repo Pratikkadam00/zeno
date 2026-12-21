@@ -1,3 +1,4 @@
+import { longTermScenario, scenarioAmount } from "./long-term";
 import type { ExchangeRates, Subscription } from "@zeno/shared";
 import { describe, expect, it } from "vitest";
 import { budgetStatus, computeBudgetForecast, computeCategoryForecast, suggestedCapMinor } from "./budget";
@@ -34,6 +35,12 @@ describe("computeBudgetForecast", () => {
     expect(forecast.projectedMinor).toBe(1599 + 1099);
     expect(forecast.committedMinor).toBe(1099);
     expect(forecast.remaining.map((r) => r.id)).toEqual(["a"]);
+  });
+
+  it("moves a July 1 annual bill into the forecast only in July", () => {
+    const annual = sub({ id: "july", billingCycle: "annual", nextRenewalDate: "2026-07-01T00:00:00.000Z", price: { amountMinor: 12000, currency: "USD" } });
+    expect(computeBudgetForecast([annual], new Date(2026, 5, 30)).projectedMinor).toBe(0);
+    expect(computeBudgetForecast([annual], new Date(2026, 6, 1)).committedMinor).toBe(12000);
   });
 
   it("ignores cancelled, paused, and zero-price subscriptions", () => {
@@ -166,5 +173,31 @@ describe("budgetStatus", () => {
     expect(budgetStatus(5000, 8000)).toBe("under"); // 5000 < 6800
     expect(budgetStatus(7000, 8000)).toBe("approaching"); // 7000 > 6800, <= cap
     expect(budgetStatus(8001, 8000)).toBe("over");
+  });
+});
+
+describe("long-term scenarios", () => {
+  it("preserves annual cents, converts currency, shows omissions and never deducts an old removal", () => {
+    const result = longTermScenario([
+      sub({ id: "once", billingCycle: "annual", price: { currency: "USD", amountMinor: 9999 } }),
+      sub({ id: "inr", price: { currency: "INR", amountMinor: 9500 } }),
+      sub({ id: "other", price: { currency: "EUR", amountMinor: 100 } }),
+      sub({ id: "unknown", billingCycle: "unknown" }),
+      sub({ id: "paused", status: "paused" })
+    ], { homeCurrency: "USD", rates }, 1000, ["inr", "deleted"], 100, "monthly");
+    expect(result).toMatchObject({ missingRate: 1, unknown: 1, monthly: 933, annualHeadroom: 801 });
+    expect(result.periods[2]).toEqual({ years: 5, current: 55995, proposed: 55995, change: 0 });
+  });
+  it("models a yearly addition against weekly and quarterly plans", () => {
+    const result = longTermScenario([sub({ id: "w", billingCycle: "weekly" }), sub({ id: "q", billingCycle: "quarterly" })],
+      { homeCurrency: "USD", rates }, 100, ["w"], 1234, "annual");
+    expect(result.annualHeadroom).toBe(-4034);
+    expect(result.periods[1]).toEqual({ years: 3, current: 168000, proposed: 15702, change: -152298 });
+  });
+  it("accepts cents and rejects negative, malformed and unsafe values", () => {
+    expect(scenarioAmount("")).toBe(0);
+    expect(scenarioAmount("9,9")).toBe(990);
+    expect(scenarioAmount("12.34")).toBe(1234);
+    for (const value of ["-1", "11.999", "20x", "9999999999999999"]) expect(scenarioAmount(value)).toBeNull();
   });
 });

@@ -19,6 +19,7 @@ import { useSubscriptionStore } from "../../src/data/subscription-store";
 import { useZenoTokens } from "../../src/theme/useZenoTokens";
 import { formatMoney } from "../../src/utils/format";
 import { categoryLabel, formatShortDate } from "../../src/utils/subscription-ui";
+import { useCancellationCheckDue } from "../../src/utils/use-cancellation-check-due";
 
 type FilterKey = "All" | "Active" | "Paused" | "Pending" | "Cancelled";
 const FILTERS: { key: FilterKey; match: (s: Subscription) => boolean }[] = [
@@ -34,8 +35,8 @@ const EMPTY_COPY: Record<FilterKey, [string, string]> = {
   All: ["Nothing tracked yet", "Run a scan or add a subscription to get started."],
   Active: ["No active subscriptions", "Anything currently billing will show here."],
   Paused: ["Nothing paused", "Pause a subscription to keep it without tracking renewals."],
-  Pending: ["Nothing pending", "Cancellations waiting to be verified appear here."],
-  Cancelled: ["Nothing cancelled yet", "Subscriptions you've verified-cancelled live here."]
+  Pending: ["Nothing pending", "Cancellations awaiting your review appear here."],
+  Cancelled: ["Nothing cancelled yet", "Subscriptions marked cancelled appear here."]
 };
 
 function statusBadge(status: SubscriptionStatus): { tone: BadgeTone; label: string; dot: boolean } {
@@ -47,11 +48,11 @@ function statusBadge(status: SubscriptionStatus): { tone: BadgeTone; label: stri
     case "paused":
       return { tone: "neutral", label: "Paused", dot: true };
     case "pending":
-      return { tone: "info", label: "Pending verification", dot: false };
+      return { tone: "info", label: "Awaiting review", dot: false };
     case "attention":
       return { tone: "danger", label: "Still charging", dot: false };
     case "cancelled":
-      return { tone: "neutral", label: "Verified cancelled", dot: false };
+      return { tone: "neutral", label: "Marked cancelled", dot: false };
     default:
       return { tone: "neutral", label: "Unknown", dot: false };
   }
@@ -73,14 +74,15 @@ const SubscriptionRow = memo(function SubscriptionRow({
   const t = useZenoTokens();
   const c = t.color;
   const badge = statusBadge(subscription.status);
+  const pending = subscription.status === "pending";
+  const date = pending ? subscription.cancellationVerifyBy ?? subscription.nextRenewalDate : subscription.nextRenewalDate;
+  const checkDue = useCancellationCheckDue(subscription);
   const dimmed = subscription.status === "paused" || subscription.status === "cancelled";
   const money = formatMoney(subscription.price.amountMinor, subscription.price.currency);
-  // A verified cancellation carries a mini STAMP — the proof-of-work page.
-  // A still-charging entry states the amount in alert ink instead.
   const trailing =
     subscription.status === "cancelled" ? (
-      <Stamp size="sm" angle={-4}>
-        Verified
+      <Stamp tone="neutral" size="sm" angle={-4}>
+        Cancelled
       </Stamp>
     ) : subscription.status === "attention" ? (
       <Text style={{ fontFamily: t.fonts.mono.bold, fontSize: 12, color: c.stampAlert }}>{money} !</Text>
@@ -88,7 +90,7 @@ const SubscriptionRow = memo(function SubscriptionRow({
       <View style={{ alignItems: "flex-end" }}>
         <Text style={{ fontFamily: t.fonts.mono.bold, fontSize: 14.5, color: c.textPrimary }}>{money}</Text>
         <Text style={{ fontFamily: t.fonts.mono.regular, fontSize: 9.5, letterSpacing: 0.6, color: c.textTertiary, marginTop: 1 }}>
-          {subscription.status === "paused" ? "PAUSED" : formatShortDate(subscription.nextRenewalDate, "—").toUpperCase()}
+          {subscription.status === "paused" ? "PAUSED" : checkDue ? "CHECK DUE" : formatShortDate(date, "—").toUpperCase()}
         </Text>
       </View>
     );
@@ -98,10 +100,10 @@ const SubscriptionRow = memo(function SubscriptionRow({
   // ENTERTAINMENT" with no price or date. The name now follows what is shown.
   const trailingText =
     subscription.status === "cancelled"
-      ? "Verified"
+      ? "Cancelled"
       : subscription.status === "attention"
         ? money
-        : `${money}, ${subscription.status === "paused" ? "paused" : `next ${formatShortDate(subscription.nextRenewalDate, "no date")}`}`;
+        : `${money}, ${subscription.status === "paused" ? "paused" : checkDue ? "check due" : `${pending ? "check" : "next"} ${formatShortDate(date, "no date")}`}`;
   return (
     <ListRow
       divider={!isLast}

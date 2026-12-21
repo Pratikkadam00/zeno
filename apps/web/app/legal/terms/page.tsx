@@ -117,7 +117,7 @@ export default function TermsPage() {
       <p>These are the plans, in US dollars. The same figures appear on the pricing section of the home page and in the app.</p>
       <ul>
         <li>
-          <strong>Free</strong>: up to 10 subscriptions, with the renewal reminders, the cancellation guides with verification, and the insights.
+          <strong>Free</strong>: up to 10 subscriptions, with the renewal reminders, the cancellation guides and follow-up, and the insights.
           No card required. It stays free.
         </li>
         <li>
@@ -171,9 +171,7 @@ export default function TermsPage() {
       <p>
         The subscriptions Zeno tracks are contracts between you and other companies, and they remain your responsibility. The cancellation
         guides describe steps that worked when they were written; companies change their pages, and a guide can be out of date. You are the
-        one cancelling, and you are responsible for checking that a cancellation took effect. Zeno marks a cancellation verified only when its
-        renewal date passes with no new charge in the receipts or statements you scan or import, so that check is only as complete as the data
-        you give it.
+        one cancelling, and you are responsible for checking that a cancellation took effect. You can record the outcome in Zeno after checking your statement.
       </p>
       <p>
         Renewal dates, trial end dates and amounts are read from receipts, statements and the catalogue, and can be wrong or late. Zeno gives

@@ -45,7 +45,7 @@ export default function RoadmapPage() {
     <ContentShell
       eyebrow="Roadmap · planned, not available today"
       title="What is planned, and what is not here yet"
-      lead="Zeno is pre-launch. The app that reaches the stores does discovery from receipts and statements, reminders, cancellation guides with verification, budgets, and family sharing. The items on this page come after that, in an order that can change. None is available today, and none has a date."
+      lead="Zeno is pre-launch. The app that reaches the stores does discovery from receipts and statements, reminders, cancellation guides and follow-up, budgets, and family sharing. The items on this page come after that, in an order that can change. None is available today, and none has a date."
     >
       <JsonLd
         data={{

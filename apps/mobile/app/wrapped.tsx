@@ -1,12 +1,12 @@
 import { Share2 } from "lucide-react-native";
-import { Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View, type StyleProp, type ViewStyle } from "react-native";
 import type { ReactNode } from "react";
 import { Button, LedgerLine } from "../src/components/zeno";
 import { useSubscriptionStore } from "../src/data/subscription-store";
 import { useZenoTheme } from "../src/theme/theme-provider";
 import type { ThemeTokens } from "../src/theme/tokens";
 import { formatMoney } from "../src/utils/format";
-import { shareText } from "../src/utils/share";
+import { shareText, SHARE_SIGNATURE } from "../src/utils/share";
 import { recordFunnelEvent } from "../src/api/client";
 
 // Small per-stat share affordance — each Wrapped stat is its own share
@@ -54,40 +54,45 @@ export default function WrappedScreen() {
     ? "over the last 12 months"
     : `since I started tracking in ${review.coverageStartLabel}`;
 
-  const shareSummary = async () => {
+  const preview = (label: string, message: string) => {
+    Alert.alert("Review before sharing", message + "\n\n" + SHARE_SIGNATURE, [
+      { text: "Cancel", style: "cancel" },
+      { text: "Continue to share", onPress: () => {
+        recordFunnelEvent("share_card_generated", label);
+        void shareText(message);
+      } }
+    ]);
+  };
+
+  const shareSummary = () => {
     const lines = [
       "My subscriptions, wrapped:",
       `· ${money(review.totalSpentMinor)} committed on my subscriptions ${coveragePhrase}`,
       review.mostExpensive ? `· Priciest: ${review.mostExpensive.name} (${money(review.mostExpensive.monthlyMinor)}/mo)` : null,
       review.topCategory ? `· Most spent on: ${labelCategory(review.topCategory.category)}` : null,
-      review.cancelledCount > 0 ? `· Cancelled ${review.cancelledCount} I didn't need` : null,
+      review.cancelledCount > 0 ? `· Marked cancelled: ${review.cancelledCount}` : null,
       review.excludedCurrencyCount ? `· ${review.excludedCurrencyCount} subscription(s) in other currencies not included` : null
     ].filter(Boolean).join("\n");
-    recordFunnelEvent("share_card_generated", "wrapped_summary");
-    await shareText(lines);
+    preview("wrapped_summary", lines);
   };
 
   // Per-stat share cards (3.2): one designed card per stat, not just the
   // combined summary above — each is its own share moment.
   const shareTotal = () => {
-    recordFunnelEvent("share_card_generated", "wrapped_total");
-    return shareText(
+    preview("wrapped_total",
       `My subscriptions came to ${money(review.totalSpentMinor)} ${coveragePhrase} — and I'm on pace for ${money(review.projectedAnnualMinor)} next year.`
     );
   };
   // Each takes its stat from the card that shows it (a card, and its share
   // button, exist only when the stat does).
   const shareMostExpensive = (stat: NonNullable<typeof mostExpensive>) => {
-    recordFunnelEvent("share_card_generated", "wrapped_most_expensive");
-    return shareText(`My priciest subscription right now: ${stat.name} at ${money(stat.monthlyMinor)}/month.`);
+    preview("wrapped_most_expensive", `My priciest subscription right now: ${stat.name} at ${money(stat.monthlyMinor)}/month.`);
   };
   const shareTopCategory = (stat: NonNullable<typeof topCategory>) => {
-    recordFunnelEvent("share_card_generated", "wrapped_top_category");
-    return shareText(`${labelCategory(stat.category)} is where most of my subscription money goes — ${money(stat.monthlyMinor)}/month.`);
+    preview("wrapped_top_category", `${labelCategory(stat.category)} is where most of my subscription money goes — ${money(stat.monthlyMinor)}/month.`);
   };
   const shareBusiestMonth = (stat: NonNullable<typeof busiestMonth>) => {
-    recordFunnelEvent("share_card_generated", "wrapped_busiest_month");
-    return shareText(`${stat.label} was my most expensive month for subscriptions: ${money(stat.amountMinor)}.`);
+    preview("wrapped_busiest_month", `${stat.label} was my most expensive month for subscriptions: ${money(stat.amountMinor)}.`);
   };
 
   return (

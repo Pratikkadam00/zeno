@@ -171,8 +171,27 @@ describe("settings, app and notifications", () => {
     await toggle("Renewal reminders", false);
     expect(screen.getByRole("switch", { name: "Renewal reminders" }).props.value).toBe(false);
     expect(fakeStorage.meta.get("notification.enabled.v1")).toBe("false");
+    // C05: off says off, and that the dates are kept.
+    expect(screen.getByText("OFF · DATES STILL SAVED")).toBeTruthy();
+    expect(fakeNotificationsModule.prepareReminderNotifications).not.toHaveBeenCalled();
     await toggle("Renewal reminders", true);
     expect(fakeStorage.meta.get("notification.enabled.v1")).toBe("true");
+    // C05: turning them on is the moment to ask the phone.
+    expect(fakeNotificationsModule.prepareReminderNotifications).toHaveBeenCalledTimes(1);
+  });
+
+  it("C05: turning reminders on when the phone refuses explains that a saved date is not a reminder", async () => {
+    fakeNotificationsModule.prepareReminderNotifications.mockResolvedValueOnce({ ok: false, reason: "denied" });
+    fakeStorage.meta.set("notification.enabled.v1", "false");
+    await open();
+    await toggle("Renewal reminders", true);
+    expect(alert).toHaveBeenLastCalledWith("Reminders are off on this phone", expect.stringMatching(/^Your renewal dates are saved in Zeno, but saving a date is not the same as a reminder/), expect.any(Array));
+  });
+
+  it("C05: Help & feedback opens the Help screen, not a bare email", async () => {
+    await open();
+    await press("Help & feedback");
+    expect(routerMock.push).toHaveBeenLastCalledWith("/help");
   });
 
   it("F124: a saved 'off' is read back at launch", async () => {
@@ -259,8 +278,9 @@ describe("settings, data and links", () => {
     await open();
     await press("Rate Zeno");
     expect(openURL).toHaveBeenLastCalledWith("https://apps.apple.com/");
+    // C05: Help & feedback opens the Help screen (its email is tested there).
     await press("Help & feedback");
-    expect(openURL).toHaveBeenLastCalledWith(expect.stringMatching(/^mailto:feedback@/));
+    expect(routerMock.push).toHaveBeenLastCalledWith("/help");
     await press("Privacy Policy");
     expect(openURL).toHaveBeenLastCalledWith(expect.stringMatching(/^https:\/\/.+\/legal\/privacy$/));
     await press("Terms of Service");

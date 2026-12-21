@@ -1,0 +1,40 @@
+appId: app.zeno.mobile
+name: Forecast - compare annualized changes without changing saved plans
+tags: [budget]
+---
+- runFlow: common/fresh-local-start.yaml
+- runFlow: common/add-netflix.yaml
+- assertVisible: "Due through today"
+- tapOn: "Set a monthly budget.*"
+- assertVisible: ".*due through today.*"
+- tapOn: "Start tracking this budget"
+- assertVisible: "Due through today"
+- assertNotVisible: "Charged so far"
+- scrollUntilVisible:
+    element: "Compare 1, 3 and 5 years"
+    direction: DOWN
+- tapOn: "Compare 1, 3 and 5 years"
+- scrollUntilVisible:
+    element: "New tool price"
+    direction: DOWN
+- tapOn: "New tool price"
+- inputText: "10"
+- hideKeyboard
+- scrollUntilVisible:
+    element: ".*305.88"
+    direction: DOWN
+- assertVisible: ".*305.88"
+- scrollUntilVisible:
+    element: "Exclude Netflix from forecast"
+    direction: DOWN
+- assertVisible: ".*1,529.40"
+- tapOn: "Exclude Netflix from forecast"
+- assertVisible: ".*600.00"
+- scrollUntilVisible:
+    element: "Reset preview"
+    direction: DOWN
+- tapOn: "Reset preview"
+- assertVisible: ".*929.40"
+- back
+- assertVisible: "Your ledger"
+- assertVisible: "Netflix, .*15.49 per mo"

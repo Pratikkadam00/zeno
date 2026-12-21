@@ -1,6 +1,6 @@
 import type { Subscription } from "@zeno/shared";
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { Share } from "react-native";
+import { Alert, Share } from "react-native";
 import WrappedScreen from "../../app/wrapped";
 import { renderScreen, resetFakes, unnamedControls } from "../test-support/screen-harness";
 
@@ -29,11 +29,13 @@ const ROWS = [
   sub({ id: "box", name: "Box", category: "productivity", billingCycle: "annual", price: { amountMinor: 12000, currency: "USD" }, nextRenewalDate: "2027-03-20T09:00:00.000Z" }),
   sub({ id: "old", name: "Old", status: "cancelled" })
 ];
+const preview = jest.spyOn(Alert, "alert").mockImplementation(() => {});
 const share = jest.spyOn(Share, "share").mockResolvedValue({ action: "sharedAction" });
 
 beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date("2026-10-10T12:00:00.000Z"));
+  preview.mockClear();
   share.mockClear();
   api.recordFunnelEvent.mockClear();
 });
@@ -43,12 +45,21 @@ async function open(rows: Subscription[] = ROWS) {
   resetFakes({ rows });
   return renderScreen(<WrappedScreen />, { settleMs: 500 });
 }
-const press = async (name: string) => {
+const press = async (name: string, confirm = true) => {
   await act(async () => { fireEvent.press(screen.getAllByRole("button", { name }).at(-1)!); });
+  if (confirm) await act(async () => { preview.mock.calls.at(-1)?.[2]?.[1]?.onPress?.(); });
 };
 const lastShare = () => (share.mock.calls.at(-1)![0] as { message: string }).message;
 
 describe("year in review", () => {
+  it("shows the actual summary privately before sharing and records nothing on cancel", async () => {
+    await open();
+    await press("Share my Wrapped", false);
+    expect(preview.mock.calls[0]?.[1]).toContain("Gym ($40.00/mo)");
+    expect(preview.mock.calls[0]?.[2]?.[0]?.style).toBe("cancel");
+    expect(share).not.toHaveBeenCalled();
+    expect(api.recordFunnelEvent).not.toHaveBeenCalled();
+  });
   it("F147: what the subscriptions came to (each cancelled one until it was cancelled), called 'committed', never 'spent'; every control is named", async () => {
     const r = await open();
     expect(screen.getByText("$520.00 committed")).toBeTruthy();
@@ -68,7 +79,7 @@ describe("year in review", () => {
     expect(lastShare()).toMatch(/^My subscriptions, wrapped:\n· \$520\.00 committed on my subscriptions since I started tracking in /);
     expect(lastShare()).toContain("· Priciest: Gym ($40.00/mo)");
     expect(lastShare()).toContain("· Most spent on: Health");
-    expect(lastShare()).toContain("· Cancelled 1 I didn't need");
+    expect(lastShare()).toContain("· Marked cancelled: 1");
     await press("Share total spend");
     expect(lastShare()).toMatch(/^My subscriptions came to \$520\.00 since I started tracking in .* — and I'm on pace for \$600\.00 next year\./);
     for (const name of ["Share priciest subscription", "Share top category", "Share busiest month"]) await press(name);

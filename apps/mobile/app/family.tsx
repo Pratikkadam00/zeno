@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { Alert, ScrollView, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import { Alert, ScrollView, Switch, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
 import * as SecureStore from "expo-secure-store";
 import { Button, CodeBoxes } from "../src/components/zeno";
 import { fonts } from "../src/theme/zeno";
@@ -69,6 +69,7 @@ export default function FamilyScreen() {
   // split on an "@" it never has. Now the email's local part, or "Member".
   const memberName = email?.split("@")[0] || "Member";
 
+  const [allowSharing, setAllowSharing] = useState(false);
   const [household, setHousehold] = useState<Household | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -96,10 +97,12 @@ export default function FamilyScreen() {
 
   const persist = async (next: Household) => {
     setHousehold(next);
+    setAllowSharing(false);
     await SecureStore.setItemAsync(HOUSEHOLD_KEY, next.id).catch(() => undefined);
   };
 
   const onCreate = () => {
+    if (!allowSharing || busy) return;
     setBusy(true); setError(null);
     void createHousehold(memberId, memberName, totalMonthlyMinor, homeCurrency)
       .then((result) => { if (result.ok) void persist(result.data); else setError(messageForReason(result.reason, "create")); })
@@ -109,6 +112,7 @@ export default function FamilyScreen() {
   const onJoin = () => {
     // F149: the server's codes are always 8 characters (api/src/family.ts); 4-7 passed.
     if (code.trim().length !== 8) { setError("Enter the 8-character code."); return; }
+    if (!allowSharing || busy) return;
     setBusy(true); setError(null);
     void joinHousehold(code.trim(), memberId, memberName, totalMonthlyMinor, homeCurrency)
       .then((result) => { if (result.ok) void persist(result.data); else setError(messageForReason(result.reason, "join")); })
@@ -207,9 +211,22 @@ export default function FamilyScreen() {
         ) : (
           <>
             <Surface>
+              <Text style={{ color: theme.text, fontSize: 18, fontWeight: "800" }}>What members will see</Text>
+              <Text style={{ color: theme.mutedText, marginTop: 8, lineHeight: 21 }}>
+                {memberName} · {formatMoney(totalMonthlyMinor, homeCurrency)}/month ({homeCurrency})
+              </Text>
+              <Text style={{ color: theme.mutedText, marginVertical: 10, lineHeight: 20 }}>
+                Zeno stores your display name and monthly total on its server and updates the total while you belong to this household. Plan names, clients and notes stay private.
+              </Text>
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Text style={{ color: theme.text, flex: 1 }}>Share my name and total</Text>
+                <Switch accessibilityLabel="Share my name and total" value={allowSharing} onValueChange={setAllowSharing} disabled={busy} />
+              </View>
+            </Surface>
+            <Surface>
               <Text style={{ color: theme.text, fontSize: 18, fontWeight: "800" }}>Start a household</Text>
               <Text style={{ color: theme.mutedText, marginTop: 6, marginBottom: 12 }}>Create one and share the code with your family.</Text>
-              <Button variant="primary" size="lg" fullWidth onPress={onCreate}>{busy ? "Working…" : "Create household"}</Button>
+              <Button variant="primary" size="lg" fullWidth disabled={!allowSharing || busy} onPress={onCreate}>{busy ? "Working…" : "Create household"}</Button>
             </Surface>
 
             <Surface>
@@ -224,7 +241,7 @@ export default function FamilyScreen() {
                 accessibilityLabel="Household share code"
                 style={{ marginTop: 10, marginBottom: 12, borderWidth: 1, borderColor: theme.border, borderRadius: theme.radius, paddingHorizontal: 14, paddingVertical: 12, color: theme.text, fontSize: 18, letterSpacing: 3 }}
               />
-              <Button variant="primary" size="lg" fullWidth onPress={onJoin}>{busy ? "Working…" : "Join household"}</Button>
+              <Button variant="primary" size="lg" fullWidth disabled={!allowSharing || busy} onPress={onJoin}>{busy ? "Working…" : "Join household"}</Button>
             </Surface>
           </>
         )}

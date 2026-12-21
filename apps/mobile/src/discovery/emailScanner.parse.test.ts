@@ -67,11 +67,11 @@ describe("parseEmailBody — dates", () => {
     expect(parseEmailBody("Charged on 15 Sep 2026. $15.49 per month", "netflix.com")!.lastCharged).toBe("2026-09-15T00:00:00.000Z");
   });
 
-  it("with no usable date, the charge date is 'now' and confidence drops below high", () => {
+  it("with no usable date, no date is invented and confidence drops below high", () => {
     vi.useFakeTimers({ now: new Date("2026-09-30T10:00:00Z"), toFake: ["Date"] });
     try {
       const p = parseEmailBody("Invoice 12, 2026 — $15.49 per month", "netflix.com")!;
-      expect(p.lastCharged).toBe("2026-09-30T10:00:00.000Z");
+      expect(p).toMatchObject({ lastCharged: "", nextRenewal: "", dateEstimated: true });
       expect(p.confidence).toBe("medium");
     } finally {
       vi.useRealTimers();
@@ -106,9 +106,9 @@ describe("parseEmailBody — merchant resolution", () => {
 });
 
 describe("parseEmailBody — App Store / Play Store receipts", () => {
-  it("an App Store receipt for an app the catalog knows → that app, high confidence, the catalog's cancel URL", () => {
+  it("recognizes a store app but leaves dates blank when the receipt has none", () => {
     const p = parseEmailBody("App Store receipt\nNetflix (Monthly) $15.49", "apple.com")!;
-    expect(p).toMatchObject({ billedThrough: "app_store", name: "Netflix", serviceId: "netflix", confidence: "high", rawMerchant: "Netflix", billingCycle: "monthly" });
+    expect(p).toMatchObject({ billedThrough: "app_store", name: "Netflix", serviceId: "netflix", confidence: "medium", rawMerchant: "Netflix", billingCycle: "monthly", dateEstimated: true, lastCharged: "", nextRenewal: "" });
     expect(p.cancelUrl).toMatch(/^https:\/\//);
   });
 

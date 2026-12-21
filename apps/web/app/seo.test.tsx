@@ -21,7 +21,7 @@ import sitemap from "./sitemap";
 
 vi.mock("./fonts", () => ({ fontClassNames: "fonts" }));
 
-const NOINDEX = new Set(["/analytics"]);
+const NOINDEX = new Set(["/analytics", "/preview/renewal-check/[variant]"]); // C06: an unpublished preview
 const titleOf = (m: Metadata) => (typeof m.title === "object" && m.title && "absolute" in m.title ? m.title.absolute : m.title) as string;
 
 type Checked = { route: string; metadata: Metadata };

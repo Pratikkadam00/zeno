@@ -50,8 +50,9 @@ describe("createSpendSummary — which statuses count (P3 gate, F157)", () => {
 describe("category benchmark insight — currency honesty", () => {
   it("keeps the USD wording and figures for an all-USD portfolio without fx", () => {
     const [insight] = ofKind(createSpendSummary([sub({ id: "a", category: "ai_tools", price: usd(5000) })], NOW).insights, "category_over_budget");
-    expect(insight?.body).toBe("You spend $50.00 per month; the profile benchmark is $34.00.");
-    expect(insight?.estimatedMonthlyImpactMinor).toBe(1600);
+    expect(insight?.body).toBe("You spend $50.00 per month here. Zeno's fixed reference for this category is $34.00. It is a reference, not a budget, and the difference is not a saving.");
+    // C03: the gap above the reference is not a saving and carries no figure.
+    expect(insight?.estimatedMonthlyImpactMinor).toBeUndefined();
     expect(insight?.subscriptionIds).toEqual(["a"]);
   });
 
@@ -74,8 +75,8 @@ describe("category benchmark insight — currency honesty", () => {
   it("states the converted benchmark and overage when the home-currency spend IS over it", () => {
     const summary = createSpendSummary([sub({ id: "a", category: "ai_tools", price: inr(400000) })], NOW, { homeCurrency: "INR", rates });
     const [insight] = ofKind(summary.insights, "category_over_budget");
-    expect(insight?.body).toBe("You spend ₹4,000.00 per month; the profile benchmark is ₹3,230.00.");
-    expect(insight?.estimatedMonthlyImpactMinor).toBe(400000 - 323000);
+    expect(insight?.body).toBe("You spend ₹4,000.00 per month here. Zeno's fixed reference for this category is ₹3,230.00. It is a reference, not a budget, and the difference is not a saving.");
+    expect(insight?.estimatedMonthlyImpactMinor).toBeUndefined();
   });
 
   it("skips the benchmark when the rate table cannot convert USD into the home currency", () => {
@@ -152,6 +153,17 @@ describe("duplicate-category insight", () => {
 });
 
 describe("annual-savings insight", () => {
+  // C03: the figure is shown in the totals' currency, so it must be in it.
+  it("states the scenario figure in the totals' currency, and drops the figure (not the line) without a rate", () => {
+    const rows = [sub({ id: "usd", name: "Tool", category: "productivity", price: usd(2000) }), sub({ id: "inr", name: "Hotstar", category: "entertainment", price: inr(29900) })];
+    const withRate = createSpendSummary(rows, NOW, { homeCurrency: "INR", rates: { USD: 1, INR: 80 } });
+    const tool = ofKind(withRate.insights, "annual_savings").find((i) => i.subscriptionIds[0] === "usd");
+    expect(tool?.estimatedMonthlyImpactMinor).toBe(Math.round(2000 * 0.18) * 80);
+    const noRate = createSpendSummary(rows, NOW, { homeCurrency: "INR", rates: { INR: 80 } });
+    const toolNoRate = ofKind(noRate.insights, "annual_savings").find((i) => i.subscriptionIds[0] === "usd");
+    expect(toolNoRate === undefined || toolNoRate.estimatedMonthlyImpactMinor === undefined).toBe(true);
+  });
+
   it("estimates 18% of a monthly price in the subscription's OWN currency", () => {
     const summary = createSpendSummary([sub({ id: "inr", name: "Hotstar", category: "entertainment", price: inr(29900) })], NOW);
     const [insight] = ofKind(summary.insights, "annual_savings");
@@ -177,8 +189,9 @@ describe("unused-review insight", () => {
   it("asks to confirm value once the last charge is 30+ days old", () => {
     const summary = createSpendSummary([sub({ id: "old", name: "Old", category: "other", price: usd(500), lastChargedDate: daysAgo(45) })], NOW);
     const [insight] = ofKind(summary.insights, "unused_review");
-    expect(insight?.body).toBe("No recent value signal is available and the last charge is 45 days old.");
-    expect(insight?.title).toBe("Confirm value for Old");
+    expect(insight?.body).toBe("Zeno can't tell how often you use it. If you wouldn't buy it again today, review it before it renews.");
+    expect(insight?.body).not.toMatch(/days ago|haven't used|not used/);
+    expect(insight?.title).toBe("Would you renew Old today?");
   });
 
   it("stays quiet for a recent charge, a high-value rating, or no charge date", () => {

@@ -123,13 +123,14 @@ describe("claims pinned to the code that makes them true", () => {
     expect(page("/").text).toContain("Seven days out, three days out, and the morning of. Every reminder carries the amount due, and quiet hours are respected.");
   });
 
-  it("F166: 'verified' means the renewal date passed with no charge recorded since the request — and the site says exactly that", () => {
+  it("missing charge data cannot close a pending cancellation or promise automatic verification", () => {
     const store = source("apps/mobile/src/data/subscription-store.tsx");
-    expect(store).toContain("const stillCharged = !Number.isNaN(chargedMs) && chargedMs >= requestedMs;");
-    expect(store).toContain('status: stillCharged ? "attention" : "cancelled"');
+    const verification = store.slice(store.indexOf("runCancellationVerification() {"), store.indexOf("updateNotificationSettings(id, changes) {"));
+    expect(verification).toContain('status: "attention"');
+    expect(verification).not.toContain('"cancelled"');
     const home = page("/").text;
-    expect(home).toContain("nothing is marked cancelled until the renewal date passes with no new charge in your receipts or statements. A charge that turns up anyway is flagged");
-    expect(home).toContain("IN THE APP, A CANCELLATION COUNTS AS VERIFIED ONLY WHEN ITS RENEWAL DATE PASSES WITH NO NEW CHARGE IN THE RECEIPTS OR STATEMENTS YOU SCAN OR IMPORT.");
+    expect(home).toContain("After the renewal date, check your statement and tell Zeno whether you were charged. If you are unsure, leave the cancellation pending.");
+    expect(home).toContain("SAMPLE LEDGER. IN THE APP, CHECK YOUR STATEMENT AFTER RENEWAL AND RECORD THE RESULT YOURSELF.");
   });
 
   it("guides: the site no longer says every service has its own written steps (39 of 509 do; the rest carry general steps)", () => {
@@ -161,9 +162,9 @@ describe("claims pinned to the code that makes them true", () => {
   });
 
   it("privacy policy: the product events it lists are exactly the ones the server accepts", () => {
-    expect(Object.keys(PRODUCT_EVENT_LABELS).sort()).toEqual(["free_cap_hit", "import_completed", "paywall_purchase_completed", "share_card_generated"]);
+    expect(Object.keys(PRODUCT_EVENT_LABELS).sort()).toEqual(["free_cap_hit", "import_completed", "paywall_access_activated", "paywall_purchase_completed", "share_card_generated"]);
     const privacy = page("/legal/privacy").text;
-    for (const words of ["an import finishing from CSV or email", "a share card being made", "the free plan’s limit being reached", "which plan a purchase was"]) {
+    for (const words of ["an import finishing from CSV or email", "a share card being made", "the free plan’s limit being reached", "which plan a checkout activated"]) {
       expect(privacy).toContain(words);
     }
     // The app sends them with no Authorization header.

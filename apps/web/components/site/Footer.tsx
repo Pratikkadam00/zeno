@@ -70,7 +70,7 @@ export function Footer() {
               zeno
             </Link>
             <p className={styles.footerBlurb}>
-              Zeno finds your subscriptions in receipts and statements you control, warns you before every renewal, and verifies each cancellation. No
+              Zeno finds your subscriptions in receipts and statements you control, can remind you before renewals, and helps you check for charges after cancellation. No
               bank login required.
             </p>
           </div>

@@ -18,7 +18,7 @@ Re-check this file whenever a screen or SDK starts sending something new.
 | Subscription names, categories, monthly amounts, insights, the question asked | the AI coach, only after its consent switch is on | our API, then the AI provider (Groq today) | `app/coach.tsx`; `apps/api/src/coach.ts` |
 | A display name, the monthly total and currency | creating or joining a household | our API; the household's members see them | `src/api/client.ts` (`/family/create`, `/family/join`) |
 | Purchases and the account id (or RevenueCat's own anonymous id when signed out) | buying or restoring Pro or Family | RevenueCat and Google Play Billing | `app/_layout.tsx` (RevenueCat); `src/__screens__/root-layout.rntest.tsx` |
-| Four product events (`import_completed` with its source, `share_card_generated` with which card, `free_cap_hit`, `paywall_purchase_completed`) | those actions | our API; no account id or device id is sent, and the server keeps only counts | `src/api/client.ts` (`recordFunnelEvent`); `apps/api/src/metrics.ts` |
+| Four product events (`import_completed` with its source, `share_card_generated` with which card, `free_cap_hit`, `paywall_access_activated` including trials, not a verified payment) | those actions | our API; no account id or device id is sent, and the server keeps only counts | `src/api/client.ts` (`recordFunnelEvent`); `apps/api/src/metrics.ts` |
 | Crash and error reports, scrubbed of amounts, names, emails and tokens | an error, **only if a Sentry DSN is set at build time** (none is today) | Sentry | `src/monitoring/report.ts`; `scrub-edges.test.ts` |
 
 **Never leaves the phone:** the subscription list itself (SQLCipher on the device), notes,

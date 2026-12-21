@@ -86,32 +86,40 @@ export async function getOfferings(): Promise<ZenoOfferings> {
   return mapOfferings(offerings);
 }
 
+// Access can include a trial. Only store settlement data can establish revenue.
+function checkoutResult(info: CustomerInfo, sku: string): BillingPlan {
+  const plan = getPlanFromCustomerInfo(info);
+  const active = sku === revenueCatProductIds.proLifetime
+    ? hasNonConsumableProduct(info, sku)
+    : hasActiveProduct(info, sku);
+  const matchingEntitlement = Object.values(info.entitlements.active).some(
+    entitlement => entitlement.isActive && entitlement.productIdentifier === sku
+  );
+  if (plan !== "free" && (active || matchingEntitlement)) {
+    recordFunnelEvent("paywall_access_activated", sku);
+  }
+  return plan;
+}
+
 export async function purchasePro(period: ProBillingPeriod = "annual"): Promise<BillingPlan> {
   const productId = period === "annual" ? revenueCatProductIds.proAnnual : revenueCatProductIds.proMonthly;
   const offerings = await getOfferings();
   const packageToPurchase = period === "annual" ? offerings.proAnnual : offerings.proMonthly;
-  // purchaseProductOrPackage rejects (never resolves) on a user-cancelled
-  // native purchase sheet, so reaching this line means a real purchase
-  // completed — an aggregate, anonymous funnel signal (Phase 5.3), not tied
-  // to any device/account id.
   const customerInfo = await purchaseProductOrPackage(productId, packageToPurchase);
-  recordFunnelEvent("paywall_purchase_completed", productId);
-  return getPlanFromCustomerInfo(customerInfo);
+  return checkoutResult(customerInfo, productId);
 }
 
 // One-time non-consumable purchase — no period/trial, never renews or expires.
 export async function purchaseLifetime(): Promise<BillingPlan> {
   const offerings = await getOfferings();
   const customerInfo = await purchaseProductOrPackage(revenueCatProductIds.proLifetime, offerings.proLifetime);
-  recordFunnelEvent("paywall_purchase_completed", revenueCatProductIds.proLifetime);
-  return getPlanFromCustomerInfo(customerInfo);
+  return checkoutResult(customerInfo, revenueCatProductIds.proLifetime);
 }
 
 export async function purchaseFamily(): Promise<BillingPlan> {
   const offerings = await getOfferings();
   const customerInfo = await purchaseProductOrPackage(revenueCatProductIds.familyMonthly, offerings.familyMonthly);
-  recordFunnelEvent("paywall_purchase_completed", revenueCatProductIds.familyMonthly);
-  return getPlanFromCustomerInfo(customerInfo);
+  return checkoutResult(customerInfo, revenueCatProductIds.familyMonthly);
 }
 
 export async function checkStatus(): Promise<BillingPlan> {
@@ -140,7 +148,7 @@ export async function checkStatus(): Promise<BillingPlan> {
 
 export async function restorePurchases(): Promise<BillingPlan> {
   if (!(await initRevenueCat())) {
-    return "free";
+    throw new Error("Restore is unavailable on this device. Your plan hasn’t changed.");
   }
 
   const customerInfo = await Purchases.restorePurchases();
@@ -185,7 +193,7 @@ async function configureRevenueCat(): Promise<boolean> {
 
 async function purchaseProductOrPackage(productId: string, packageToPurchase: PurchasesPackage | null): Promise<CustomerInfo> {
   if (!(await initRevenueCat())) {
-    throw new Error("RevenueCat is not configured. Add EXPO_PUBLIC_REVENUECAT_IOS_KEY and EXPO_PUBLIC_REVENUECAT_ANDROID_KEY.");
+    throw new Error("Purchases are unavailable on this device. You can still use Zeno Free.");
   }
 
   if (packageToPurchase) {
@@ -195,7 +203,7 @@ async function purchaseProductOrPackage(productId: string, packageToPurchase: Pu
 
   const [product] = await Purchases.getProducts([productId]);
   if (!product) {
-    throw new Error(`RevenueCat product ${productId} is not available.`);
+    throw new Error("This plan is unavailable in your store. Check your store account and try again later.");
   }
 
   const result = await Purchases.purchaseStoreProduct(product);

@@ -106,4 +106,29 @@ test.describe("the cancel hub and a guide", () => {
     if (isMobile) await expect(page.locator("#pricing")).toBeInViewport();
     else await expect(page.locator("nav[aria-label='Ledger pages'] span").last()).toHaveText("PRICING");
   });
+
+  // C04: at 390x844 the footer's "Join the waitlist" left the form below the
+  // screen (input at y=962), because sections not yet drawn held 900px
+  // placeholder heights while the smooth jump aimed. Measured before the fix
+  // in headless Chromium; this test failed the same way.
+  test("C04: at 390x844 the footer's 'Join the waitlist' lands with the email field and its button on screen", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "a phone-sized screen; on a desk the page is the book, where the footer sits on the waitlist page itself");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Join the waitlist" }).click();
+    await expect(page).toHaveURL(/\/#waitlist$/);
+    const form = page.locator("#waitlist form");
+    await expect(form.getByRole("textbox", { name: "Email address" })).toBeInViewport({ ratio: 1 });
+    await expect(form.getByRole("button", { name: /Join the waitlist/ })).toBeInViewport({ ratio: 1 });
+    // And it stays there once the smooth scroll has finished.
+    await page.waitForTimeout(1500);
+    await expect(form.getByRole("button", { name: /Join the waitlist/ })).toBeInViewport({ ratio: 1 });
+  });
+
+  test("C04: an address change with no click (Back, a typed #waitlist) shows the waitlist form", async ({ page, isMobile }) => {
+    await page.goto("/");
+    if (!isMobile) await page.locator('[aria-roledescription="ledger book"]').waitFor();
+    await page.evaluate(() => { location.hash = "waitlist"; });
+    await expect(page.locator("#waitlist form").getByRole("textbox", { name: "Email address" })).toBeInViewport({ ratio: 1 });
+  });
 });
