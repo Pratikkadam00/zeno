@@ -64,6 +64,14 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "magnific-ai": "https://www.magnific.com/ai/docs/subscriptions-and-refunds",
+  "supabase-pro": "https://supabase.com/docs/guides/platform/manage-your-subscription",
+  "render": "https://render.com/docs/team-members",
+  "topaz-photo-ai": "https://docs.topazlabs.com/sales-account-licensing/your-account/managing-your-subscriptions2.20",
+  "krea-ai": "https://www.krea.ai/terms",
+  "simply-piano": "https://piano-help.hellosimply.com/en/articles/2636337-turn-off-the-subscription-renewal-for-simply-piano",
+  "railway": "https://docs.railway.com/pricing/faqs",
+  "chess-com-premium": "https://support.chess.com/en/articles/8609289-how-can-i-update-my-membership",
   "obsidian-sync": "https://obsidian.md/help/Help+and+support",
   "topaz-video-ai": "https://docs.topazlabs.com/sales-account-licensing/your-account/managing-your-subscriptions2.20",
   "wasabi": "https://docs.wasabi.com/docs/deleting-an-account",
@@ -80,6 +88,54 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "magnific-ai": [
+    "Check the receipt. If Apple or Google billed you, select Magnific in that store’s subscriptions and complete cancellation there.",
+    "For a web plan, sign in and open your profile picture. Choose Plan & billing.",
+    "Find the Danger zone and choose the option to cancel a subscription. Select Cancel subscription and complete the confirmation prompts.",
+    "Check the renewal status and record the last day of paid access. Review your remaining credits before that date."
+  ],
+  "supabase-pro": [
+    "Sign in and select the organisation paying for Pro. Open its billing settings.",
+    "Choose Change subscription plan and select the Free Plan.",
+    "Read the effects shown in the downgrade window. Check your projects against the new limits before you confirm.",
+    "Check that billing now shows Free. Review the organisation’s credits and invoices for the previous cycle."
+  ],
+  "render": [
+    "Open the Render dashboard and select the workspace on the invoice. Under Workspace, open Billing.",
+    "Find Plan and choose Update Plan. If Hobby is available, use its Choose button.",
+    "Review the features the workspace will lose. If the change is safe for your services, click Confirm.",
+    "Check the current plan in Billing. Review paid instances, databases, storage and previews separately before assuming your bill is zero."
+  ],
+  "topaz-photo-ai": [
+    "Sign in to the Studio account that paid for the subscription. Locate the photo plan in Billing & Licenses.",
+    "Check the term before proceeding. If it is an annual plan paid in monthly instalments, contact Topaz support instead.",
+    "Choose Cancel Subscription and repeat that choice in the panel. Review the warning, then choose Cancel anyway.",
+    "Select a reason and continue until confirmation appears. Click Done and check that the status reads Cancelled."
+  ],
+  "krea-ai": [
+    "Sign in to the Krea account associated with the payment. Check which paid service is renewing.",
+    "Open account settings. Krea links to these settings in the automatic renewal section of its terms.",
+    "Turn off automatic renewal for the paid service you want to end. Complete any confirmation prompts.",
+    "Check that renewal is off and save a record of the term end date. If the status is unclear, ask Krea to confirm it."
+  ],
+  "simply-piano": [
+    "For an App Store or Google Play purchase, open subscriptions in the store account you paid with. Select Simply Piano and complete cancellation.",
+    "For Apple Pay or a direct card payment on iPhone, open the Simply Piano menu, then Settings and My Account. Tap Manage and cancel the subscription on the Stripe page.",
+    "For a direct card payment on Android, open My Account through the app settings. Choose Manage Subscription, then Cancel Renewal and confirm.",
+    "For PayPal, open Payments in settings and find Automatic Payments. Select JoyTunes or Simply by JoyTunes and complete cancellation."
+  ],
+  "railway": [
+    "Identify the workspace on your bill. Check which live services and databases depend on its deployments.",
+    "Before cancelling, back up important data and move any workloads that must stay online. Test the replacement first.",
+    "Open Billing for that workspace. Under Active Plan, choose Cancel Plan only when it is safe to stop deployments.",
+    "Check the plan status and review invoices for charges from resources you used earlier in the cycle."
+  ],
+  "chess-com-premium": [
+    "Sign in on the Chess.com website using the account with the paid membership.",
+    "Open the settings gear at the lower left. Choose All Settings and open Membership.",
+    "Scroll to Cancel Premium Membership and use the button in that section.",
+    "Continue with Cancel My Membership on the following screens. Check the membership status and save the confirmation."
+  ],
   "obsidian-sync": [
     "Open the local vault on your device. Check recent notes and attachments and save a separate copy before changing the plan.",
     "Sign in to your Obsidian account and check the plan on the Sync dashboard.",

@@ -1,5 +1,5 @@
 import type { GuideFaq } from "./guide-content";
-// cspell:words Rockstar
+// cspell:words Rockstar supabase krea
 
 type BillingReview = {
   title: string;
@@ -13,6 +13,106 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "magnific-ai": {
+    title: "How to cancel Magnific AI and check your credits",
+    description: "Step-by-step guide to cancel Magnific AI in Plan & billing or through your app store. Check when credits expire and what happens to your saved creations.",
+    lead: "Your generated files stay available for download, but unused plan and extra credits are lost when the paid period ends.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can I still download my images?", a: "Yes. Magnific says existing creations remain in your account for download." },
+      { q: "When do I lose the credits?", a: "Plan credits expire at the end of the paid period. You also lose any extra credits then." },
+      { q: "Will I get my last payment back?", a: "Turning off renewal does not start a refund. Follow the refund instructions for the company that took the payment." }
+    ],
+    references: []
+  },
+  "supabase-pro": {
+    title: "How to cancel Supabase Pro and switch to Free",
+    description: "Step-by-step guide to cancel Supabase Pro in organisation billing. Check when Free takes effect, where unused fees go and why a usage invoice may still arrive.",
+    lead: "Switching to Free takes effect immediately. Check which organisation owns your projects before you confirm.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Must I delete the organisation?", a: "No. You can keep the organisation on Free after ending Pro." },
+      { q: "Where does the unused subscription fee go?", a: "Supabase applies the unused prepaid amount as credit towards future invoices for that organisation." },
+      { q: "Why was I charged after switching?", a: "Usage above the included allowance can still be billed. Check the invoice details for the period before you switched." }
+    ],
+    references: []
+  },
+  "render": {
+    title: "How to cancel a Render plan and check service costs",
+    description: "Step-by-step guide to downgrade a Render workspace to Hobby. Check the plan change and find paid services, storage or previews that can still generate charges.",
+    lead: "The Hobby workspace has no monthly plan fee. Paid services and storage can still cost money after a downgrade.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "When does the new plan start?", a: "The change takes effect as soon as you confirm it." },
+      { q: "Does Hobby make every service free?", a: "No. Render charges separately for paid compute and storage. Check each resource in the workspace." },
+      { q: "Can a preview generate charges?", a: "Yes. A paid instance in a preview environment can contribute to your bill. Review active previews as well as production services." }
+    ],
+    references: [
+      { label: "Render billing FAQ", url: "https://render.com/docs/faq" }
+    ]
+  },
+  "topaz-photo-ai": {
+    title: "How to cancel a Topaz Photo AI subscription",
+    description: "Step-by-step guide to cancel Topaz Photo AI in a Studio account. Check the billing schedule, find the confirmation and see when the paid period ends.",
+    lead: "Check whether your receipt shows a recurring plan. The Studio cancellation steps cover monthly plans and annual plans paid in full.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Is a monthly payment enough to identify the plan?", a: "No. An annual commitment can also be billed monthly. Topaz excludes that arrangement from this cancellation process." },
+      { q: "Can I still use the subscription?", a: "For eligible plans, access continues through the end of the billing period." },
+      { q: "Should I wait until renewal day?", a: "Topaz recommends starting at least 24 hours before renewal. Contact support separately about any refund request." }
+    ],
+    references: [
+      { label: "Topaz cancellation and refund policy", url: "https://docs.topazlabs.com/sales-account-licensing/before-you-buy/refund-policy" }
+    ]
+  },
+  "krea-ai": {
+    title: "How to cancel Krea AI renewal in account settings",
+    description: "Step-by-step guide to stop Krea AI renewal in account settings. Check when paid access ends and what the terms say about refunds for unused subscription time.",
+    lead: "Krea lets you stop renewal through account settings. Do this before the current subscription term ends.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Do I have to delete my account?", a: "No. Krea’s terms describe an option to stop automatic renewal in account settings." },
+      { q: "When does my current access end?", a: "You can use the paid service through the term you already paid for." },
+      { q: "Does Krea refund the unused days?", a: "The renewal terms say that ending the subscription does not provide a prorated refund for the current term." }
+    ],
+    references: []
+  },
+  "simply-piano": {
+    title: "How to cancel Simply Piano by payment method",
+    description: "Step-by-step guide to cancel Simply Piano through Apple Pay, the App Store, Google Play, card or PayPal. Find your plan if Apple Subscriptions is empty.",
+    lead: "Paid with Apple Pay but cannot find Simply Piano in Apple Subscriptions? Simply Piano processes Apple Pay through Stripe. Choose the route on your receipt.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "When should I cancel a free trial?", a: "Simply Piano advises stopping renewal at least 24 hours before the trial ends." },
+      { q: "Does uninstalling stop the charge?", a: "No. Use the billing method that appears on your receipt." },
+      { q: "Do lessons stop immediately?", a: "Simply Piano says a paid subscription continues through the period you already paid for." }
+    ],
+    references: []
+  },
+  "railway": {
+    title: "How to cancel Railway without surprise downtime",
+    description: "Step-by-step guide to cancel Railway in workspace billing. Check what happens to deployments and why a final usage invoice can arrive after cancellation.",
+    lead: "Railway stops deployments in the workspace when you cancel. Prepare for downtime even if your plan still has time left.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will my deployments keep running until the plan ends?", a: "No. Railway stops deployments on cancellation even though the plan remains active through the billing cycle." },
+      { q: "Why did another invoice arrive?", a: "Railway can bill for resources already consumed before cancellation. Compare the usage period with the cancellation date." },
+      { q: "When can I remove my payment method?", a: "Railway says you can remove it once the subscription is cancelled and no invoices are pending." }
+    ],
+    references: []
+  },
+  "chess-com-premium": {
+    title: "How to cancel Chess.com Premium on the website",
+    description: "Step-by-step guide to cancel Chess.com Premium on the web. Find Membership in All Settings and follow the remaining prompts after the first cancellation button.",
+    lead: "The first cancellation button opens more prompts. Follow them through before assuming renewal has stopped.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Where do I find the membership page?", a: "Use the Membership link in the official Chess.com instructions or open it through All Settings." },
+      { q: "Is the first click enough?", a: "No. Chess.com describes additional screens where you continue the cancellation process." },
+      { q: "What if I only want a different tier?", a: "The same help article covers changing membership levels. Review those choices before you complete cancellation." }
+    ],
+    references: []
+  },
   "obsidian-sync": {
     title: "Protect your vault before cancelling Obsidian Sync",
     description: "Step-by-step guide to checking your Obsidian Sync plan, protecting local notes and asking support to stop renewal. Learn when remote vaults are deleted.",

@@ -23,6 +23,14 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["magnific-ai", "www.magnific.com", "Danger zone"],
+    ["supabase-pro", "supabase.com", "Change subscription plan"],
+    ["render", "render.com", "Update Plan"],
+    ["topaz-photo-ai", "docs.topazlabs.com", "Cancel anyway"],
+    ["krea-ai", "www.krea.ai", "automatic renewal"],
+    ["simply-piano", "piano-help.hellosimply.com", "Stripe"],
+    ["railway", "docs.railway.com", "Cancel Plan"],
+    ["chess-com-premium", "support.chess.com", "Cancel My Membership"],
     ["obsidian-sync", "obsidian.md", "remote data immediately"],
     ["topaz-video-ai", "docs.topazlabs.com", "annual plans"],
     ["wasabi", "docs.wasabi.com", "cannot recover"],
