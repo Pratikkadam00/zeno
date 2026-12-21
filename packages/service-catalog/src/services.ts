@@ -64,6 +64,15 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "motley-fool-stock-advisor": "https://support.fool.com/hc/en-us/articles/360000237587-How-do-I-cancel-my-subscription",
+  "wordpress-com": "https://wordpress.com/support/manage-purchases/cancel-a-purchase/",
+  "criterion-channel": "https://criterionchannel.zendesk.com/hc/en-us/articles/29448929126940-How-do-I-cancel-my-subscription",
+  "viaplay": "https://help.viaplay.com/is/cancel-package/",
+  "benzinga-pro": "https://help.benzinga.com/en/articles/2180657-how-do-i-cancel-benzinga-pro",
+  "parsec-warp": "https://support.parsec.app/hc/en-us/requests/new",
+  "beatport": "https://support.beatport.com/hc/en-us/articles/4412624512020-How-can-I-cancel-my-subscription",
+  "smugmug": "https://www.smugmughelp.com/hc/en-us/articles/18212207203604-Cancel-your-subscription",
+  "flickr-pro": "https://www.flickrhelp.com/hc/en-us/articles/4404058166548-Cancel-your-Flickr-Pro-subscription",
   "pdf-expert-premium": "https://support.readdle.com/pdfexpert/en_US/billing-subscription/check-your-subscription-status",
   "vercel-pro": "https://vercel.com/docs/plans/pro-plan",
   "beatstars-pro": "https://help.beatstars.com/hc/en-us/articles/360000499654-How-Do-I-Cancel-My-Paid-Subscription",
@@ -127,6 +136,60 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "motley-fool-stock-advisor": [
+    "Sign in with the email associated with your Stock Advisor purchase.",
+    "Follow the account settings link in the official cancellation article. Identify Stock Advisor before changing your membership.",
+    "Review the cancellation terms, especially when access stops. Continue only when ready to lose premium access.",
+    "Keep the confirmation. If the subscription is missing or the terms are unclear, contact Member Services through the same article."
+  ],
+  "wordpress-com": [
+    "Open Billing in WordPress.com and select Active Upgrades. Choose the specific plan or add-on. Domains have separate instructions.",
+    "On the purchase page, find the cancellation section at the bottom. Click Cancel.",
+    "Read what will change, tick the confirmation box and choose Cancel subscription. Complete the survey to finish.",
+    "Return to the purchase page and look for the expiry notice. The purchase can still appear in Active Upgrades until then."
+  ],
+  "criterion-channel": [
+    "For a direct purchase, sign in at CriterionChannel.com and select the round profile icon at the top right.",
+    "Open Subscription and find Current plan. Choose Cancel Subscription.",
+    "Select the cancellation option again to complete the request. Save the date your trial or paid period ends.",
+    "For Apple, Google Play, Roku or Amazon billing, use the matching link in Criterion’s article and cancel with that provider."
+  ],
+  "viaplay": [
+    "For direct billing, sign in through a browser and open My account. Look under Package information.",
+    "Choose Cancel package for the active package and complete the prompts.",
+    "Check the confirmation screen and email. Record the exact date and time your package ends.",
+    "If Apple or a TV provider bills you, request cancellation from that provider. If no plan appears, also check your sign-in email."
+  ],
+  "benzinga-pro": [
+    "Open the official Benzinga Pro cancellation article. Check that your receipt names Benzinga Pro.",
+    "Use the blue chat bubble at the lower right or the email link in the article.",
+    "Ask to cancel the Pro subscription. Include the account email and ask for the effective date and whether another charge is due.",
+    "Keep the reply that confirms cancellation. Follow up if you receive only an automated acknowledgement."
+  ],
+  "parsec-warp": [
+    "Check the plan on your receipt. Confirm it is Warp before following instructions intended for a Teams or Enterprise account.",
+    "Open the official Parsec request form. Select the request type that best matches your billing question.",
+    "Ask support how to stop Warp renewal for your account. Request the effective date and written confirmation when it has been stopped.",
+    "Follow the instructions in the reply. Keep the confirmation and check the renewal status before assuming the request is complete."
+  ],
+  "beatport": [
+    "Sign in and hover over your avatar. Open My Subscriptions.",
+    "For an annual plan, select Yearly so the cancellation option appears. Choose Cancel Plan for the right subscription.",
+    "Review which features will end. To stop the plan, choose Continue Cancellation and complete the confirmation.",
+    "Record the next billing date. Beatport says access continues until that date after cancellation."
+  ],
+  "smugmug": [
+    "If you signed up through the iOS app, use Apple subscriptions. For a direct plan, sign in on a computer and open Site Settings.",
+    "Under Site, choose Manage Subscription and Add-Ons. Select Cancel My Subscription and then Proceed.",
+    "Read the account closure warning. Only confirm closure if you are ready for the site to close when the term ends.",
+    "Keep the confirmation and check the final closure date on your Dashboard. If you made a mistake, contact support immediately."
+  ],
+  "flickr-pro": [
+    "Review the free account limits linked in the official article. Make a separate copy of important uploads and check it opens.",
+    "At least one day before billing, open your profile photo and choose Settings. Find Membership status.",
+    "Open Manage your Pro subscription. Choose Cancel your subscription or Cancel Plan on Android. Finish the prompts.",
+    "Look for a confirmation email. Web users should also see a confirmation page. Contact Flickr if the cancellation option is missing."
+  ],
   "pdf-expert-premium": [
     "For an App Store purchase, open your iPhone or iPad settings. Tap your name and open Subscriptions. Choose PDF Expert and cancel there.",
     "For a website purchase on Mac, sign in to PDF Expert. Open the PDF Expert menu and choose View My Account.",

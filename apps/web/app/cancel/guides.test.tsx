@@ -23,6 +23,15 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["motley-fool-stock-advisor", "support.fool.com", "Member Services"],
+    ["wordpress-com", "wordpress.com", "Active Upgrades"],
+    ["criterion-channel", "criterionchannel.zendesk.com", "Current plan"],
+    ["viaplay", "help.viaplay.com", "Package information"],
+    ["benzinga-pro", "help.benzinga.com", "blue chat bubble"],
+    ["parsec-warp", "support.parsec.app", "Warp is an individual plan"],
+    ["beatport", "support.beatport.com", "Yearly"],
+    ["smugmug", "www.smugmughelp.com", "Cancel My Subscription"],
+    ["flickr-pro", "www.flickrhelp.com", "Membership status"],
     ["pdf-expert-premium", "support.readdle.com", "View My Account"],
     ["vercel-pro", "vercel.com", "Cancel Pro Now"],
     ["beatstars-pro", "help.beatstars.com", "Manage Subscription"],

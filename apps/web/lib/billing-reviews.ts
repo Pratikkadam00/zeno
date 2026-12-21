@@ -3,6 +3,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words wynk airtel runescape mixcloud domestika krisp oura tradingview
 // cspell:words Khanmigo pubg loopcloud
 // cspell:words Readdle beatstars boosteroid Bancontact Paysafecard nytimes Wordle carrd ticktick linktree Linktrees crunchyroll liveone
+// cspell:words viaplay benzinga beatport smugmug flickr resubscription
 
 type BillingReview = {
   title: string;
@@ -16,6 +17,120 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "motley-fool-stock-advisor": {
+    title: "How to cancel Motley Fool Stock Advisor",
+    description: "Step-by-step guide to cancel Motley Fool Stock Advisor from account settings. Review the immediate access warning and find Member Services if you need help.",
+    lead: "The Motley Fool warns that cancellation ends premium access immediately. Check whether you need access before you confirm.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will I keep access until my renewal date?", a: "The published cancellation article warns of immediate loss of access. Check the terms shown for your membership." },
+      { q: "What if I have more than one service?", a: "Check the service name against the purchase confirmation before changing anything." },
+      { q: "Who can confirm my status?", a: "Use the Member Services link in the cancellation article and ask for the status of Stock Advisor." }
+    ],
+    references: []
+  },
+  "wordpress-com": {
+    title: "How to cancel WordPress.com renewal safely",
+    description: "Step-by-step guide to cancel WordPress.com renewal from Active Upgrades. Check the expiration notice and understand how immediate removal affects access.",
+    lead: "Cancelling renewal lets a purchase run to expiry. Immediate removal ends it sooner. Export important site content before making changes.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is my cancelled plan still listed?", a: "It remains active until expiry. Look for the date on the purchase page." },
+      { q: "Should I remove it immediately?", a: "Only consider removal if you intend to end access now. Cancellation alone stops future renewals." },
+      { q: "Will this also cancel my domain?", a: "Check every purchase separately. Use the domain instructions linked from WordPress.com support." }
+    ],
+    references: []
+  },
+  "criterion-channel": {
+    title: "How to cancel Criterion Channel before renewal",
+    description: "Step-by-step guide to cancel Criterion Channel on the website or find your TV billing provider. Check when a free trial or paid viewing period ends.",
+    lead: "Criterion’s terms say to cancel by the day before the next billing date. Check where you subscribed before opening the website.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will I lose the rest of my trial?", a: "Criterion says access continues through the trial or current paid period." },
+      { q: "What if the cancellation option is missing?", a: "Check another account or a receipt from a mobile or TV platform." },
+      { q: "Is the first click enough?", a: "No. The official web instructions include a second selection to finish cancellation." }
+    ],
+    references: [
+      { label: "Criterion cancellation terms, section 3.4", url: "https://www.criterion.com/terms" }
+    ]
+  },
+  "viaplay": {
+    title: "How to cancel a Viaplay package in Iceland",
+    description: "Step-by-step guide to cancel Viaplay in Iceland. Check your package end time, remaining commitment and where to cancel if a TV provider bills you.",
+    lead: "These instructions cover Viaplay Iceland. A commitment period can keep payments due after you request cancellation.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Does cancellation erase the account?", a: "Viaplay says the account remains available after the package ends." },
+      { q: "Why is the end date later than I expected?", a: "A campaign or commitment can change the end date. Remaining fees can still apply through a commitment period." },
+      { q: "Where can I check the exact time?", a: "The confirmation shows when viewing ends. Check the spam folder if the email is missing." }
+    ],
+    references: []
+  },
+  "benzinga-pro": {
+    title: "How to request Benzinga Pro cancellation",
+    description: "Step-by-step guide to request Benzinga Pro cancellation through official chat or email. Identify the correct plan and ask for written confirmation.",
+    lead: "Benzinga directs Pro customers to its support team. A sent message alone does not establish that billing has stopped.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "What can I write?", a: "Please cancel my Benzinga Pro subscription and confirm the date my access ends and whether any further payment is due." },
+      { q: "Where is the support email?", a: "Use the address in Benzinga’s official article so you have the current contact." },
+      { q: "Should I assume I keep access through the month?", a: "The short support article does not specify an access deadline. Ask the team to confirm yours." }
+    ],
+    references: []
+  },
+  "parsec-warp": {
+    title: "How to check Parsec Warp renewal with support",
+    description: "Step-by-step guide to checking Parsec Warp renewal with support. Identify the individual plan and request written confirmation of your final billing date.",
+    lead: "Warp is an individual plan. We could verify the support request form, but could not confirm a current self-service cancellation sequence for Warp.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Can I use a Teams cancellation guide?", a: "Parsec lists Warp separately for individuals. Team billing controls may not apply." },
+      { q: "Does submitting the form cancel Warp?", a: "The form sends a request. Wait for an explicit confirmation or complete any further steps support gives you." },
+      { q: "What details should I provide?", a: "Start with the plan name and account email. Avoid sending passwords or full payment details." }
+    ],
+    references: [
+      { label: "Parsec plans for individuals and teams", url: "https://parsec.app/pricing" }
+    ]
+  },
+  "beatport": {
+    title: "How to cancel a Beatport streaming subscription",
+    description: "Step-by-step guide to cancel Beatport streaming in My Subscriptions. Find the annual plan tab, decline a downgrade and check the final billing date.",
+    lead: "Beatport recommends leaving 24 to 48 hours before renewal to account for time zones. Annual plans appear on a separate tab.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Why is my annual plan missing?", a: "Select Yearly in My Subscriptions to see the annual plan and its controls." },
+      { q: "Does choosing a downgrade stop the subscription?", a: "Beatport offers a downgrade separately. Use Continue Cancellation to finish ending the subscription." },
+      { q: "Can I reverse the change?", a: "Beatport says you can reactivate through My Subscriptions before the billing cycle ends." }
+    ],
+    references: []
+  },
+  "smugmug": {
+    title: "How to cancel SmugMug and check your closure date",
+    description: "Step-by-step guide to cancel SmugMug on a computer or through Apple. Back up your photos, review the closure warning and check the dashboard date.",
+    lead: "Cancelling a direct SmugMug subscription schedules account closure. Save and check your photo backups before you confirm.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "How soon should I back up photos?", a: "Before cancellation. SmugMug warns that recovery time can be short after closure." },
+      { q: "Where can I verify the date?", a: "Look for the closure notice in your Dashboard and the cancellation confirmation." },
+      { q: "Can I change my mind?", a: "SmugMug describes a resubscription option before closure takes effect. Contact support promptly if the site has closed." }
+    ],
+    references: [
+      { label: "Apple subscriptions", url: "https://support.apple.com/en-us/118428" }
+    ]
+  },
+  "flickr-pro": {
+    title: "How to cancel Flickr Pro and protect your photos",
+    description: "Step-by-step guide to cancel Flickr Pro on the web or Android. Check free account limits before downgrading and verify the cancellation by email.",
+    lead: "Back up your uploads before cancelling. Flickr warns that content above free account limits can be deleted after the downgrade.",
+    checked: "21 December 2026",
+    faqs: [
+      { q: "Will Pro end today?", a: "Flickr says Pro benefits continue until the subscription expires. Then the account becomes free." },
+      { q: "Are my photos safe after the switch?", a: "Uploads that exceed the free limits are at risk. Check the current limits and your backups before switching." },
+      { q: "What if I cannot find the button?", a: "Use the contact link in Flickr’s cancellation article to request help." }
+    ],
+    references: []
+  },
   "pdf-expert-premium": {
     title: "How to cancel PDF Expert Premium on Mac or iPhone",
     description: "Step-by-step guide to cancel PDF Expert Premium on Mac, iPhone or iPad. Find the right billing account for a website purchase or an App Store subscription.",
