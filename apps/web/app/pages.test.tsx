@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { isGeneralCancelGuide, services } from "@zeno/service-catalog";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { INDEX_GENERAL_GUIDES } from "@/lib/guides";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -184,6 +184,19 @@ describe("the sitemap and robots.txt", () => {
     else expect(byUrl.has(siteUrl(`/cancel/${general.slug}`))).toBe(false);
     expect(byUrl.has(siteUrl("/compare"))).toBe(true);
     expect(byUrl.has(siteUrl("/features"))).toBe(true);
+  });
+
+  it("no static page declares a form that posts by itself (ZAP 10202): signups go through fetch as JSON", () => {
+    // A native POST form with no CSRF token is a Medium ZAP alert. The waitlist
+    // route reads only JSON (request.json()), and each page's script sends it,
+    // so the form needs neither method nor action (F252, 2026-12-22).
+    for (const file of readdirSync(PUBLIC_DIR).filter((f) => f.endsWith(".html"))) {
+      const html = readFileSync(PUBLIC_DIR + file, "utf8");
+      for (const form of html.match(/<form\b[^>]*>/gi) ?? []) {
+        expect(form, file).not.toMatch(/method\s*=\s*["']?post/i);
+        expect(form, file).not.toMatch(/\baction\s*=/i);
+      }
+    }
   });
 
   it("robots allows everything and points at the sitemap", async () => {

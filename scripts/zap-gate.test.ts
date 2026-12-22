@@ -86,6 +86,17 @@ describe("evaluate", () => {
     expect(script.problems[0]).toMatch(/10055-5/);
   });
 
+  it("an acceptance with paths covers the alert only on those pages (a false positive on one page can't hide the rule elsewhere)", () => {
+    const pii = (uris: string[]) => alert({ pluginid: "10062", alertRef: "10062", name: "PII Disclosure", riskcode: "3", instances: uris.map((uri) => ({ uri, method: "GET" })) });
+    const accepted = { accepted: [{ target: "website", alertRef: "10062", reason: "x", expires: "2027-01-01", paths: ["/cancel/rise-sleep"] }] };
+    const on = (uris: string[]) => evaluate([{ target: "website", report: report([pii(uris)]) }], accepted, today);
+    expect(on(["http://127.0.0.1:3100/cancel/rise-sleep"]).ok).toBe(true);
+    expect(on(["http://127.0.0.1:3100/cancel/rise-sleep?x=1"]).ok).toBe(true);
+    expect(on(["http://127.0.0.1:3100/cancel/rise-sleep", "http://127.0.0.1:3100/cancel/netflix"]).ok).toBe(false);
+    expect(on(["http://127.0.0.1:3100/cancel/netflix"]).ok).toBe(false);
+    expect(on([]).ok).toBe(false);
+  });
+
   it("fails a scan ZAP stopped early, and a report with nothing scanned", () => {
     const stopped = evaluate([{ target: "api", report: report([], { stoppingInsight: { level: "High", reason: "stop", description: "Too many errors" } }) }], none, today);
     expect(stopped.ok).toBe(false);

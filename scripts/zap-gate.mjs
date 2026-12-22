@@ -8,7 +8,10 @@
 //     mark a false positive (confidence 0), unless .zap-accepted.json lists it
 //     with a reason and an expiry that hasn't passed. An acceptance names
 //     ZAP's alertRef, not just the rule: one rule (10055, CSP) reports several
-//     different problems, and accepting one must not hide another;
+//     different problems, and accepting one must not hide another. An
+//     acceptance may also list "paths": then it covers the alert only when
+//     every place ZAP found it is one of those paths, so a false positive on one
+//     page can't hide the same rule firing anywhere else;
 //   - a scan ZAP stopped early (its "stoppingInsight"), so a cut-short scan
 //     can't pass as a clean one;
 //   - a report with no site in it (nothing was scanned);
@@ -38,6 +41,17 @@ export function alertsOf(report) {
   return out;
 }
 
+/** True when an acceptance has no "paths", or when every URI of the alert is on one of them. */
+function withinPaths(entry, alert) {
+  if (!Array.isArray(entry.paths)) return true;
+  if (alert.uris.length === 0) return false;
+  return alert.uris.every((uri) => {
+    let path;
+    try { path = new URL(uri).pathname; } catch { return false; }
+    return entry.paths.includes(path);
+  });
+}
+
 /** Pass/fail for one or more labelled reports, an acceptance list and a date. Exported for tests. */
 export function evaluate(reports, accepted, today = new Date()) {
   const problems = [];
@@ -51,7 +65,7 @@ export function evaluate(reports, accepted, today = new Date()) {
     if (report?.stoppingInsight) problems.push(`${target}: ZAP stopped the scan early (${report.stoppingInsight.reason ?? report.stoppingInsight.description ?? "no reason given"})`);
     for (const alert of alertsOf(report)) {
       const falsePositive = alert.confidence === 0;
-      const acceptance = list.find((e) => e.target === target && String(e.alertRef) === alert.alertRef);
+      const acceptance = list.find((e) => e.target === target && String(e.alertRef) === alert.alertRef && withinPaths(e, alert));
       const blocking = alert.risk >= 2 && !falsePositive && !acceptance;
       alerts.push({ ...alert, target, falsePositive, accepted: Boolean(acceptance), blocking });
       if (blocking) problems.push(`${target}: ${RISK[alert.risk] ?? alert.risk} "${alert.name}" (ZAP alert ${alert.alertRef}) at ${alert.uris.slice(0, 3).join(", ") || alert.site}`);
