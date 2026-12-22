@@ -6,7 +6,10 @@
 #   .maestro/a11y-audit.sh [device]      (after the release APK is installed)
 set -uo pipefail
 export MSYS_NO_PATHCONV=1 MAESTRO_CLI_NO_ANALYTICS=1 MAESTRO_CLI_ANALYSIS_NOTIFICATION_DISABLED=1
-here="$(cd "$(dirname "$0")" && pwd)"
+# pwd -W (Git Bash) gives D:/..., which Windows Maestro and Python can open; this
+# script turns path conversion off for adb, so /d/... would reach them unconverted.
+# Linux has no -W and falls back to pwd.
+here="$(cd "$(dirname "$0")" && { pwd -W 2>/dev/null || pwd; })"
 device="${1:-emulator-5554}"
 adb="${ADB:-adb}"
 maestro="${MAESTRO:-maestro}"
