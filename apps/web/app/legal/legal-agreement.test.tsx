@@ -169,6 +169,12 @@ describe("the account-deletion page agrees with the app and the server", () => {
     // It deletes on the server before the phone, and says nothing was changed if it can't.
     expect(settings.indexOf("deleteAccountOnServer()")).toBeLessThan(settings.indexOf('eraseDevice("account")'));
     expect(page).toContain("changes nothing");
+    // Partial deletion (Play's optional question): the controls it names exist.
+    const family = source("apps/mobile/app/family.tsx");
+    expect(family).toContain('"Leave household"');
+    expect(page).toContain("Leave household");
+    expect(settings).toContain('label: "Delete all my data"');
+    expect(page).toContain("Delete all my data");
     // The privacy policy's rights section points to the same two routes.
     expect(text["/legal/privacy"]).toContain("delete your account in the app");
   });

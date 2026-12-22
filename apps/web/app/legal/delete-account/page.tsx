@@ -47,6 +47,18 @@ export default function DeleteAccountPage() {
         the request is yours. We delete the account within 30 days, usually much sooner, and reply to confirm.
       </p>
 
+      <h2 id="some-data">Delete some data and keep your account</h2>
+      <ul>
+        <li><strong>Household:</strong> in the app, open Family and tap <strong>Leave household</strong>. Your display name and
+          monthly total are removed from our server at once; a household is deleted when its last member leaves.</li>
+        <li><strong>AI coach:</strong> turn the coach off in the app and nothing more is sent. Its answers are kept only in our
+          server&rsquo;s memory for up to 24 hours, never written to disk.</li>
+        <li><strong>Anything else we hold:</strong> email <a href={`mailto:${CONTACT_EMAIL.support}?subject=Delete%20some%20of%20my%20Zeno%20data`}>{CONTACT_EMAIL.support}</a> from
+          your account&rsquo;s address and say what to delete. We do it within 30 days and reply to confirm.</li>
+        <li><strong>On your phone:</strong> Settings &rarr; <strong>Delete all my data</strong> erases the subscriptions, budgets
+          and history stored on the device. We never held those.</li>
+      </ul>
+
       <h2 id="what">What is deleted, and what is kept</h2>
       <ul>
         <li><strong>Deleted:</strong> your account, its sign-in tokens, your encrypted backup, your household membership, and the link
