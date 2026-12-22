@@ -71,8 +71,12 @@ any launch step that writes many accounts:
 1. Neon console → the project → Connect: copy the connection string (you only need it
    for the drill; it is a secret).
 2. On your machine: `pg_dump --format=custom --no-owner "<external url>" > zeno-drill.dump`.
+   Use Postgres tools of the server's version (18; an older `pg_dump` refuses a newer
+   server) and the direct host: the string without `-pooler` in the host name.
 3. Restore into a throwaway local database:
-   `createdb zeno_drill && pg_restore --no-owner --dbname=zeno_drill zeno-drill.dump`.
+   `createdb zeno_drill && pg_restore --no-owner --no-privileges --dbname=zeno_drill zeno-drill.dump`
+   (`--no-privileges`: the dump grants to `neon_superuser`, a role only Neon has; without
+   the flag the data restores but `pg_restore` exits 1).
 4. Point a local API at it (`DATABASE_URL=postgres://localhost/zeno_drill`,
    `DATABASE_SSL=disable`, the same `STORAGE_ENCRYPTION_KEY`) and check
    `/api/v1/health/ready` answers `"postgres":"ok"`, and that a known account's

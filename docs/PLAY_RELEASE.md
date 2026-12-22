@@ -21,7 +21,7 @@ Evidence is cited as `file:line` or a doc; nothing here is from memory.
 | P7 | Sentry project + DSN | ⬜ |
 | P8 | Google client IDs (F11) | ⬜ |
 | P9 | The Pro free trial as a store offer (F134) | ⬜ |
-| P10 | Database moved to Neon (free) before 3 November 2026 | ⬜ |
+| P10 | Database moved to Neon (free). Connected 2026-12-22: `/api/v1/health/ready` answers `"postgres":"ok"`. Backup drill (RUNBOOKS §5) run the same day on the empty database; repeat once accounts exist. | ✅ |
 | P11 | Screenshots + feature graphic | ⬜ |
 | P12 | Play "App content": every declaration | ⬜ |
 | P13 | A lawyer's read of the privacy policy and terms | ⬜ |

@@ -120,7 +120,7 @@ Legend: `[x]` done and verified · `[~]` in progress · `[ ]` not started · `[!
   - [x] P8.3 (me) Disclosure contact: `/.well-known/security.txt` (RFC 9116, tested, served by the production build) and `SECURITY.md` on the real domain. Done 2026-10-05; mail delivery is F223 (owner)
   - [x] P8.4 (me) DNS measured (CAA, DNSSEC, SPF, DKIM, DMARC, MX); the records to add are in `OWNER_ACTIONS.md`. Done 2026-10-05
   - [ ] P8.5 (owner) `main` protected (F7), GitHub push protection and Dependabot alerts (F8), exposed keys rotated, the 3072-bit key swap, mail for the contact addresses (F223), CAA, DNSSEC, DMARC `p=reject`
-  - [ ] P8.6 (owner) `zeno-db` on a paid plan before 2026-11-03, then the restore drill (`RUNBOOKS.md` §5)
+  - [x] P8.6 Database on Neon free (owner connected it 2026-12-22; no paid plan, decided 2026-10-29). Restore drill run 2026-12-22 (`RUNBOOKS.md` §5): `pg_dump` 18.7 from Neon (1 table `kv_store`, 0 rows, 2,604-byte dump), restored into a throwaway local Postgres 18 with exit 0, a local API on the copy answered `"postgres":"ok"`; 29 s for dump and restore. The database was empty, so the drill proves the procedure, not row fidelity: repeat it once accounts exist. Dump and local copy deleted.
   - [ ] P8.7 (owner, then me) Edge rate limiting and WAF (Cloudflare in front of Render), then F3's log check
   - [ ] P8.8 (owner) A third-party penetration test, booked
   - [~] P8.9 (owner, me to draft) Store data-safety forms and the iOS privacy manifest, drafted from the code. **Play draft done 2026-10-06** (`docs/STORE_DATA_SAFETY.md`, held by `scripts/store-data-safety.test.ts`); the owner submits it. The iOS privacy manifest needs an iOS build
