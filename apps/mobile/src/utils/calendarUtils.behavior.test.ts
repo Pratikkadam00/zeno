@@ -140,7 +140,7 @@ describe("getWeeklyGroups", () => {
     expect(ids(getWeeklyGroups(list).thisWeek)).toEqual(["jun5"]);
   });
 
-  it("buckets by whole UTC days: 0-7 this week, 8-14 next week, 15-30 later this month, else nothing", () => {
+  it("buckets by whole UTC days: 0-7 this week, 8-14 next week, 15-31 later (a full month, F251), else nothing", () => {
     const groups = getWeeklyGroups([
       sub({ id: "d-1", nextRenewalDate: day(-1) }),
       sub({ id: "d0-earlier-today", nextRenewalDate: day(0, 1) }),
@@ -150,13 +150,14 @@ describe("getWeeklyGroups", () => {
       sub({ id: "d15", nextRenewalDate: day(15) }),
       sub({ id: "d30", nextRenewalDate: day(30) }),
       sub({ id: "d31", nextRenewalDate: day(31) }),
+      sub({ id: "d32", nextRenewalDate: day(32) }),
       sub({ id: "bad", nextRenewalDate: "junk" }),
       sub({ id: "cancelled", status: "cancelled", nextRenewalDate: day(2) }),
       sub({ id: "no-date" })
     ]);
     expect(ids(groups.thisWeek)).toEqual(["d0-earlier-today", "d7"]);
     expect(ids(groups.nextWeek)).toEqual(["d8", "d14"]);
-    expect(ids(groups.laterThisMonth)).toEqual(["d15", "d30"]);
+    expect(ids(groups.laterThisMonth)).toEqual(["d15", "d30", "d31"]);
   });
 
   it("sorts each bucket by renewal date, soonest first", () => {

@@ -146,7 +146,9 @@ export function getWeeklyGroups(subscriptions: Subscription[]): {
       continue;
     }
 
-    if (diff <= 30) {
+    // 31, not 30 (F251): a monthly plan charged today renews in 31 days in a
+    // 31-day month, and the list said "No upcoming renewals" for it.
+    if (diff <= 31) {
       groups.laterThisMonth.push(subscription);
     }
   }

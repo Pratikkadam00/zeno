@@ -15,7 +15,7 @@ tags: [calendar]
 - assertVisible: "0 DUE SOON"
 # Today is selected, and isn't announced as having entries (F195).
 - assertVisible: "today .* selected You have no entries for this day "
-# The Nov 2 renewal, 30 days out, is "Later", not "Later this month" (F194).
+# The renewal a month out (30 or 31 days, F251) is "Later", not "Later this month" (F194).
 - scrollUntilVisible:
     element: "Netflix, \\$15\\.49, renews .*"
     direction: DOWN
