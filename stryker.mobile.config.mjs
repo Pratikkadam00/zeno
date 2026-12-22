@@ -23,7 +23,12 @@ export default {
     "!apps/mobile/src/theme/useZenoTokens.ts",
     "!apps/mobile/src/theme/motion.ts",
     "!apps/mobile/src/discovery/connected-inboxes.ts",
-    "!apps/mobile/src/security/screen-capture.ts"
+    "!apps/mobile/src/security/screen-capture.ts",
+    // A React hook, rendered only by jest (use-cancellation-check-due.rntest.tsx,
+    // 100 % floor in apps/mobile/jest.config.js); vitest can't load it, so every
+    // mutant here was "no coverage". Missed when the file was added (2026-12-21),
+    // which took the nightly below its floor on 2026-12-22 (F253).
+    "!apps/mobile/src/utils/use-cancellation-check-due.ts"
   ],
   htmlReporter: { fileName: "reports/mutation-mobile/mutation.html" },
   jsonReporter: { fileName: "reports/mutation-mobile/mutation.json" },
