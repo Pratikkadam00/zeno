@@ -71,6 +71,11 @@ tags: [subscriptions, money, notifications]
     element: "Currency INR"
     direction: UP
 - tapOn: "Currency INR"
+# The amount field is renamed when the currency changes; wait for it rather than
+# tap in the same frame (a missed tap failed this flow once on GitHub, 1f19bc9).
+- extendedWaitUntil:
+    visible: "Amount in INR"
+    timeout: 15000
 - tapOn: "Amount in INR"
 - inputText: "499"
 - tapOn: "Bill annual"

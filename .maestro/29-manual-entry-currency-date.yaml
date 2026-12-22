@@ -71,6 +71,9 @@ tags: [subscriptions, money]
 - inputText: "Design Tool"
 - tapOn: "Add Design Tool as a custom service"
 - tapOn: "Currency USD"
+- extendedWaitUntil:
+    visible: "Amount in USD"
+    timeout: 15000
 - tapOn: "Amount in USD"
 - inputText: "20"
 - runFlow: common/renews-in-one-month.yaml
