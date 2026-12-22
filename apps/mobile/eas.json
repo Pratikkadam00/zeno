@@ -11,7 +11,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "PUBLIC_API_BASE_URL": "https://zeno-api-5dwv.onrender.com/api/v1"
+        "PUBLIC_API_BASE_URL": "https://zeno-api-5dwv.onrender.com/api/v1",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://8d1f4578bb5e4b2944a82a49ab107d75@o4512644520542208.ingest.us.sentry.io/4512644536008704"
       },
       "android": {
         "buildType": "apk"
@@ -20,7 +21,8 @@
     "production": {
       "autoIncrement": true,
       "env": {
-        "PUBLIC_API_BASE_URL": "https://zeno-api-5dwv.onrender.com/api/v1"
+        "PUBLIC_API_BASE_URL": "https://zeno-api-5dwv.onrender.com/api/v1",
+        "EXPO_PUBLIC_SENTRY_DSN": "https://8d1f4578bb5e4b2944a82a49ab107d75@o4512644520542208.ingest.us.sentry.io/4512644536008704"
       }
     }
   },

@@ -29,7 +29,7 @@ API answer says `Cache-Control: no-store` (F217), so no browser or proxy keeps o
 | API requests (Fastify / pino) | one line per request and per response: time (epoch ms, UTC), request id, method, path **without** the query string, host, client IP, status, response time | JSON lines | stdout, captured by Render | the Render workspace's members (the owner) | Render's log retention for the plan (**the owner confirms it is within the privacy policy's 30 days**, P8) |
 | API errors | a 5xx: the error with its stack, request id, route; an upstream failure (Resend, AI, RevenueCat, JWKS): a warning with the error | JSON lines | stdout (Render); a 5xx also goes to `MONITORING_WEBHOOK_URL` when set (message, method, route, request id only) | as above; the webhook's owner | as above |
 | API boot | persistence mode, encryption on or off, environment; configuration warnings | text | stdout (Render) | as above | as above |
-| Phone app | crash and error reports, scrubbed (no amounts, names, emails or tokens) | Sentry events | Sentry, only when a DSN is set at build time (`EXPO_PUBLIC_SENTRY_DSN`; `eas.json` sets none) | the Sentry project's members | Sentry's retention |
+| Phone app | crash and error reports, scrubbed (no amounts, names, emails or tokens) | Sentry events | Sentry, only when a DSN is set at build time (`EXPO_PUBLIC_SENTRY_DSN`; `eas.json` sets it for the preview and production profiles since 2026-12-22, US region) | the Sentry project's members | Sentry's retention |
 | Website | none of our own (Netlify's platform access logs) | — | Netlify | the Netlify account | Netlify's |
 
 Not logged anywhere: request or response bodies, headers (Authorization and cookies are

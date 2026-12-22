@@ -41,7 +41,7 @@ export default function PrivacyPage() {
     <>
       <p className={styles.eyebrow}>Legal</p>
       <h1 className={styles.title}>Privacy Policy</h1>
-      <p className={styles.updated}>Last updated: October 29, 2026</p>
+      <p className={styles.updated}>Last updated: December 22, 2026</p>
       <hr className={styles.rule} />
 
       <p className={styles.lede}>
@@ -120,8 +120,9 @@ export default function PrivacyPage() {
           email address, a token, or any subscription data; tests enforce that. Used to keep the service running and to detect abuse.
         </li>
         <li>
-          <strong>Crash reports:</strong> none today. The app is built without a crash-reporting key. If we turn reporting on, it will carry a
-          stack trace scrubbed of amounts, names, emails and tokens, and this policy will say so first.
+          <strong>Crash reports:</strong> when the app hits an error, store builds made from December 22, 2026 send a report to Sentry: a
+          stack trace and technical details of the app version and device, scrubbed of amounts, names, emails and tokens. No screenshot, no
+          recording of your screen and no performance tracing is sent. Earlier builds send no crash reports.
         </li>
       </ul>
       <p>
@@ -188,7 +189,7 @@ export default function PrivacyPage() {
         <li><strong>RevenueCat</strong> (United States): checks purchases with the stores and tells the app which plan is active. Receives the purchase and your account id, or its own anonymous id if you are signed out.</li>
         <li><strong>Resend</strong> (United States): delivers waitlist and sign-in emails. Receives your email address and the message.</li>
         <li><strong>The AI provider</strong> for the coach: <strong>Anthropic (Claude) or Groq</strong>, both in the United States, whichever we have configured (Groq today). Receives what section 8 lists, under that provider&rsquo;s service agreement and data-processing terms.</li>
-        <li><strong>Sentry</strong> (United States): crash reporting, not in use today; this policy changes before it is.</li>
+        <li><strong>Sentry</strong> (United States): crash reporting for the app. Receives the scrubbed crash reports described in section 4.</li>
       </ul>
       <p>
         We do not sell, rent or trade personal data, and we do not share it for advertising. We disclose data outside this list only if the

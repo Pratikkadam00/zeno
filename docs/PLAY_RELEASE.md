@@ -25,7 +25,7 @@ Evidence is cited as `file:line` or a doc; nothing here is from memory.
 | P11 | Screenshots + feature graphic | ⬜ |
 | P12 | Play "App content": every declaration | ⬜ |
 | P13 | A lawyer's read of the privacy policy and terms | ⬜ |
-| P14 | Uptime alerts on the API | ⬜ |
+| P14 | Uptime alerts on the API. UptimeRobot free, `/health` every 5 minutes, email alert; set up by the owner 2026-12-22 (seen in the owner's dashboard screenshot: 1 monitor, Up). | ✅ |
 | P15 | Install on your own phone and use it for a week | ⬜ |
 
 ---

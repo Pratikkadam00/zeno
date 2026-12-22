@@ -54,6 +54,20 @@ describe("apiBaseUrl", () => {
       expect(profile.env?.PUBLIC_API_BASE_URL, name).toMatch(/^https:\/\//);
     }
   });
+
+  it("store builds report crashes to Sentry's US region, and the privacy policy says so (owner's decision, 2026-12-22)", () => {
+    const eas = JSON.parse(readFileSync(join(__dirname, "eas.json"), "utf8")) as {
+      build: Record<string, { env?: Record<string, string>; developmentClient?: boolean }>;
+    };
+    for (const name of ["preview", "production"]) {
+      expect(eas.build[name]?.env?.EXPO_PUBLIC_SENTRY_DSN, name).toMatch(/^https:\/\/[0-9a-f]+@o\d+\.ingest\.us\.sentry\.io\/\d+$/);
+    }
+    expect(eas.build.development?.env?.EXPO_PUBLIC_SENTRY_DSN).toBeUndefined();
+    const policy = readFileSync(join(__dirname, "..", "web", "app", "legal", "privacy", "page.tsx"), "utf8");
+    expect(policy).toContain("send a report to Sentry");
+    expect(policy).not.toContain("not in use today");
+    expect(policy).not.toContain("none today");
+  });
 });
 
 describe("public values forwarded into extra", () => {
