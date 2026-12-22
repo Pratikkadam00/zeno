@@ -31,7 +31,8 @@ export const OG_PAGES: Record<string, OgPage> = {
   "/legal/refunds": { title: "Refunds and Cancellations", eyebrow: "Legal" },
   "/legal/privacy": { title: "Privacy Policy", eyebrow: "Legal" },
   "/legal/terms": { title: "Terms of Service", eyebrow: "Legal" },
-  "/legal/cookies": { title: "Cookie Policy", eyebrow: "Legal" }
+  "/legal/cookies": { title: "Cookie Policy", eyebrow: "Legal" },
+  "/legal/delete-account": { title: "Delete your Zeno account", eyebrow: "Legal" }
 };
 
 /** "/compare/no-bank-login" → "compare-no-bank-login"; "/" → "home". */

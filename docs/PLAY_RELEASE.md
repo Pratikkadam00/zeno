@@ -14,10 +14,11 @@ Evidence is cited as `file:line` or a doc; nothing here is from memory.
 |---|---|---|
 | P1 | Mail for `zenoapp.in` (F223) | ⬜ |
 | P2 | Rotate the four exposed credentials | ⬜ |
-| P3 | Play Console account + the production-access path | ⬜ |
+| P3 | Play Console account + the production-access path. Done 2026-12-22: **personal** account, app `Zeno: Subscription Tracker` created with package `app.zeno.mobile`. The Console requires a closed test with **at least 12 opted-in testers for at least 14 days** before applying for production (read from the owner's Dashboard screenshot). Trader-status declaration due by February 2027 (open; see OWNER_ACTIONS). | ✅ |
 | P4 | Decide D1, D2, D3 (the paywall's truth, and two photo permissions) | ⬜ |
 | P5 | First internal-test build uploaded | ⬜ |
 | P6 | Play in-app products + RevenueCat wiring | ⬜ |
+| P6a | **Store-review account** (built 2026-12-22, off until configured). Owner: on Render set `REVIEW_LOGIN_EMAIL` (e.g. `play-review@zenoapp.in`) and `REVIEW_LOGIN_PASSWORD` (24+ characters; generated into `zeno-keys/prod/REVIEW_LOGIN_PASSWORD.txt`); after P6, grant Pro to that account in RevenueCat; then fill Play's Sign in details (username = the email, password = the file's value, "App store reviewer?" link on the sign-in screen) and tick full access. Code: `apps/api/src/review-login.ts`, `POST /api/v1/auth/review-login`, tests `apps/api/src/routes/auth-review-login.test.ts`. | ⬜ |
 | P7 | Sentry project + DSN | ⬜ |
 | P8 | Google client IDs (F11) | ⬜ |
 | P9 | The Pro free trial as a store offer (F134) | ⬜ |

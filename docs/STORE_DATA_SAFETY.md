@@ -37,8 +37,9 @@ cleartext refused by the release manifest, `app.config.test.ts`).
 **Do you provide a way for users to request that their data is deleted?** Yes: in the app,
 Settings → delete the account (server data erased: `apps/api/src/storage/real-pg.test.ts`)
 and "Delete all my data" on the phone. Play also asks for a web link to request deletion:
-**none exists yet** (owner: a page or a form, once F223's mail works, e.g. "email
-privacy@zenoapp.in from the account's address").
+**https://zenoapp.in/legal/delete-account** (2026-12-22): the in-app route, and "email
+support@zenoapp.in from the account's address". The support@ mailbox must exist (owner, P1)
+before the closed test.
 
 | Play data type | Collected | Shared | Optional | Purposes |
 |---|---|---|---|---|

@@ -42,6 +42,7 @@ export default function LoginScreen() {
     error,
     loginWithMagicLink,
     loginWithDemoAccount,
+    loginWithReviewAccount,
     loginWithApple,
     loginWithGoogle,
     continueLocalOnly
@@ -53,7 +54,13 @@ export default function LoginScreen() {
   const demoEmail = __DEV__ ? "demo@zeno.local" : "";
   const demoPassword = __DEV__ ? "Zeno-Demo-2026!" : "";
   const [message, setMessage] = useState<string | null>(null);
-  const [activeProvider, setActiveProvider] = useState<"magic" | "demo" | "apple" | "google" | null>(null);
+  const [activeProvider, setActiveProvider] = useState<"magic" | "demo" | "review" | "apple" | "google" | null>(null);
+  // The store-review account (Google Play / App Store reviewers, who cannot
+  // read an inbox): hidden behind a small link, an address and a password the
+  // server holds. Nothing about the account is in the app.
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewEmail, setReviewEmail] = useState("");
+  const [reviewPassword, setReviewPassword] = useState("");
   // Age + consent gate: must be checked before any sign-in method is enabled.
   const [ageConfirmed, setAgeConfirmed] = useState(false);
 
@@ -62,6 +69,7 @@ export default function LoginScreen() {
     () => email.trim().length > 3 && email.includes("@") && ageConfirmed && !isBusy,
     [email, ageConfirmed, isBusy]
   );
+  const canSubmitReview = reviewEmail.includes("@") && reviewPassword.length > 0 && ageConfirmed && !isBusy;
   const canSubmitDemo = useMemo(
     () => demoEmail.trim().length > 3 && demoPassword.length > 0 && ageConfirmed && !isBusy,
     [demoEmail, demoPassword, ageConfirmed, isBusy]
@@ -112,6 +120,21 @@ export default function LoginScreen() {
     setMessage(null);
     try {
       await loginWithDemoAccount(demoEmail, demoPassword);
+    } catch {
+      // See handleMagicLink — authStore already surfaces the error via state.
+    } finally {
+      setActiveProvider(null);
+    }
+  }
+
+  async function handleReviewLogin() {
+    if (!canSubmitReview) {
+      return;
+    }
+    setActiveProvider("review");
+    setMessage(null);
+    try {
+      await loginWithReviewAccount(reviewEmail, reviewPassword);
     } catch {
       // See handleMagicLink — authStore already surfaces the error via state.
     } finally {
@@ -376,6 +399,75 @@ export default function LoginScreen() {
               Tracking, discovery, budgets and export all work on this phone alone. Sync, the AI coach and Family Vault need a sign-in.
             </Text>
           </View>
+
+          <View style={styles.reviewBlock}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="App store reviewer sign-in"
+              accessibilityState={{ expanded: reviewOpen }}
+              onPress={() => setReviewOpen((open) => !open)}
+              style={({ pressed }) => [styles.reviewToggle, { opacity: pressed ? 0.6 : 1 }]}
+            >
+              <Text style={styles.reviewToggleText}>App store reviewer? Sign in with a password</Text>
+            </Pressable>
+            {reviewOpen ? (
+              <View style={styles.reviewForm}>
+                <View style={styles.inputContainer}>
+                  <TextInput
+                    accessibilityLabel="Reviewer email"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    autoCorrect={false}
+                    cursorColor={theme.primary}
+                    editable={!isBusy}
+                    keyboardType="email-address"
+                    onChangeText={setReviewEmail}
+                    placeholder="Reviewer email"
+                    placeholderTextColor={theme.quietText}
+                    selectionColor={theme.primary}
+                    style={styles.input}
+                    value={reviewEmail}
+                  />
+                </View>
+                <View style={styles.inputContainer}>
+                  <TextInput
+                    accessibilityLabel="Reviewer password"
+                    autoCapitalize="none"
+                    autoComplete="off"
+                    autoCorrect={false}
+                    cursorColor={theme.primary}
+                    editable={!isBusy}
+                    onChangeText={setReviewPassword}
+                    onSubmitEditing={handleReviewLogin}
+                    placeholder="Password"
+                    placeholderTextColor={theme.quietText}
+                    returnKeyType="go"
+                    secureTextEntry
+                    selectionColor={theme.primary}
+                    style={styles.input}
+                    value={reviewPassword}
+                  />
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Sign in as reviewer"
+                  accessibilityState={{ disabled: !canSubmitReview }}
+                  disabled={!canSubmitReview}
+                  onPress={handleReviewLogin}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    {
+                      backgroundColor: canSubmitReview ? theme.buttonPrimaryBg : withAlpha(theme.buttonPrimaryBg, 0.4),
+                      opacity: pressed ? 0.9 : 1
+                    }
+                  ]}
+                >
+                  {activeProvider === "review" ? <ActivityIndicator color={theme.buttonPrimaryText} /> : <Text style={styles.primaryButtonText}>Sign in as reviewer</Text>}
+                </Pressable>
+                {!ageConfirmed ? <Text style={styles.localOnlyHint}>Tick the box above first.</Text> : null}
+              </View>
+            ) : null}
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -403,6 +495,11 @@ function createStyles(theme: ThemeTokens) {
     localOnlyLink: { minHeight: 48, justifyContent: "center", paddingHorizontal: spacing.innerPad },
     localOnlyLinkText: { ...type.subheadline, color: theme.primary, textDecorationLine: "underline" },
     localOnlyHint: { ...type.caption1, color: theme.quietText, textAlign: "center", marginTop: 6, paddingHorizontal: spacing.innerPad },
+    // Small and last: the reviewer sign-in is for Google's and Apple's reviewers.
+    reviewBlock: { alignItems: "stretch", marginBottom: spacing.sectionGap },
+    reviewToggle: { minHeight: 48, justifyContent: "center", alignSelf: "center", paddingHorizontal: spacing.innerPad },
+    reviewToggleText: { ...type.caption1, color: theme.quietText, textDecorationLine: "underline" },
+    reviewForm: { gap: 12 },
     keyboard: {
       flex: 1
     },

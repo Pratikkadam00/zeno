@@ -3,6 +3,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from "fastify";
 import { createHash, createPublicKey, createSign, createVerify, generateKeyPairSync, randomBytes, randomInt, randomUUID, timingSafeEqual, type JsonWebKey } from "node:crypto";
 import { z } from "zod";
 import { fetchWithTimeout } from "../http";
+import { reviewLoginCredentials } from "../review-login";
 import { kvDelete, kvDeleteAwait, kvDeleteByValueField, kvPersist, kvPersistAwait, registerHydrator, type StoredEntry } from "../storage/pg";
 
 const accessTokenTtlSeconds = 15 * 60;
@@ -76,6 +77,18 @@ export const demoLoginSchema = z.object({
   password: z.string().min(8).max(128)
 });
 
+// The store-review account (owner's decision, 2026-12-22): Google Play's
+// reviewers cannot read an inbox, start a trial or pay, and Play refuses to
+// accept the "Sign in details" declaration unless the details give full
+// access. One fixed account, configured only on the server (Render secrets),
+// is the conventional answer. Unlike demo login it works in production, so it
+// is deliberately narrow: one address, a long password, the per-IP limit of
+// the other sign-in routes, and the per-address wrong-guess budget (F80).
+export const reviewLoginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1).max(256)
+});
+
 export const logoutSchema = z.object({
   refreshToken: z.string().min(32).optional()
 });
@@ -99,7 +112,7 @@ type RefreshRecord = {
   rotatedAt: number | null;
 };
 
-type AuthProvider = "magic_link" | "apple" | "google" | "demo";
+type AuthProvider = "magic_link" | "apple" | "google" | "demo" | "review";
 
 type AuthSession = {
   accountId: string;
@@ -478,6 +491,38 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
     }
 
     return ok(await signIn(request, accountIdForEmail(expectedEmail), expectedEmail, "demo"), request.id);
+  });
+
+  app.post("/auth/review-login", requestLimit, async (request, reply) => {
+    const parsed = parseRequest(reviewLoginSchema, request.body, request.id);
+    if (!parsed.ok) {
+      reply.code(400);
+      return parsed.error;
+    }
+
+    const review = reviewLoginCredentials();
+    if (review === null) {
+      reply.code(404);
+      return fail("NOT_FOUND", "Review login is not enabled.", request.id);
+    }
+
+    const email = normalizeEmail(parsed.data.email);
+    const accountId = accountIdForEmail(review.email);
+    // Wrong guesses for the review address spend the same per-address budget as
+    // codes (F80): once spent, even the right password is refused until the
+    // window ends, so the password cannot be ground down from rotating IPs.
+    if (email === review.email && codeBudgetSpent(email)) {
+      reply.code(401);
+      return fail("UNAUTHORIZED", "Invalid review account credentials.", request.id);
+    }
+    if (email !== review.email || !constantTimeEqual(parsed.data.password, review.password)) {
+      if (email === review.email) recordWrongCode(email, accountId);
+      reply.code(401);
+      return fail("UNAUTHORIZED", "Invalid review account credentials.", request.id);
+    }
+
+    request.log.info({ event: "review_login" }, "store-review account signed in");
+    return ok(await signIn(request, accountId, review.email, "review"), request.id);
   });
 
   app.post("/auth/logout", requestLimit, async (request) => {

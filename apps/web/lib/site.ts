@@ -44,5 +44,7 @@ export const CONTACT_EMAIL = {
   privacy: `privacy@${SITE_HOST}`,
   legal: `legal@${SITE_HOST}`,
   security: `security@${SITE_HOST}`,
-  feedback: `feedback@${SITE_HOST}`
+  feedback: `feedback@${SITE_HOST}`,
+  // Account-deletion requests (owner's decision, 2026-12-22).
+  support: `support@${SITE_HOST}`
 } as const;

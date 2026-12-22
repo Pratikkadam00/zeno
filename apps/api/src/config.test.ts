@@ -17,7 +17,9 @@ const KEYS = [
   "MONITORING_WEBHOOK_URL",
   "COACH_BASE_URL",
   "REVENUECAT_WEBHOOK_AUTH",
-  "REVENUECAT_SECRET_KEY"
+  "REVENUECAT_SECRET_KEY",
+  "REVIEW_LOGIN_EMAIL",
+  "REVIEW_LOGIN_PASSWORD"
 ] as const;
 
 const original: Record<string, string | undefined> = {};
@@ -140,6 +142,21 @@ describe("P2.6 production refusals and warnings", () => {
     process.env.JWT_PRIVATE_KEY = "k";
     process.env.JWT_PUBLIC_KEY = "k";
   };
+
+  it("warns in production when the review account is half-configured, and is silent when it is complete or absent", () => {
+    const warning = "REVIEW_LOGIN_EMAIL and REVIEW_LOGIN_PASSWORD (at least 24 characters) must both be set — the store-review account is off.";
+    prodBase();
+    expect(validateConfig().warnings).not.toContain(warning);
+    process.env.REVIEW_LOGIN_EMAIL = "review@zenoapp.in";
+    expect(validateConfig().warnings).toContain(warning);
+    process.env.REVIEW_LOGIN_PASSWORD = "too-short";
+    expect(validateConfig().warnings).toContain(warning);
+    process.env.REVIEW_LOGIN_PASSWORD = "a-long-enough-review-password-123";
+    expect(validateConfig().warnings).not.toContain(warning);
+    delete process.env.REVIEW_LOGIN_EMAIL;
+    expect(validateConfig().warnings).toContain(warning);
+    expect(validateConfig().fatal).toEqual([]);
+  });
 
   it("an http:// magic-link redirect is FATAL in production; https://, the zeno:// scheme and unset are not", () => {
     prodBase();

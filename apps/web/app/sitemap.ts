@@ -43,6 +43,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE}/legal/privacy`, lastModified: new Date("2026-12-22"), changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/legal/terms`, lastModified, changeFrequency: "yearly", priority: 0.3 },
     { url: `${BASE}/legal/cookies`, lastModified, changeFrequency: "yearly", priority: 0.3 },
+    // The account-deletion link Google Play's Data safety form asks for (2026-12-22).
+    { url: `${BASE}/legal/delete-account`, lastModified: new Date("2026-12-22"), changeFrequency: "yearly", priority: 0.3 },
     // Complaint-language comparison pages (Phase 4.4).
     { url: `${BASE}/compare`, lastModified, changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE}/compare/no-bank-login`, lastModified, changeFrequency: "monthly", priority: 0.7 },

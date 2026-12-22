@@ -150,3 +150,26 @@ describe("the cookie policy agrees with the site", () => {
     expect(cookies).toMatch(/not run analytics/);
   });
 });
+
+describe("the account-deletion page agrees with the app and the server", () => {
+  it("names the app's real button, the support address, and only what DELETE /account erases", () => {
+    const page = text["/legal/delete-account"]!;
+    const settings = source("apps/mobile/app/settings.tsx");
+    expect(settings).toContain('accessibilityLabel="Cancel my Zeno account"');
+    expect(page).toContain("Cancel my Zeno account");
+    expect(page).toContain("support@zenoapp.in");
+    // The server's delete route erases exactly these; the page may not promise more.
+    const app = source("apps/api/src/app.ts");
+    for (const step of ["deleteEntitlementForUser(userId)", "deleteUserSyncData(userId)", "removeUserFromAllHouseholds(userId)", "revokeAllSessionsForAccount(userId)"]) {
+      expect(app, step).toContain(step);
+    }
+    for (const words of ["sign-in tokens", "encrypted backup", "household membership", "link between your account and your purchase"]) {
+      expect(page, words).toContain(words);
+    }
+    // It deletes on the server before the phone, and says nothing was changed if it can't.
+    expect(settings.indexOf("deleteAccountOnServer()")).toBeLessThan(settings.indexOf('eraseDevice("account")'));
+    expect(page).toContain("changes nothing");
+    // The privacy policy's rights section points to the same two routes.
+    expect(text["/legal/privacy"]).toContain("delete your account in the app");
+  });
+});

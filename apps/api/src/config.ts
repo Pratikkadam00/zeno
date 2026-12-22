@@ -1,3 +1,4 @@
+import { REVIEW_LOGIN_MIN_PASSWORD, reviewLoginCredentials } from "./review-login";
 import { encryptionKeyStatus, pgEnabled, pgSslMode } from "./storage/pg";
 
 // Boot-time configuration validation. Called once from server.ts BEFORE listen()
@@ -80,6 +81,12 @@ export function validateConfig(): ConfigReport {
     // would take the API down for no security gain.
     if (process.env.DEMO_LOGIN_PASSWORD) {
       warnings.push("DEMO_LOGIN_PASSWORD is set in production — demo login stays disabled here; remove the variable.");
+    }
+    // The store-review account stays off unless both values are set and the
+    // password is long; say so, rather than leave a half-configured account
+    // silently refusing the reviewer.
+    if ((process.env.REVIEW_LOGIN_EMAIL || process.env.REVIEW_LOGIN_PASSWORD) && reviewLoginCredentials() === null) {
+      warnings.push(`REVIEW_LOGIN_EMAIL and REVIEW_LOGIN_PASSWORD (at least ${REVIEW_LOGIN_MIN_PASSWORD} characters) must both be set — the store-review account is off.`);
     }
     if (process.env.ALLOW_UNVERIFIED_OAUTH_TOKENS === "true") {
       warnings.push("ALLOW_UNVERIFIED_OAUTH_TOKENS=true in production — it is ignored (tokens are always verified); remove the variable.");

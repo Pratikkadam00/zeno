@@ -24,6 +24,8 @@ delete process.env.JWT_ISSUER;
 delete process.env.JWT_AUDIENCE;
 process.env.REVENUECAT_WEBHOOK_AUTH = "MARK-webhook-secret-7f3a";
 process.env.DEMO_LOGIN_PASSWORD = "MARK-demo-password-91c2";
+process.env.REVIEW_LOGIN_EMAIL = "review-logs@zenoapp.in";
+process.env.REVIEW_LOGIN_PASSWORD = "MARK-review-password-5e8d-0123456789";
 
 const { buildApp } = await import("./app");
 const { buildLoggerOptions } = await import("./server-options");
@@ -71,6 +73,7 @@ describe("no secret a client sends ever reaches a log line", () => {
       magicCode: "MARK12",
       refresh: "MARK-refresh-token-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
       password: "MARK-demo-password-91c2",
+      reviewPassword: "MARK-review-password-5e8d-0123456789",
       webhook: "MARK-webhook-secret-7f3a",
       email: "mark-person@example.com"
     };
@@ -90,6 +93,8 @@ describe("no secret a client sends ever reaches a log line", () => {
     await app.inject({ method: "POST", url: "/api/v1/auth/refresh", remoteAddress: ip(5), payload: { refreshToken: secrets.refresh } });
     await app.inject({ method: "POST", url: "/api/v1/auth/demo-login", remoteAddress: ip(6), payload: { email: "demo@zeno.local", password: secrets.password } });
     await app.inject({ method: "POST", url: "/api/v1/auth/demo-login", remoteAddress: ip(7), payload: { email: "demo@zeno.local", password: `${secrets.password}-wrong` } });
+    await app.inject({ method: "POST", url: "/api/v1/auth/review-login", remoteAddress: ip(13), payload: { email: "review-logs@zenoapp.in", password: secrets.reviewPassword } });
+    await app.inject({ method: "POST", url: "/api/v1/auth/review-login", remoteAddress: ip(14), payload: { email: "review-logs@zenoapp.in", password: `${secrets.reviewPassword}-wrong` } });
     await app.inject({ method: "POST", url: "/api/v1/billing/webhook", remoteAddress: ip(8), headers: { authorization: `Bearer ${secrets.webhook}` }, payload: { event: { app_user_id: "acct_logs", type: "INITIAL_PURCHASE", entitlement_ids: ["pro"] } } });
     await app.inject({ method: "POST", url: "/api/v1/billing/webhook", remoteAddress: ip(9), headers: { authorization: `Bearer ${secrets.webhook}-wrong` }, payload: {} });
     await app.inject({ method: "GET", url: `/api/v1/capabilities?apiKey=${secrets.cookie}`, remoteAddress: ip(10), headers: { authorization: `Bearer ${secrets.bearer}` } });

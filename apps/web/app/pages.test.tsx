@@ -74,6 +74,7 @@ describe("the page list itself", () => {
       "/features/spend-twin",
       "/free-trial-reminders",
       "/legal/cookies",
+      "/legal/delete-account",
       "/legal/privacy",
       "/legal/refunds",
       "/legal/terms",

@@ -48,7 +48,8 @@ export function Footer() {
         ["Press kit", "/press"],
         ["Privacy policy", "/legal/privacy"],
         ["Terms of service", "/legal/terms"],
-        ["Cookie policy", "/legal/cookies"]
+        ["Cookie policy", "/legal/cookies"],
+        ["Delete your account", "/legal/delete-account"]
       ]
     }
   ] as const;

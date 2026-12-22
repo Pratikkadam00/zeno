@@ -48,6 +48,7 @@ const LIMITS: Record<string, Limit> = {
   "POST /api/v1/auth/magic-link": { max: 5, key: "ip" },
   "POST /api/v1/auth/magic-link/request": { max: 5, key: "ip" },
   "POST /api/v1/auth/demo-login": { max: 5, key: "ip" },
+  "POST /api/v1/auth/review-login": { max: 5, key: "ip" },
   "POST /api/v1/auth/logout": { max: 5, key: "ip" },
   "POST /api/v1/auth/verify": { max: 10, key: "ip" },
   "POST /api/v1/auth/magic-link/verify": { max: 10, key: "ip" },
@@ -105,7 +106,8 @@ describe("rate-limit inventory", () => {
       "POST /api/v1/auth/demo-login",
       "POST /api/v1/auth/logout",
       "POST /api/v1/auth/magic-link",
-      "POST /api/v1/auth/magic-link/request"
+      "POST /api/v1/auth/magic-link/request",
+      "POST /api/v1/auth/review-login"
     ]);
   });
 });

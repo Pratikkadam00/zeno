@@ -21,7 +21,8 @@ const BODY_LIMIT = 1_048_576; // app.ts: Fastify({ bodyLimit: 1_048_576 }) — a
 const ENV_KEYS = [
   "RESEND_API_KEY", "REVENUECAT_SECRET_KEY", "REVENUECAT_WEBHOOK_AUTH", "RAZORPAY_WEBHOOK_SECRET", "PLAID_CLIENT_ID", "PLAID_SECRET", "COACH_PROVIDER",
   "ANTHROPIC_API_KEY", "GROQ_API_KEY", "APPLE_CLIENT_ID", "APPLE_BUNDLE_ID", "GOOGLE_EXPO_CLIENT_ID", "GOOGLE_WEB_CLIENT_ID",
-  "GOOGLE_IOS_CLIENT_ID", "GOOGLE_ANDROID_CLIENT_ID", "ALLOW_UNVERIFIED_OAUTH_TOKENS", "DEMO_LOGIN_PASSWORD", "DATABASE_URL", "MONITORING_WEBHOOK_URL"
+  "GOOGLE_IOS_CLIENT_ID", "GOOGLE_ANDROID_CLIENT_ID", "ALLOW_UNVERIFIED_OAUTH_TOKENS", "DEMO_LOGIN_PASSWORD", "DATABASE_URL", "MONITORING_WEBHOOK_URL",
+  "REVIEW_LOGIN_EMAIL", "REVIEW_LOGIN_PASSWORD"
 ] as const;
 const saved: Record<string, string | undefined> = {};
 
@@ -342,6 +343,10 @@ const ROUTES: Record<string, Spec> = {
   "POST /api/v1/auth/demo-login": {
     schemaName: "demoLoginSchema", schema: async () => (await auth_()).demoLoginSchema,
     rule: "demo login not enabled (no DEMO_LOGIN_PASSWORD): 404", expect: () => 404
+  },
+  "POST /api/v1/auth/review-login": {
+    schemaName: "reviewLoginSchema", schema: async () => (await auth_()).reviewLoginSchema,
+    rule: "review account not configured (no REVIEW_LOGIN_*): 404", expect: () => 404
   },
   "POST /api/v1/auth/logout": {
     schemaName: "logoutSchema", schema: async () => (await auth_()).logoutSchema,

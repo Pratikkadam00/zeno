@@ -62,6 +62,7 @@ const ACCESS: Record<string, Access> = {
   "POST /api/v1/auth/google": "public",
   "POST /api/v1/auth/refresh": "public",
   "POST /api/v1/auth/demo-login": "public",
+  "POST /api/v1/auth/review-login": "public",
   "POST /api/v1/auth/logout": "public",
   "GET /api/v1/account": "token",
   "DELETE /api/v1/account": "token",

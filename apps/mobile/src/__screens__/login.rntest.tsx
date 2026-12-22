@@ -30,6 +30,7 @@ beforeEach(() => {
     status: "anonymous", isAuthenticated: false, error: null,
     loginWithMagicLink: jest.fn(async () => {}),
     loginWithDemoAccount: jest.fn(async () => {}),
+    loginWithReviewAccount: jest.fn(async () => {}),
     loginWithApple: jest.fn(async () => {}),
     loginWithGoogle: jest.fn(async () => {}),
     continueLocalOnly: jest.fn(async () => {})
@@ -152,6 +153,46 @@ describe("login, the other ways in", () => {
     await press("Continue with Apple");
     await press("Developer login");
     expect(screen.getByRole("button", { name: "Developer login" })).toBeTruthy();
+  });
+
+  it("the store-review sign-in is folded away, needs the consent tick, and sends what was typed", async () => {
+    const r = await open();
+    expect(screen.queryByLabelText("Reviewer password")).toBeNull();
+    const toggle = screen.getByRole("button", { name: "App store reviewer sign-in" });
+    expect(toggle.props.accessibilityState).toMatchObject({ expanded: false });
+    await act(async () => { fireEvent.press(toggle); });
+    expect(screen.getByRole("button", { name: "App store reviewer sign-in" }).props.accessibilityState).toMatchObject({ expanded: true });
+    expect(screen.getByLabelText("Reviewer password").props.secureTextEntry).toBe(true);
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Reviewer email"), "review@zenoapp.in"); });
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Reviewer password"), "the-review-password"); });
+    expect(disabled("Sign in as reviewer")).toBe(true);
+    expect(screen.getByText("Tick the box above first.")).toBeTruthy();
+    await press("Sign in as reviewer");
+    await act(async () => { fireEvent(screen.getByLabelText("Reviewer password"), "submitEditing"); });
+    expect(store().loginWithReviewAccount).not.toHaveBeenCalled();
+    await agree();
+    expect(disabled("Sign in as reviewer")).toBe(false);
+    expect(screen.queryByText("Tick the box above first.")).toBeNull();
+    await press("Sign in as reviewer");
+    expect(store().loginWithReviewAccount).toHaveBeenCalledWith("review@zenoapp.in", "the-review-password");
+    await act(async () => { fireEvent(screen.getByLabelText("Reviewer password"), "submitEditing"); });
+    expect(store().loginWithReviewAccount).toHaveBeenCalledTimes(2);
+    expect(unnamedControls(r.toJSON() as never)).toEqual([]);
+  });
+
+  it("a reviewer sign-in failure stays on screen (the store shows it), and a blank password cannot be sent", async () => {
+    store().loginWithReviewAccount!.mockRejectedValueOnce(new Error("Invalid review account credentials."));
+    await open();
+    await agree();
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "App store reviewer sign-in" })); });
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Reviewer email"), "review@zenoapp.in"); });
+    expect(disabled("Sign in as reviewer")).toBe(true);
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Reviewer password"), "wrong"); });
+    await press("Sign in as reviewer");
+    expect(store().loginWithReviewAccount).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Sign in as reviewer" })).toBeTruthy();
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "App store reviewer sign-in" })); });
+    expect(screen.queryByLabelText("Reviewer password")).toBeNull();
   });
 
   it("F132: Android offers no Apple sign-in (it could only fail there)", async () => {

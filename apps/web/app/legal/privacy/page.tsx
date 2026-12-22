@@ -209,7 +209,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>See</strong> what we hold about you, and get a copy.</li>
         <li><strong>Correct</strong> it.</li>
-        <li><strong>Delete</strong> it: delete your account in the app (Settings), which erases it at once; or email us.</li>
+        <li><strong>Delete</strong> it: delete your account in the app (Settings), which erases it at once; or email us. Both routes are set out on <Link href="/legal/delete-account">Delete your Zeno account</Link>.</li>
         <li><strong>Export</strong> your subscription list from the app (Settings, &ldquo;Export my data&rdquo;) as a file you can open anywhere.</li>
         <li><strong>Withdraw consent</strong> for the Gmail connection, the coach or a household, in the app, at any time.</li>
         <li><strong>Object</strong> to processing based on our legitimate interests, and ask us to stop.</li>

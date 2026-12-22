@@ -88,6 +88,9 @@ type AuthStoreState = {
   continueLocalOnly: () => Promise<void>;
   loginWithMagicLink: (email: string) => Promise<void>;
   loginWithDemoAccount: (email: string, password: string) => Promise<void>;
+  // The store-review account: an address and password the server holds (Render
+  // secrets), for Google's and Apple's reviewers, who cannot read an inbox.
+  loginWithReviewAccount: (email: string, password: string) => Promise<void>;
   verifyMagicLink: (token: string) => Promise<void>;
   loginWithApple: () => Promise<void>;
   loginWithGoogle: () => Promise<void>;
@@ -184,21 +187,11 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   async loginWithDemoAccount(email: string, password: string) {
-    set({ status: "loading", error: null });
-    try {
-      const session = await apiPost<AuthSessionResponse>("/auth/demo-login", {
-        email: email.trim(),
-        password
-      });
-      await persistSignIn(session);
-      startRefreshTimer(get);
-      setAuthenticated(set, toStoredSession(session));
-    } catch (error) {
-      await clearStoredSession();
-      stopRefreshTimer();
-      set({ status: "anonymous", isAuthenticated: false, error: getErrorMessage(error) });
-      throw error;
-    }
+    await signInWithPassword("/auth/demo-login", email, password, set, get);
+  },
+
+  async loginWithReviewAccount(email: string, password: string) {
+    await signInWithPassword("/auth/review-login", email, password, set, get);
   },
 
   async verifyMagicLink(token: string) {
@@ -409,6 +402,29 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ plan });
   }
 }));
+
+// Demo login (development) and the store-review account (production) share one
+// shape: an address and a password, a session back, nothing kept on failure.
+async function signInWithPassword(
+  path: "/auth/demo-login" | "/auth/review-login",
+  email: string,
+  password: string,
+  set: (partial: Partial<AuthStoreState>) => void,
+  get: () => AuthStoreState
+): Promise<void> {
+  set({ status: "loading", error: null });
+  try {
+    const session = await apiPost<AuthSessionResponse>(path, { email: email.trim(), password });
+    await persistSignIn(session);
+    startRefreshTimer(get);
+    setAuthenticated(set, toStoredSession(session));
+  } catch (error) {
+    await clearStoredSession();
+    stopRefreshTimer();
+    set({ status: "anonymous", isAuthenticated: false, error: getErrorMessage(error) });
+    throw error;
+  }
+}
 
 function startRefreshTimer(get: () => AuthStoreState): void {
   stopRefreshTimer();

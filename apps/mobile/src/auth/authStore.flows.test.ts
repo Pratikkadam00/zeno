@@ -414,6 +414,22 @@ describe("demo login", () => {
   });
 });
 
+describe("store-review login", () => {
+  it("signs in at the review route with trimmed email + password", async () => {
+    http.timedFetch.mockResolvedValueOnce(envelope(sessionData()));
+    await useAuthStore.getState().loginWithReviewAccount(" review@zenoapp.in ", "review-password-0123456789");
+    expect(calls()[0]).toMatchObject({ url: "https://api.test/api/v1/auth/review-login", body: { email: "review@zenoapp.in", password: "review-password-0123456789" } });
+    expect(useAuthStore.getState().status).toBe("authenticated");
+  });
+
+  it("a failure leaves no session", async () => {
+    http.timedFetch.mockResolvedValueOnce(errorEnvelope("Invalid review account credentials."));
+    await expect(useAuthStore.getState().loginWithReviewAccount("review@zenoapp.in", "wrong")).rejects.toThrow();
+    expect(vault.store.size).toBe(0);
+    expect(useAuthStore.getState().status).toBe("anonymous");
+  });
+});
+
 describe("Sign in with Apple", () => {
   it("F10/F23: Apple gets SHA-256(raw); the API gets the raw nonce and NO email", async () => {
     apple.signInAsync.mockResolvedValue({ identityToken: "apple.id.token", authorizationCode: "code-1", email: "leaked@x.com", fullName: { givenName: "Ada", familyName: "L" } });
