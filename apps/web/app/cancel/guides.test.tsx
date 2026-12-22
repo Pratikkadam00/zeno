@@ -23,6 +23,9 @@ beforeAll(async () => {
 
 describe("the cancel guides: one per catalog service", () => {
   it.each([
+    ["flo-premium", "help.flo.health", "Subscription Hub"],
+    ["mediafire-pro", "mediafire.zendesk.com", "Continue Cancellation"],
+    ["webull-premium", "www.webull.com", "Subscription Management"],
     ["bolt-new", "support.bolt.new", "Continue cancelling"],
     ["fathom", "help.fathom.video", "Premium Features"],
     ["goodnotes-pro", "support.goodnotes.com", "Manage Account"],

@@ -64,6 +64,9 @@ const spotifySteps = [
 ];
 
 const cancellationHelp: Record<string, string> = {
+  "flo-premium": "https://help.flo.health/hc/en-us/articles/360057837892-How-do-I-cancel-a-web-subscription",
+  "mediafire-pro": "https://mediafire.zendesk.com/hc/en-us/articles/206396458-Canceling-a-Subscription",
+  "webull-premium": "https://www.webull.com/help/faq/11064-Subscription-and-Fees",
   "bolt-new": "https://support.bolt.new/account-and-subscription/billing",
   "fathom": "https://help.fathom.video/en/articles/5290753",
   "goodnotes-pro": "https://support.goodnotes.com/hc/en-us/articles/7942745861775-Cancel-Trial-or-Subscription-on-Android-Windows-or-Web",
@@ -156,6 +159,24 @@ const cancellationHelp: Record<string, string> = {
 };
 
 const guideOverrides: Record<string, string[]> = {
+  "flo-premium": [
+    "Check your receipt. Flo Health or Stripe on it means a website purchase. An Apple or Google purchase is cancelled in that store; Flo has an article for each.",
+    "In the Flo app, tap your Profile icon at the top left. Tap See your Premium benefits to open the Subscription Hub.",
+    "Tap Manage Subscription and follow the prompts to cancel your plan.",
+    "Without the app, log in on Flo's website, tap your Profile icon and choose Subscriptions. If neither works, use the Contact us button with your receipt."
+  ],
+  "mediafire-pro": [
+    "Log in to MediaFire using a web browser. Click the down arrow next to your user name in the upper left corner and select Account settings.",
+    "In the Account Details section, click Edit. On the Account and Billing Information screen, click Cancel Subscription.",
+    "Review the cancellation page and click Continue Cancellation. Select a reason and click Cancel My Subscription.",
+    "Note your next billing date. MediaFire says premium features are removed then. Its article is undated, so contact support if the screens differ."
+  ],
+  "webull-premium": [
+    "On the mobile app, go to Menu and select Webull Premium. Tap Subscription Management and cancel there.",
+    "On the desktop app or WebTrade, go to Account and select the Premium button.",
+    "Click the Cancel button in the bottom left of the Subscription Management section.",
+    "Check Subscription Management for the end of your billing cycle. Webull says standard interest rates and regular contract fees apply after that."
+  ],
   "bolt-new": [
     "Log in to Bolt. In the sidebar on the homepage, click your account or workspace name, then click Subscription.",
     "On the Billing & usage page, under Billing details, click Cancel subscription. Click Yes, cancel.",

@@ -8,6 +8,7 @@ import type { GuideFaq } from "./guide-content";
 // cspell:words trainerroad udio jottacloud
 // cspell:words pluralsight ideogram
 // cspell:words goodnotes landr
+// cspell:words webull mediafire
 
 type BillingReview = {
   title: string;
@@ -21,6 +22,42 @@ type BillingReview = {
 // Main source and ordered instructions live in the service catalogue.
 // Avoid generic store routes, price estimates and access promises on these pages.
 export const billingReviews: Partial<Record<string, BillingReview>> = {
+  "flo-premium": {
+    title: "How to cancel Flo Premium bought on the web",
+    description: "Step-by-step guide to cancel Flo Premium bought on Flo's website, in the app or a browser. Apple and Google purchases are cancelled in those stores instead.",
+    lead: "Flo's web steps apply only if your receipt says Flo Health or Stripe. Plans bought through Apple or Google are cancelled in those stores.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "How do I know where I bought Flo Premium?", a: "Flo says to look for Flo Health or Stripe on your receipt. That means a website purchase." },
+      { q: "Can I cancel without the app?", a: "Yes. Flo says to log in on its website, tap your Profile icon and choose Subscriptions." },
+      { q: "What if the steps do not work?", a: "Flo says to use the Contact us button and include the email you subscribed with and your receipt." }
+    ],
+    references: []
+  },
+  "mediafire-pro": {
+    title: "How to cancel a MediaFire premium subscription",
+    description: "Step-by-step guide to cancel MediaFire Pro from Account settings in a web browser. Premium privileges last until the end of the period you last paid for.",
+    lead: "MediaFire says premium privileges continue until the end of the period covered by the final payment. The account then becomes a Free account.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "Does MediaFire stop billing by itself?", a: "No. MediaFire says premium subscriptions continue to bill until they are cancelled." },
+      { q: "What happens after I cancel?", a: "MediaFire says the account keeps premium status until the next billing date, then becomes a Free account." },
+      { q: "Can I subscribe again later?", a: "Yes. MediaFire says to click your username menu and choose Upgrade." }
+    ],
+    references: []
+  },
+  "webull-premium": {
+    title: "How to cancel Webull Premium",
+    description: "Step-by-step guide to cancel Webull Premium from Subscription Management in the mobile app, desktop app or WebTrade. Access lasts until the cycle ends.",
+    lead: "Webull says you keep Premium features until the end of the billing cycle. After that, standard interest rates and regular contract fees apply.",
+    checked: "22 December 2026",
+    faqs: [
+      { q: "When does Webull Premium stop?", a: "Webull says you retain access to Premium features until the end of your current billing cycle." },
+      { q: "What changes after it expires?", a: "Webull says standard interest rates and regular contract fees apply once the subscription expires." },
+      { q: "Where is the Cancel button on desktop?", a: "Webull says at the bottom left of the Subscription Management section, under Account and the Premium button." }
+    ],
+    references: []
+  },
   "bolt-new": {
     title: "How to cancel a Bolt.new subscription",
     description: "Step-by-step guide to cancel Bolt.new from the Billing & usage page. The plan stays active until the billing period ends, then drops to the Free plan.",
