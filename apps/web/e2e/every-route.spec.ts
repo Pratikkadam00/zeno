@@ -157,6 +157,7 @@ const PAGES = [
   "/features/spend-twin",
   "/free-trial-reminders",
   "/legal/cookies",
+  "/legal/delete-account",
   "/legal/privacy",
   "/legal/refunds",
   "/legal/terms",
