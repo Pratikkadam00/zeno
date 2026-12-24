@@ -305,7 +305,7 @@ export default function SettingsScreen() {
           <View style={styles.profileCard}>
             <ServiceAvatar name={userEmail} size={52} shape="circle" color={palette.category.teal} />
             <View style={styles.profileInfo}>
-              <Text style={styles.profileName} numberOfLines={1}>{userEmail}</Text>
+              <Text style={styles.profileName} numberOfLines={2}>{userEmail}</Text>
               <Text style={styles.planText}>{planLabel}</Text>
             </View>
             {userPlan === "free" ? (
@@ -335,7 +335,7 @@ export default function SettingsScreen() {
                       <row.Icon size={18} color={row.danger ? theme.stampAlert : theme.mutedText} strokeWidth={2} />
                     </View>
                     <View style={styles.rowTextWrap}>
-                      <Text style={[styles.rowTitle, row.danger ? { color: theme.dangerText } : undefined]} numberOfLines={1}>{row.label}</Text>
+                      <Text style={[styles.rowTitle, row.danger ? { color: theme.dangerText } : undefined]} numberOfLines={2}>{row.label}</Text>
                       {row.sub ? <Text style={styles.rowSub}>{row.sub}</Text> : null}
                     </View>
                     {row.isSwitch ? (
@@ -344,8 +344,8 @@ export default function SettingsScreen() {
                         accessibilityLabel={row.label}
                         value={row.switchValue ?? false}
                         onValueChange={(value) => row.onToggle?.(value)}
-                        trackColor={{ false: theme.surfaceAlt, true: theme.success }}
-                        thumbColor={theme.onPrimary}
+                        trackColor={{ false: theme.ruleStrong, true: theme.success }}
+                        thumbColor={theme.text}
                       />
                     ) : null}
                     {!row.isSwitch && row.value ? (

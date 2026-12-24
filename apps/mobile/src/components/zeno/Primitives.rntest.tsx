@@ -311,6 +311,21 @@ describe("ListRow", () => {
   });
 });
 
+describe("ListRow title lines", () => {
+  it("keeps a title to one line unless the row asks for more", async () => {
+    // "Adobe Creative Cloud rene…" hid the point of a reminder on a 360dp
+    // phone (device sweep, 2026-12-25); reminder rows now ask for two lines.
+    await shown(
+      <View>
+        <ListRow title="Netflix" />
+        <ListRow title="Adobe Creative Cloud renews in 3 days" titleLines={2} />
+      </View>
+    );
+    expect(screen.getByText("Netflix").props.numberOfLines).toBe(1);
+    expect(screen.getByText("Adobe Creative Cloud renews in 3 days").props.numberOfLines).toBe(2);
+  });
+});
+
 describe("Button", () => {
   it("a label that does not fit shrinks before it is ever cut short", async () => {
     // "Enable AI coachi…" on a 360dp phone (device sweep, 2026-12-24).

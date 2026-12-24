@@ -69,6 +69,8 @@ describe("notifications, the reminders that will fire (F129)", () => {
       // Pool renews on day 12, Gym on day 20: 5, 9, 12, then 13, 17, 20.
       "Pool renews in 7 days", "⚠️ Pool renews in 3 days", "Pool renewal due today", "Gym renews in 7 days", "⚠️ Gym renews in 3 days", "Gym renewal due today"
     ]);
+    // A reminder's title is its point; it may take two lines on a narrow phone.
+    expect(screen.getByText("Gym renews in 7 days").props.numberOfLines).toBe(2);
     await press("Gym renews in 7 days");
     expect(routerMock.push).toHaveBeenLastCalledWith("/subscription/a");
   });

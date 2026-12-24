@@ -429,7 +429,7 @@ export default function LoginScreen() {
                       <View style={styles.googleMark} accessible={false} importantForAccessibility="no-hide-descendants">
                         <Text style={styles.googleMarkText}>G</Text>
                       </View>
-                      <Text style={styles.googleButtonText}>Continue with Google</Text>
+                      <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.googleButtonText}>Continue with Google</Text>
                     </>
                   )}
                 </Pressable>
@@ -674,7 +674,7 @@ function createStyles(theme: ThemeTokens) {
       fontSize: 17,
       fontWeight: "600"
     },
-    googleButton: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: theme.ruleStrong, borderRadius: 12, paddingVertical: 15 },
+    googleButton: { width: "100%", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1, borderColor: theme.ruleStrong, borderRadius: 12, paddingVertical: 15, paddingHorizontal: 12 },
     googleMark: {
       width: 22,
       height: 22,
@@ -689,6 +689,7 @@ function createStyles(theme: ThemeTokens) {
       fontWeight: "700"
     },
     googleButtonText: {
+      flexShrink: 1,
       color: theme.text,
       fontSize: 17,
       fontWeight: "600"

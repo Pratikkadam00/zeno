@@ -743,8 +743,8 @@ export default function SubscriptionDetailScreen() {
                         accessibilityLabel={row.label}
                         value={row.value}
                         onValueChange={(val) => void toggleNotification(row.key, val)}
-                        trackColor={{ false: theme.surfaceAlt, true: theme.success }}
-                        thumbColor={theme.onPrimary}
+                        trackColor={{ false: theme.ruleStrong, true: theme.success }}
+                        thumbColor={theme.text}
                       />
                     </View>
                     {i < arr.length - 1 ? <View style={styles.fullSep} /> : null}

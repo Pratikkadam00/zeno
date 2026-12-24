@@ -13,6 +13,10 @@ export type ListRowProps = {
   chevron?: boolean;
   onPress?: () => void;
   divider?: boolean;
+  /** Lines the title may take (default 1). A sentence that carries the point
+   *  of the row ("Netflix renews in 3 days") takes 2, so a narrow phone does
+   *  not cut the part that matters. */
+  titleLines?: number;
   style?: StyleProp<ViewStyle>;
   // Overrides the accessible name derived from title/subtitle/amount below —
   // needed when `title` is a non-string ReactNode, since there's nothing to
@@ -34,6 +38,7 @@ export function ListRow({
   chevron = false,
   onPress,
   divider = false,
+  titleLines = 1,
   style,
   accessibilityLabel
 }: ListRowProps) {
@@ -61,7 +66,7 @@ export function ListRow({
       <View style={{ flex: 1, minWidth: 0 }}>
         {typeof title === "string" ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={titleLines}
             style={{
               fontFamily: t.fonts.sans.semibold,
               fontSize: t.fontSize.body,

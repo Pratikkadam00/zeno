@@ -368,8 +368,8 @@ export default function PaywallScreen() {
             onPress={() => setPeriod("monthly")}
             style={[styles.toggleOption, period === "monthly" && styles.toggleOptionActive]}
           >
-            <Text style={[styles.toggleTitle, period === "monthly" ? styles.toggleTitleActive : styles.toggleTitleInactive]}>Monthly</Text>
-            <Text style={[styles.togglePrice, period === "monthly" ? styles.togglePriceActive : styles.togglePriceInactive]}>{proMonthlyPrice}/mo</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.toggleTitle, period === "monthly" ? styles.toggleTitleActive : styles.toggleTitleInactive]}>Monthly</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.togglePrice, period === "monthly" ? styles.togglePriceActive : styles.togglePriceInactive]}>{proMonthlyPrice}/mo</Text>
           </Pressable>
 
           <Pressable
@@ -380,14 +380,14 @@ export default function PaywallScreen() {
             style={[styles.toggleOption, period === "annual" && styles.toggleOptionActive]}
           >
             <View style={styles.toggleTitleRow}>
-              <Text style={[styles.toggleTitle, period === "annual" ? styles.toggleTitleActive : styles.toggleTitleInactive]}>Annual</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.toggleTitle, period === "annual" ? styles.toggleTitleActive : styles.toggleTitleInactive]}>Annual</Text>
               {savingsPercent !== null ? (
                 <View style={styles.saveBadge}>
-                  <Text style={styles.saveBadgeText}>Save {savingsPercent}%</Text>
+                  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={styles.saveBadgeText}>Save {savingsPercent}%</Text>
                 </View>
               ) : null}
             </View>
-            <Text style={[styles.togglePrice, period === "annual" ? styles.togglePriceActive : styles.togglePriceInactive]}>{proAnnualPrice}/yr</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.togglePrice, period === "annual" ? styles.togglePriceActive : styles.togglePriceInactive]}>{proAnnualPrice}/yr</Text>
           </Pressable>
 
           <Pressable
@@ -399,9 +399,9 @@ export default function PaywallScreen() {
           >
             <View style={styles.toggleTitleRow}>
               <InfinityIcon size={13} color={period === "lifetime" ? theme.text : theme.mutedText} strokeWidth={2.5} />
-              <Text style={[styles.toggleTitle, period === "lifetime" ? styles.toggleTitleActive : styles.toggleTitleInactive]}>Lifetime</Text>
+              <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.toggleTitle, period === "lifetime" ? styles.toggleTitleActive : styles.toggleTitleInactive]}>Lifetime</Text>
             </View>
-            <Text style={[styles.togglePrice, period === "lifetime" ? styles.togglePriceActive : styles.togglePriceInactive]}>{lifetimePrice}</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={[styles.togglePrice, period === "lifetime" ? styles.togglePriceActive : styles.togglePriceInactive]}>{lifetimePrice}</Text>
           </Pressable>
         </View>
 

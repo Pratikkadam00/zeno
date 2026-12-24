@@ -708,8 +708,8 @@ export default function AddSubscriptionScreen() {
             accessibilityLabel="Free trial"
             value={isTrial}
             onValueChange={setIsTrial}
-            trackColor={{ false: theme.surfaceAlt, true: theme.success }}
-            thumbColor={theme.onPrimary}
+            trackColor={{ false: theme.ruleStrong, true: theme.success }}
+            thumbColor={theme.text}
           />
         </View>
         {isTrial ? (
@@ -747,8 +747,8 @@ export default function AddSubscriptionScreen() {
                 accessibilityLabel={row.label}
                 value={row.value}
                 onValueChange={row.setter}
-                trackColor={{ false: theme.surfaceAlt, true: theme.success }}
-                thumbColor={theme.onPrimary}
+                trackColor={{ false: theme.ruleStrong, true: theme.success }}
+                thumbColor={theme.text}
               />
             </View>
             {i < arr.length - 1 ? <View style={styles.fullSeparator} /> : null}

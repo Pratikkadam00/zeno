@@ -56,7 +56,7 @@ export default function NotificationsScreen() {
           <ChevronLeft size={22} color={c.accent} strokeWidth={2} />
           <Text style={{ fontFamily: t.fonts.sans.regular, fontSize: 17, color: c.accent }}>Back</Text>
         </Pressable>
-        <Text style={{ flex: 1, textAlign: "center", fontFamily: t.fonts.mono.bold, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: c.textPrimary }}>Notifications</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ flex: 1, textAlign: "center", fontFamily: t.fonts.mono.bold, fontSize: 11, letterSpacing: 1.8, textTransform: "uppercase", color: c.textPrimary }}>Notifications</Text>
         <View style={{ minWidth: 60 }} />
       </View>
 
@@ -102,6 +102,7 @@ export default function NotificationsScreen() {
               <View>
                 {attention.map((s, i, arr) => (
                   <ListRow
+                    titleLines={2}
                     key={`attn-${s.id}`}
                     divider={i < arr.length - 1 || pending.length > 0 || endingTrials.length > 0 || priceHikes.length > 0}
                     leading={tile(AlertTriangle, c.danger, c.ruleStrong, 8)}
@@ -113,6 +114,7 @@ export default function NotificationsScreen() {
                 ))}
                 {pending.map((s, i, arr) => (
                   <ListRow
+                    titleLines={2}
                     key={`pend-${s.id}`}
                     divider={i < arr.length - 1 || endingTrials.length > 0 || priceHikes.length > 0}
                     leading={tile(Clock, c.info, c.ruleStrong, 8)}
@@ -126,6 +128,7 @@ export default function NotificationsScreen() {
                 ))}
                 {endingTrials.map((trial, i, arr) => (
                   <ListRow
+                    titleLines={2}
                     key={`trial-${trial.subscription.id}`}
                     divider={i < arr.length - 1 || priceHikes.length > 0}
                     leading={tile(AlarmClock, c.warning, c.ruleStrong, 8)}
@@ -137,6 +140,7 @@ export default function NotificationsScreen() {
                 ))}
                 {priceHikes.map((hike, i, arr) => (
                   <ListRow
+                    titleLines={2}
                     key={`hike-${hike.subscription.id}`}
                     divider={i < arr.length - 1}
                     leading={tile(TrendingUp, c.info, c.ruleStrong, 8)}
@@ -161,6 +165,7 @@ export default function NotificationsScreen() {
               <View>
                 {reminders.slice(0, 12).map((reminder, i, arr) => (
                   <ListRow
+                    titleLines={2}
                     key={`${reminder.subscriptionId}-${reminder.fireAt.getTime()}`}
                     divider={i < arr.length - 1}
                     leading={tile(Bell, c.textSecondary, c.ruleStrong, 8)}

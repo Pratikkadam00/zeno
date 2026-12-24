@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 import { Alert, Linking, Share, type AlertButton } from "react-native";
 import SettingsScreen from "../../app/settings";
+import { zenoTokens } from "../theme/zeno";
 import { fakeNotificationsModule, fakeStorage, renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
 
 /**
@@ -152,6 +153,17 @@ describe("settings, app and notifications", () => {
     const before = screen.getByRole("switch", { name: "Dark mode" }).props.value as boolean;
     await toggle("Dark mode", !before);
     expect(screen.getByRole("switch", { name: "Dark mode" }).props.value).toBe(!before);
+  });
+
+  it("a switch's knob stays visible in dark mode", async () => {
+    // The knob was always dark ink: in dark mode it vanished into the page
+    // (device sweep, 2026-12-25). It now takes the text colour, which is
+    // light there. React Native hands the host view the colour as thumbTintColor.
+    await open();
+    const dark = () => screen.getByRole("switch", { name: "Dark mode" });
+    if (!(dark().props.value as boolean)) await toggle("Dark mode", true);
+    expect(dark().props.value).toBe(true);
+    expect(dark().props.thumbTintColor).toBe(zenoTokens("dark").color.textPrimary);
   });
 
   it("Home currency: the sheet shows the current one, and a pick is saved", async () => {

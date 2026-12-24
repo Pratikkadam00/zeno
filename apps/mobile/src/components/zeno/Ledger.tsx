@@ -74,7 +74,7 @@ export function LedgerLine({
           amount is the point of the row, so the label is what gives way: it
           shrinks and ellipsises, and the value never does. */}
       <Text
-        numberOfLines={1}
+        numberOfLines={2}
         style={{ flexShrink: 1, fontFamily: strong ? t.fonts.sans.bold : t.fonts.sans.medium, fontSize: size, color: strong ? c.textPrimary : c.textSecondary }}
       >
         {label}
