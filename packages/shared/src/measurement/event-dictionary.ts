@@ -51,7 +51,7 @@ export const PRODUCT_EVENTS = {
     status: "collected",
     counts: "The store reported paid access as active on a device, by product.",
     doesNotEstablish: "That money was collected or kept. Sandbox purchases, trials, restores on a second device and later refunds all appear here. Paid reconciliation uses the stores' own records, separately.",
-    labels: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"]
+    labels: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime_v2", "zeno_family_monthly"]
   },
   // Sent only by builds older than the access-activated event. Accepted so
   // those builds are not refused; never added to paywall_access_activated.
@@ -59,7 +59,7 @@ export const PRODUCT_EVENTS = {
     status: "legacy",
     counts: "An older build reported a finished checkout, by product.",
     doesNotEstablish: "Active access or collected money. Never summed with paywall_access_activated.",
-    labels: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"]
+    labels: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime_v2", "zeno_family_monthly"]
   },
   // ── Proposed. Defined, not collected. ──
   reminders_choice: {

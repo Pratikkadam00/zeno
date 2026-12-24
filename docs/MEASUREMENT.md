@@ -31,13 +31,13 @@ send them until the owner has reviewed the privacy disclosure and scope (see the
 | `import_completed` | `csv`, `email` | An import finished and at least one plan was added, by source. | How many people imported, how many plans were added, or that the plans are correct. |
 | `share_card_generated` | `found_money`, `wrapped_summary`, `wrapped_total`, `wrapped_most_expensive`, `wrapped_top_category`, `wrapped_busiest_month`, `budget_streak` | A share card was made on the device (the share sheet was opened). | That anything was sent, seen by anyone, or brought a new person. A share preview is not a referral. |
 | `free_cap_hit` | none | The free plan's limit stopped an add or an import. | Intent to pay, or how many people reached the limit (one person can reach it many times). |
-| `paywall_access_activated` | `zeno_pro_monthly`, `zeno_pro_annual`, `zeno_pro_lifetime`, `zeno_family_monthly` | The store reported paid access as active on a device, by product. | That money was collected or kept. Sandbox purchases, trials, restores on a second device and later refunds all appear here. Paid reconciliation uses the stores' own records, separately. |
+| `paywall_access_activated` | `zeno_pro_monthly`, `zeno_pro_annual`, `zeno_pro_lifetime_v2`, `zeno_family_monthly` | The store reported paid access as active on a device, by product. | That money was collected or kept. Sandbox purchases, trials, restores on a second device and later refunds all appear here. Paid reconciliation uses the stores' own records, separately. |
 
 Accepted from old app builds only, and never added to the row above:
 
 | Event | Labels | What one count means | What it does not establish |
 |---|---|---|---|
-| `paywall_purchase_completed` | `zeno_pro_monthly`, `zeno_pro_annual`, `zeno_pro_lifetime`, `zeno_family_monthly` | An older build reported a finished checkout, by product. | Active access or collected money. Never summed with paywall_access_activated. |
+| `paywall_purchase_completed` | `zeno_pro_monthly`, `zeno_pro_annual`, `zeno_pro_lifetime_v2`, `zeno_family_monthly` | An older build reported a finished checkout, by product. | Active access or collected money. Never summed with paywall_access_activated. |
 
 ## Proposed, not collected
 

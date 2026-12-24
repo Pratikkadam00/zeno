@@ -25,7 +25,10 @@ export const revenueCatProductIds = {
   proAnnual: "zeno_pro_annual",
   // Non-consumable (one-time purchase) — never expires, never renews. See
   // hasNonConsumableProduct below: it is NOT tracked in activeSubscriptions.
-  proLifetime: "zeno_pro_lifetime",
+  // "_v2": the Play ID zeno_pro_lifetime was used up by a subscription created
+  // by mistake on 2026-12-24 (Play never frees an ID), so the one-time product
+  // was created as zeno_pro_lifetime_v2. The App Store product must use this ID too.
+  proLifetime: "zeno_pro_lifetime_v2",
   familyMonthly: "zeno_family_monthly"
 } as const;
 
@@ -271,7 +274,7 @@ function hasActiveProduct(customerInfo: CustomerInfo, productId: string): boolea
 // subscriptions only. RevenueCat's CustomerInfo tracks one-time purchases in
 // allPurchasedProductIdentifiers instead; once bought, always owned (no
 // "isActive"/expiry concept applies). This is a deliberate defensive fallback:
-// if the RevenueCat dashboard attaches zeno_pro_lifetime to the pro
+// if the RevenueCat dashboard attaches zeno_pro_lifetime_v2 to the pro
 // entitlement, the entitlement check above already catches it (expirationDate
 // is null for lifetime access); this covers the case where it isn't.
 function hasNonConsumableProduct(customerInfo: CustomerInfo, productId: string): boolean {

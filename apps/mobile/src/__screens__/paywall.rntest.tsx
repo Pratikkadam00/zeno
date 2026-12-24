@@ -42,7 +42,7 @@ const offerings = (over: Record<string, unknown> = {}) => ({
   pro: null, family: null,
   proMonthly: pkg("zeno_pro_monthly", "$3.99"),
   proAnnual: pkg("zeno_pro_annual", "$29.99", { introPrice: weekFree }),
-  proLifetime: pkg("zeno_pro_lifetime", "$79.99"),
+  proLifetime: pkg("zeno_pro_lifetime_v2", "$79.99"),
   familyMonthly: pkg("zeno_family_monthly", "$6.99"),
   ...over
 });

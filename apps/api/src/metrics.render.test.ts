@@ -61,8 +61,8 @@ describe("the product-event allowlist", () => {
       import_completed: ["csv", "email"],
       share_card_generated: ["found_money", "wrapped_summary", "wrapped_total", "wrapped_most_expensive", "wrapped_top_category", "wrapped_busiest_month", "budget_streak"],
       free_cap_hit: [],
-      paywall_access_activated: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"],
-      paywall_purchase_completed: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime", "zeno_family_monthly"]
+      paywall_access_activated: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime_v2", "zeno_family_monthly"],
+      paywall_purchase_completed: ["zeno_pro_monthly", "zeno_pro_annual", "zeno_pro_lifetime_v2", "zeno_family_monthly"]
     });
   });
 });

@@ -152,7 +152,7 @@ P12 all wait on this.
 
 **Do:**
 1. In Play Console, create the subscriptions `zeno_pro_monthly`, `zeno_pro_annual`,
-   `zeno_family_monthly`, and the one-time product `zeno_pro_lifetime`.
+   `zeno_family_monthly`, and the one-time product `zeno_pro_lifetime_v2`.
 2. In RevenueCat: the entitlements `pro` and `family`, those four products, and the
    **webhook** — URL `https://zeno-api-5dwv.onrender.com/api/v1/billing/webhook`,
    Authorization = the value in `zeno-keys\prod\REVENUECAT_WEBHOOK_AUTH.txt`.

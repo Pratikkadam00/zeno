@@ -89,12 +89,12 @@ describe("api app", () => {
     const response = await app.inject({
       method: "POST",
       url: "/api/v1/events",
-      payload: { event: "paywall_purchase_completed", label: "zeno_pro_lifetime" }
+      payload: { event: "paywall_purchase_completed", label: "zeno_pro_lifetime_v2" }
     });
     expect(response.statusCode).toBe(200);
 
     const metrics = await app.inject({ method: "GET", url: "/metrics" });
-    expect(metrics.body).toContain('zeno_product_events_total{event="paywall_purchase_completed",label="zeno_pro_lifetime"} 1');
+    expect(metrics.body).toContain('zeno_product_events_total{event="paywall_purchase_completed",label="zeno_pro_lifetime_v2"} 1');
   });
 
   it("rejects an unknown event or an out-of-allowlist label with 400, not a silently-dropped 200", async () => {
