@@ -120,7 +120,7 @@ clear to review; Play's equivalent is the misrepresentation policy. Selling a fe
 that doesn't work invites rejection and refunds. *Then I:* remove it from the paywall copy
 and its tests.
 
-**D3 (F104) — two photo permissions Zeno doesn't use.** The release build still carries
+**D3 (F104) — two photo permissions Zeno doesn't use. ✅ Done 2026-12-24:** both are now in `blockedPermissions` (app.config.ts). Verified on an Android 13 (API 33) emulator, the level that reads `READ_MEDIA_IMAGES`: onboarding, app lock and PIN lockout flows pass, a real system screenshot with Zeno open leaves the app running with an empty crash log, and `aapt2 dump permissions` on the release APK lists neither. The first EAS build (versionCode 3) still carried them and must not be uploaded. Original note: The release build still carries
 `READ_EXTERNAL_STORAGE` and `READ_MEDIA_IMAGES`, contributed by expo-screen-capture
 ([app.config.ts:67](../apps/mobile/app.config.ts:67) explains why they are not blocked
 yet). Play allows these only for apps "whose core functionality revolves around broad

@@ -168,12 +168,21 @@ describe("P3.7 (F104): expo-screen-capture's permissions", () => {
     const declared = [...manifest.matchAll(/android:name="([^"]+)"/g)].map((m) => m[1]).sort();
     expect(declared).toEqual(["android.permission.DETECT_SCREEN_CAPTURE", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_IMAGES"]);
   });
+
+  it("D3: its two photo-read permissions are blocked (Play allows them only for photo apps; Zeno never uses the screenshot listener)", async () => {
+    const config = await load();
+    const blocked = config.android?.blockedPermissions ?? [];
+    expect(blocked).toContain("android.permission.READ_EXTERNAL_STORAGE");
+    expect(blocked).toContain("android.permission.READ_MEDIA_IMAGES");
+    const app = readFileSync(join(__dirname, "src", "security", "screen-capture.ts"), "utf8");
+    expect(app).not.toMatch(/addScreenshotListener|usePreventScreenCapture|ScreenshotListener/);
+  });
 });
 
 describe("P3.9 (F155): the prebuild template's unused permissions", () => {
   it("SYSTEM_ALERT_WINDOW and WRITE_EXTERNAL_STORAGE are blocked: the template adds them as optional, and no release code uses them", async () => {
     const config = await load();
-    expect([...(config.android?.blockedPermissions ?? [])].sort()).toEqual(["android.permission.SYSTEM_ALERT_WINDOW", "android.permission.WRITE_EXTERNAL_STORAGE"]);
+    expect([...(config.android?.blockedPermissions ?? [])].sort()).toEqual(["android.permission.READ_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_IMAGES", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.WRITE_EXTERNAL_STORAGE"]);
   });
 });
 

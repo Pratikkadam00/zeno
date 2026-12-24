@@ -62,16 +62,19 @@ const config: ExpoConfig = {
     // and nothing writes to shared storage (exports go through the share sheet).
     blockedPermissions: [
       "android.permission.SYSTEM_ALERT_WINDOW",
-      "android.permission.WRITE_EXTERNAL_STORAGE"
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      // D3 / F104 (2026-12-24): expo-screen-capture's manifest adds these two
+      // for its screenshot LISTENER, which Zeno never uses (it only sets
+      // FLAG_SECURE: src/security/screen-capture.ts). Play allows them only for
+      // apps built around photos (policy enforced since 28 May 2025). Without
+      // them the module's ScreenshotEventEmitter.hasPermissions() returns false
+      // and it logs instead of reading (read 2026-12-24); run on an Android 13
+      // emulator (API 33, the level that reads READ_MEDIA_IMAGES) before this
+      // shipped. DETECT_SCREEN_CAPTURE stays: blocking it crashed the app at
+      // launch on Android 14+.
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.READ_MEDIA_IMAGES"
     ]
-    // P3.7 (F104): expo-screen-capture's manifest adds READ_EXTERNAL_STORAGE
-    // (API <= 32), READ_MEDIA_IMAGES (33) and DETECT_SCREEN_CAPTURE (34+) for
-    // its screenshot listener. They are NOT blocked here. Blocking
-    // DETECT_SCREEN_CAPTURE crashed the app at launch on Android 14+ (seen on
-    // the emulator: the module registers a ScreenCaptureCallback in OnCreate).
-    // The two read permissions look removable (on API <= 33 the module only
-    // checks them when a screenshot arrives), but that path has not been run on
-    // a device, so they stay until it has (OPEN_ITEMS F104).
   },
   web: {
     bundler: "metro",
