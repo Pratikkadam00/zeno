@@ -277,6 +277,27 @@ describe("magic link", () => {
     expect(useAuthStore.getState()).toMatchObject({ status: "anonymous", lastMagicLinkEmail: "me@x.com", error: null });
   });
 
+  it("the emailed 6-digit code signs in, sent with the address this phone asked for", async () => {
+    linkRequested();
+    http.timedFetch.mockResolvedValueOnce(envelope(linkSession()));
+    await useAuthStore.getState().verifyMagicCode("123 456");
+    expect(calls()[0]).toMatchObject({ method: "POST", url: "https://api.test/api/v1/auth/verify", body: { email: EMAIL, code: "123456" } });
+    expect(calls()[0]!.body).not.toHaveProperty("token");
+    expect(useAuthStore.getState()).toMatchObject({ status: "authenticated", isAuthenticated: true, accountId: "acct_1", email: EMAIL });
+  });
+
+  it("a code is refused without a request from this phone, before any server call", async () => {
+    await expect(useAuthStore.getState().verifyMagicCode("123456")).rejects.toThrow(LINK_NOT_REQUESTED);
+    expect(calls()).toHaveLength(0);
+  });
+
+  it("a wrong code surfaces the server's message and stays signed out", async () => {
+    linkRequested();
+    http.timedFetch.mockResolvedValueOnce(errorEnvelope("Invalid or expired magic link.", 401));
+    await expect(useAuthStore.getState().verifyMagicCode("000000")).rejects.toThrow("Invalid or expired magic link.");
+    expect(useAuthStore.getState()).toMatchObject({ status: "anonymous", isAuthenticated: false, error: "Invalid or expired magic link." });
+  });
+
   it("a failed request surfaces the server's message and rethrows", async () => {
     http.timedFetch.mockResolvedValueOnce(errorEnvelope("Too many requests.", 429));
     await expect(useAuthStore.getState().loginWithMagicLink("me@x.com")).rejects.toThrow("Too many requests.");

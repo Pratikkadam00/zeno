@@ -878,8 +878,11 @@ async function deliverMagicLink(email: string, link: string, code: string, reque
       from: process.env.RESEND_FROM_EMAIL ?? "Zeno <login@zenoapp.in>",
       to: [email],
       subject: "Sign in to Zeno",
-      text: `Use this secure link to sign in to Zeno: ${link}\n\nCode: ${code}\n\nThis link expires in 10 minutes.`,
-      html: `<p>Use this secure link to sign in to Zeno:</p><p><a href="${escapeHtml(link)}">Sign in to Zeno</a></p><p>Code: <strong>${code}</strong></p><p>This link expires in 10 minutes.</p>`
+      // The code comes first: mail apps (Gmail among them) drop a link that
+      // opens an app rather than a website, so the code is what most people
+      // can actually use. The app's sign-in screen asks for it.
+      text: `Your Zeno sign-in code is ${code}\n\nEnter it in the Zeno app. It expires in 10 minutes.\n\nOr open this link on the phone where you asked for it: ${link}`,
+      html: `<p>Your Zeno sign-in code is</p><p style="font-size:28px;letter-spacing:4px"><strong>${code}</strong></p><p>Enter it in the Zeno app. It expires in 10 minutes.</p><p>Or <a href="${escapeHtml(link)}">open Zeno on the phone where you asked for it</a>.</p>`
     })
   });
 

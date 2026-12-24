@@ -92,6 +92,8 @@ type AuthStoreState = {
   // secrets), for Google's and Apple's reviewers, who cannot read an inbox.
   loginWithReviewAccount: (email: string, password: string) => Promise<void>;
   verifyMagicLink: (token: string) => Promise<void>;
+  verifyMagicCode: (code: string) => Promise<void>;
+  verifyPendingSignIn: (proof: { token: string } | { code: string }) => Promise<void>;
   loginWithApple: () => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   refreshToken: () => Promise<void>;
@@ -195,6 +197,17 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
   },
 
   async verifyMagicLink(token: string) {
+    await get().verifyPendingSignIn({ token });
+  },
+
+  // The 6-digit code from the same email as the link. Mail apps (Gmail among
+  // them) drop links that open an app rather than a website, so for most
+  // people the code is the only part of the email they can use.
+  async verifyMagicCode(code: string) {
+    await get().verifyPendingSignIn({ code: code.replace(/\D/g, "") });
+  },
+
+  async verifyPendingSignIn(proof: { token: string } | { code: string }) {
     // Refused BEFORE any server call, so a foreign link neither spends a token
     // nor touches the session already on this device.
     const pending = get().isAuthenticated ? null : await readPendingMagicLink();
@@ -205,7 +218,9 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
     set({ status: "loading", error: null });
     let session: AuthSessionResponse;
     try {
-      session = await apiPost<AuthSessionResponse>("/auth/verify", { token });
+      // A code is checked against the address this phone asked for, never one
+      // typed later: the server keys codes by email.
+      session = await apiPost<AuthSessionResponse>("/auth/verify", "token" in proof ? { token: proof.token } : { email: pending.email, code: proof.code });
     } catch (error) {
       set({ status: "anonymous", isAuthenticated: false, error: getErrorMessage(error) });
       throw error;

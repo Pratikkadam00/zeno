@@ -27,6 +27,9 @@ const { terms: TERMS_URL, privacy: PRIVACY_URL } = getLegalUrls();
 // Minimum age to use Zeno. Matches the Privacy Policy (Children's Privacy) and
 // keeps us clear of COPPA (under-13) and most minor-data regimes.
 const MINIMUM_AGE = 16;
+// The email carries a link and a code. Mail apps often drop a link that opens
+// an app, so the message names the code, which always arrives.
+const CODE_SENT_MESSAGE = "We emailed you a 6-digit code. Enter it below.";
 
 // Brand button colors — intentionally theme-invariant (Apple/Google guidelines).
 const APPLE_BUTTON_BG = "#FFFFFF";
@@ -41,6 +44,7 @@ export default function LoginScreen() {
     isAuthenticated,
     error,
     loginWithMagicLink,
+    verifyMagicCode,
     loginWithDemoAccount,
     loginWithReviewAccount,
     loginWithApple,
@@ -54,7 +58,11 @@ export default function LoginScreen() {
   const demoEmail = __DEV__ ? "demo@zeno.local" : "";
   const demoPassword = __DEV__ ? "Zeno-Demo-2026!" : "";
   const [message, setMessage] = useState<string | null>(null);
-  const [activeProvider, setActiveProvider] = useState<"magic" | "demo" | "review" | "apple" | "google" | null>(null);
+  const [activeProvider, setActiveProvider] = useState<"magic" | "code" | "demo" | "review" | "apple" | "google" | null>(null);
+  // After the email is sent, the screen asks for the 6-digit code in it. The
+  // link in the same email still works where a mail app keeps it.
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState("");
   // The store-review account (Google Play / App Store reviewers, who cannot
   // read an inbox): hidden behind a small link, an address and a password the
   // server holds. Nothing about the account is in the app.
@@ -69,6 +77,7 @@ export default function LoginScreen() {
     () => email.trim().length > 3 && email.includes("@") && ageConfirmed && !isBusy,
     [email, ageConfirmed, isBusy]
   );
+  const canSubmitCode = codeSent && code.replace(/\D/g, "").length === 6 && !isBusy;
   const canSubmitReview = reviewEmail.includes("@") && reviewPassword.length > 0 && ageConfirmed && !isBusy;
   const canSubmitDemo = useMemo(
     () => demoEmail.trim().length > 3 && demoPassword.length > 0 && ageConfirmed && !isBusy,
@@ -90,11 +99,27 @@ export default function LoginScreen() {
     setMessage(null);
     try {
       await loginWithMagicLink(email);
-      setMessage("Check your email for a sign-in link");
+      setCode("");
+      setCodeSent(true);
+      setMessage(CODE_SENT_MESSAGE);
     } catch {
       // authStore already surfaces the failure via `error` state (rendered
       // below); rethrowing here would just be an unhandled promise rejection
       // since nothing awaits this onPress handler's return value.
+    } finally {
+      setActiveProvider(null);
+    }
+  }
+
+  async function handleCode() {
+    if (!canSubmitCode) {
+      return;
+    }
+    setActiveProvider("code");
+    try {
+      await verifyMagicCode(code);
+    } catch {
+      // See handleMagicLink — authStore already surfaces the error via state.
     } finally {
       setActiveProvider(null);
     }
@@ -286,12 +311,57 @@ export default function LoginScreen() {
                   </View>
                 ) : null}
 
+                {codeSent ? (
+                  <>
+                    <Text style={styles.fieldLabel}>6-digit code</Text>
+                    <View style={styles.inputContainer}>
+                    <Text style={styles.inputIcon} accessible={false}>{"#"}</Text>
+                    <TextInput
+                      accessibilityLabel="6-digit sign-in code"
+                      autoComplete="one-time-code"
+                      autoCorrect={false}
+                      cursorColor={theme.primary}
+                      editable={!isBusy}
+                      keyboardType="number-pad"
+                      maxLength={6}
+                      onChangeText={(value) => setCode(value.replace(/\D/g, ""))}
+                      onSubmitEditing={handleCode}
+                      placeholder="123456"
+                      placeholderTextColor={theme.quietText}
+                      returnKeyType="done"
+                      selectionColor={theme.primary}
+                      style={styles.input}
+                      textContentType="oneTimeCode"
+                      value={code}
+                    />
+                    </View>
+                  </>
+                ) : null}
+
                 {error ? (
                   <View style={styles.errorState}>
                     <Text style={styles.errorText}>{error}</Text>
                   </View>
                 ) : null}
               </View>
+
+              {codeSent ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: !canSubmitCode }}
+                  disabled={!canSubmitCode}
+                  onPress={handleCode}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    {
+                      backgroundColor: canSubmitCode ? theme.buttonPrimaryBg : withAlpha(theme.buttonPrimaryBg, 0.4),
+                      opacity: pressed ? 0.9 : 1
+                    }
+                  ]}
+                >
+                  {activeProvider === "code" ? <ActivityIndicator color={theme.buttonPrimaryText} /> : <Text style={styles.primaryButtonText}>Sign in with code</Text>}
+                </Pressable>
+              ) : null}
 
               <Pressable
                 accessibilityRole="button"
@@ -306,7 +376,7 @@ export default function LoginScreen() {
                   }
                 ]}
               >
-                {activeProvider === "magic" ? <ActivityIndicator color={theme.buttonPrimaryText} /> : <Text style={styles.primaryButtonText}>Send sign-in link</Text>}
+                {activeProvider === "magic" ? <ActivityIndicator color={theme.buttonPrimaryText} /> : <Text style={styles.primaryButtonText}>{codeSent ? "Send a new code" : "Send sign-in link"}</Text>}
               </Pressable>
 
               <View style={styles.dividerRow}>

@@ -508,7 +508,11 @@ describe("email delivery through Resend", () => {
     expect(body).toMatchObject({ from: "Zeno <login@example.test>", to: ["reader@example.test"], subject: "Sign in to Zeno" });
     expect(body.html).toContain('href="https://zeno.app/verify?a=1&amp;b=&quot;2&quot;&lt;x&gt;?token=');
     expect(body.html).not.toContain('"2"<x>');
-    expect(body.text).toMatch(/Code: \d{6}/);
+    // The code leads both parts: mail apps drop the app link, so it is what people use.
+    expect(body.text).toMatch(/^Your Zeno sign-in code is \d{6}\n/);
+    const code = /code is (\d{6})/.exec(body.text)![1]!;
+    expect(body.html.indexOf(`<strong>${code}</strong>`)).toBeGreaterThan(-1);
+    expect(body.html.indexOf(`<strong>${code}</strong>`)).toBeLessThan(body.html.indexOf("href="));
   });
 
   it("a Resend failure is a generic 502, and the log never names the recipient", async () => {

@@ -29,6 +29,7 @@ beforeEach(() => {
   useAuthStore.setState({
     status: "anonymous", isAuthenticated: false, error: null,
     loginWithMagicLink: jest.fn(async () => {}),
+    verifyMagicCode: jest.fn(async () => {}),
     loginWithDemoAccount: jest.fn(async () => {}),
     loginWithReviewAccount: jest.fn(async () => {}),
     loginWithApple: jest.fn(async () => {}),
@@ -93,9 +94,44 @@ describe("login, the magic link", () => {
     await act(async () => { fireEvent.changeText(screen.getByLabelText("Email address"), "me@x.com"); });
     await press("Send sign-in link");
     expect(store().loginWithMagicLink).toHaveBeenCalledWith("me@x.com");
-    expect(screen.getByText("Check your email for a sign-in link")).toBeTruthy();
+    expect(screen.getByText("We emailed you a 6-digit code. Enter it below.")).toBeTruthy();
     await act(async () => { fireEvent(screen.getByLabelText("Email address"), "submitEditing"); });
     expect(store().loginWithMagicLink).toHaveBeenCalledTimes(2);
+  });
+
+  it("after sending, asks for the 6-digit code from the email and signs in with it", async () => {
+    await open();
+    await agree();
+    expect(screen.queryByLabelText("6-digit sign-in code")).toBeNull();
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Email address"), "me@x.com"); });
+    await press("Send sign-in link");
+    // The send button now offers a fresh code, and the code button waits for six digits.
+    expect(screen.getByText("Send a new code")).toBeTruthy();
+    expect(disabled("Sign in with code")).toBe(true);
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("6-digit sign-in code"), "12 34a5"); });
+    expect(screen.getByLabelText("6-digit sign-in code").props.value).toBe("12345");
+    expect(disabled("Sign in with code")).toBe(true);
+    await press("Sign in with code");
+    expect(store().verifyMagicCode).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("6-digit sign-in code"), "123456"); });
+    expect(disabled("Sign in with code")).toBe(false);
+    await press("Sign in with code");
+    expect(store().verifyMagicCode).toHaveBeenCalledWith("123456");
+  });
+
+  it("a wrong code shows the store's message and leaves the code box open", async () => {
+    store().verifyMagicCode!.mockImplementation(async () => {
+      useAuthStore.setState({ error: "Invalid or expired magic link." });
+      throw new Error("Invalid or expired magic link.");
+    });
+    await open();
+    await agree();
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Email address"), "me@x.com"); });
+    await press("Send sign-in link");
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("6-digit sign-in code"), "000000"); });
+    await press("Sign in with code");
+    expect(screen.getByText("Invalid or expired magic link.")).toBeTruthy();
+    expect(screen.getByLabelText("6-digit sign-in code")).toBeTruthy();
   });
 
   it("a failure shows the store's message, not the success line", async () => {
@@ -108,7 +144,7 @@ describe("login, the magic link", () => {
     await act(async () => { fireEvent.changeText(screen.getByLabelText("Email address"), "me@x.com"); });
     await press("Send sign-in link");
     expect(screen.getByText("Too many requests.")).toBeTruthy();
-    expect(screen.queryByText("Check your email for a sign-in link")).toBeNull();
+    expect(screen.queryByText("We emailed you a 6-digit code. Enter it below.")).toBeNull();
   });
 
   it("while a request is in flight, the form is locked and a spinner covers it", async () => {
