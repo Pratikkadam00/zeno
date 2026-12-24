@@ -42,6 +42,18 @@
       "package": "parse5",
       "reason": "Denial of service when parsing HTML with a wrongly paired low surrogate (first seen by the audit gate 2026-12-22). Test tooling only: parse5 7.3.0 is reached solely through jsdom 20.0.3, the browser stand-in the website's vitest suite and jest-expo's jest-environment-jsdom run in (npm ls parse5 --omit=dev: none, 2026-12-22). It is not in the API, the website's production build or the app bundle, and the only HTML it parses is this repository's own rendered test output, never input from a visitor. The fix is parse5 8.1.1+, which npm reaches only through jsdom 31, a semver-major that jest-environment-jsdom 29 (jest-expo 56) does not accept; it clears with the Expo SDK upgrade or a tested jsdom upgrade for the website suite.",
       "expires": "2027-01-31"
+    },
+    {
+      "advisory": "GHSA-42h4-gpjh-8xhf",
+      "package": "domutils",
+      "reason": "Excessive CPU use in removeSubsets() on deeply nested or wide documents (first seen by the audit gate 2026-12-24). domutils 3.2.2 is reached only through react-native-svg 15.15.4 -> css-select 5.2.2 (npm ls domutils, 2026-12-24). That path is react-native-svg's optional CSS-in-SVG support (SvgCss / inlineStyles in react-native-svg/css), which Zeno never imports: no SvgCss, SvgXml, SvgUri or react-native-svg/css in apps/mobile (grep, 2026-12-24). Every SVG Zeno draws is built from its own components, never parsed from a document a user or server supplies. The fix is domutils 4.1+, which css-select reaches only in 7.0.0; react-native-svg 15.16.2 (latest) still pins css-select ^5.1.0, and forcing a two-major override into a native UI package is riskier than the unused code. Re-check when react-native-svg moves to css-select 7 or at the Expo SDK upgrade.",
+      "expires": "2027-01-31"
+    },
+    {
+      "advisory": "GHSA-67qx-9g9r-35qr",
+      "package": "domutils",
+      "reason": "Nested feed items multiply media objects in getFeed() (first seen by the audit gate 2026-12-24). domutils 3.2.2 is reached only through react-native-svg 15.15.4 -> css-select 5.2.2 (npm ls domutils, 2026-12-24). That path is react-native-svg's optional CSS-in-SVG support (SvgCss / inlineStyles in react-native-svg/css), which Zeno never imports: no SvgCss, SvgXml, SvgUri or react-native-svg/css in apps/mobile (grep, 2026-12-24). Every SVG Zeno draws is built from its own components, never parsed from a document a user or server supplies. The fix is domutils 4.1+, which css-select reaches only in 7.0.0; react-native-svg 15.16.2 (latest) still pins css-select ^5.1.0, and forcing a two-major override into a native UI package is riskier than the unused code. Re-check when react-native-svg moves to css-select 7 or at the Expo SDK upgrade.",
+      "expires": "2027-01-31"
     }
   ]
 }
