@@ -296,7 +296,7 @@ export default function SettingsScreen() {
   ];
 
   return (
-    <SafeAreaView style={styles.screen} edges={["top"]}>
+    <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         <Text style={styles.pageHeader}>Settings</Text>
 
@@ -484,7 +484,7 @@ function createStyles(theme: ThemeTokens) {
     cancelAccountBtn: { alignItems: "center", paddingVertical: 16, marginTop: 4 },
     cancelAccountText: { fontSize: 14, fontFamily: fonts.sans.semibold, color: theme.dangerText },
 
-    versionSection: { paddingTop: 16, paddingBottom: 24, alignItems: "center" },
+    versionSection: { paddingTop: 16, paddingBottom: 24, paddingHorizontal: 24, alignItems: "center" },
     versionText: { ...typography.caption2, color: theme.quietText },
     versionSub: { ...typography.caption1, color: theme.quietText, textAlign: "center", marginTop: 4, lineHeight: 18 }
   });

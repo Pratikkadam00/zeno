@@ -1,5 +1,6 @@
 import * as Linking from "expo-linking";
 import { router, Stack, useSegments } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -70,6 +71,7 @@ export default function RootLayout() {
 
 function RootStack() {
   const { theme, scheme } = useZenoTheme();
+  const insets = useSafeAreaInsets();
   const statusBarStyle = scheme === "dark" ? "light" : "dark";
   const { subscriptions, notificationSettings, quietHours, remindersEnabled, widgetSnapshot, hydrated, runCancellationVerification } = useSubscriptionStore();
   const segments = useSegments();
@@ -323,6 +325,11 @@ function RootStack() {
   // ready" counts as locked, to avoid flashing financial data on cold launch.
   const covered = canUseApp && (!lockReady || lockEngaged);
 
+  // Screens that draw under the native header and have no bottom bar of their
+  // own: keep their last lines above the system navigation bar. With the
+  // three-button bar, text scrolled underneath it and showed through.
+  const aboveSystemBar = { backgroundColor: theme.background, paddingBottom: insets.bottom };
+
   return (
     <>
       <StatusBar style={statusBarStyle} />
@@ -339,23 +346,23 @@ function RootStack() {
           <Stack.Screen name="login" options={{ headerShown: false }} />
           <Stack.Screen name="index" options={{ headerShown: false }} />
           <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="coach" options={{ title: "Spend Coach" }} />
-          <Stack.Screen name="spend-twin" options={{ title: "Spend Twin" }} />
-          <Stack.Screen name="family" options={{ title: "Family Vault" }} />
-          <Stack.Screen name="open-banking" options={{ title: "Open Banking" }} />
-          <Stack.Screen name="widgets" options={{ title: "Widgets" }} />
-          <Stack.Screen name="wrapped" options={{ title: "Year in Review" }} />
+          <Stack.Screen name="coach" options={{ contentStyle: aboveSystemBar, title: "Spend Coach" }} />
+          <Stack.Screen name="spend-twin" options={{ contentStyle: aboveSystemBar, title: "Spend Twin" }} />
+          <Stack.Screen name="family" options={{ contentStyle: aboveSystemBar, title: "Family Vault" }} />
+          <Stack.Screen name="open-banking" options={{ contentStyle: aboveSystemBar, title: "Open Banking" }} />
+          <Stack.Screen name="widgets" options={{ contentStyle: aboveSystemBar, title: "Widgets" }} />
+          <Stack.Screen name="wrapped" options={{ contentStyle: aboveSystemBar, title: "Year in Review" }} />
           {/* D3: Business / Public API / Partners are removed from consumer nav (kept
               as files for a future B2B tier). Backend / Open-Banking are dev-only and
               no longer linked from any consumer surface. They stay reachable by
               deep link, so each still names its header (F156: without an entry
               the header showed the raw route name, "public-api"). */}
-          <Stack.Screen name="business" options={{ title: "Business" }} />
-          <Stack.Screen name="partners" options={{ title: "Partners" }} />
-          <Stack.Screen name="public-api" options={{ title: "Public API" }} />
-          <Stack.Screen name="backend" options={{ title: "Backend" }} />
+          <Stack.Screen name="business" options={{ contentStyle: aboveSystemBar, title: "Business" }} />
+          <Stack.Screen name="partners" options={{ contentStyle: aboveSystemBar, title: "Partners" }} />
+          <Stack.Screen name="public-api" options={{ contentStyle: aboveSystemBar, title: "Public API" }} />
+          <Stack.Screen name="backend" options={{ contentStyle: aboveSystemBar, title: "Backend" }} />
           <Stack.Screen name="settings" options={{ title: "Settings" }} />
-          <Stack.Screen name="help" options={{ title: "Help" }} />
+          <Stack.Screen name="help" options={{ contentStyle: aboveSystemBar, title: "Help" }} />
           <Stack.Screen name="profile" options={{ title: "Profile" }} />
           <Stack.Screen name="security" options={{ title: "Security" }} />
           <Stack.Screen name="notifications" options={{ title: "Notifications" }} />

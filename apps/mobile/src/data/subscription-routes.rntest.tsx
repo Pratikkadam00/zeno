@@ -1,5 +1,6 @@
 import { act, render, screen } from "@testing-library/react-native";
 import type { Subscription } from "@zeno/shared";
+import { SafeAreaProvider } from "react-native-safe-area-context";
 import { ZenoThemeProvider } from "../theme/theme-provider";
 import SubscriptionDetailScreen from "../../app/subscription/[id]";
 import SubscriptionCancelScreen from "../../app/subscription/cancel/[id]";
@@ -58,7 +59,13 @@ beforeEach(() => {
 
 async function shown(Screen: () => React.JSX.Element, params: Record<string, unknown>) {
   mockParams = params;
-  const r = render(<ZenoThemeProvider><Screen /></ZenoThemeProvider>);
+  // The detail screen reads the bottom inset (its fixed bar sits above the
+  // system navigation bar), so it needs the provider the app's root supplies.
+  const r = render(
+    <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 0, left: 0, right: 0, bottom: 0 } }}>
+      <ZenoThemeProvider><Screen /></ZenoThemeProvider>
+    </SafeAreaProvider>
+  );
   await act(async () => {}); // theme provider's storage reads
   return r;
 }

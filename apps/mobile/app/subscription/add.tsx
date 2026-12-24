@@ -6,7 +6,6 @@ import { useMemo, useState } from "react";
 import {
   FlatList,
   Keyboard,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -440,7 +439,7 @@ export default function AddSubscriptionScreen() {
                     </Text>
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.popularCardName} numberOfLines={1}>{item.name}</Text>
+                    <Text style={styles.popularCardName} numberOfLines={2}>{item.name}</Text>
                     <Text style={styles.popularCardPrice}>{priceLabelOrDash(item)}</Text>
                   </View>
                 </Pressable>
@@ -654,7 +653,7 @@ export default function AddSubscriptionScreen() {
               const chosen = renewalDay.trim() === day();
               return (
                 <Pressable key={label} accessibilityRole="button" accessibilityLabel={`Renews ${label === "Today" || label === "Tomorrow" ? label.toLowerCase() : `in ${label}`}`} accessibilityState={{ selected: chosen }} onPress={() => setRenewalDay(day())} style={[styles.presetChip, chosen && styles.presetChipActive]}>
-                  <Text style={[styles.presetChipText, chosen && styles.presetChipTextActive]}>{label}</Text>
+                  <Text numberOfLines={1} style={[styles.presetChipText, chosen && styles.presetChipTextActive]}>{label}</Text>
                 </Pressable>
               );
             })}
@@ -761,7 +760,9 @@ export default function AddSubscriptionScreen() {
 
   // ── Root ────────────────────────────────────────────────────────────────────
   return (
-    <SafeAreaView style={styles.safeArea} edges={["top"] as const}>
+    <SafeAreaView style={styles.safeArea} edges={["top", "bottom"] as const}>
+      {/* "bottom" too: with the three-button navigation bar the save button
+          sat half under it (found at 320dp with the 3-button bar, 2026-12-24). */}
       {/* Screen renders its own nav row, so hide the native stack header. */}
       <Stack.Screen options={{ headerShown: false }} />
       {/* Nav bar */}
@@ -774,7 +775,7 @@ export default function AddSubscriptionScreen() {
             taps through, or Back can never be pressed (found on the device).
             pointerEvents is a View prop; Android ignores it on a Text. */}
         <View style={styles.navTitleWrap} pointerEvents="none" testID="add-nav-title">
-          <Text style={styles.navTitle}>Add subscription</Text>
+          <Text style={styles.navTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Add subscription</Text>
         </View>
         <Pressable
           accessibilityRole="button"
@@ -834,7 +835,9 @@ function createStyles(theme: ThemeTokens) {
     backBtn: { flexDirection: "row", alignItems: "center", gap: 4, minWidth: 60 },
     backChevron: { color: theme.primary, fontSize: 22, lineHeight: 22 },
     backText: { color: theme.primary, fontSize: 17 },
-    navTitleWrap: { position: "absolute", left: 0, right: 0, alignItems: "center" },
+    // Between Back and Save, never over them: laid across the whole bar it
+    // printed on top of "Back" on a narrow phone with large text.
+    navTitleWrap: { flex: 1, alignItems: "center", paddingHorizontal: 6 },
     navTitle: {
       ...typography.headline,
       color: theme.text,
@@ -948,7 +951,11 @@ function createStyles(theme: ThemeTokens) {
       alignItems: "center",
       justifyContent: "space-between",
       minHeight: spacing.rowH + 4,
-      gap: 12
+      // Wraps: with large text on a narrow phone the billing options no
+      // longer fit beside their label, and "Weekly" was squeezed to nothing.
+      flexWrap: "wrap",
+      columnGap: 12,
+      rowGap: 8
     },
     formLabel: { fontFamily: fonts.mono.bold, fontSize: 10.5, letterSpacing: 1.8, textTransform: "uppercase", color: theme.quietText },
     formSub: { ...typography.caption1, color: theme.mutedText, marginTop: 2 },
@@ -982,14 +989,18 @@ function createStyles(theme: ThemeTokens) {
     missingText: { ...typography.caption1, color: theme.mutedText, marginBottom: 8, textAlign: "center" },
     renewSubText: { fontSize: 12, fontFamily: fonts.sans.regular, color: theme.mutedText, marginTop: 1 },
     stepperBtn: { width: 36, height: 36, borderRadius: 8, borderWidth: 1, borderColor: theme.ruleStrong, backgroundColor: theme.card, alignItems: "center", justifyContent: "center" },
-    presetRow: { flexDirection: "row", gap: 6, marginTop: 10 },
-    presetChip: { flex: 1, height: 30, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: theme.rule },
+    // Wraps to a second row when five do not fit: squeezed into one row the
+    // labels broke mid-word ("TODA / Y") and were cut off at the bottom.
+    presetRow: { flexDirection: "row", flexWrap: "wrap", columnGap: 6, rowGap: 4, marginTop: 10 },
+    presetChip: { flexGrow: 1, minHeight: 30, paddingHorizontal: 6, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderBottomColor: theme.rule },
     presetChipActive: { borderBottomColor: theme.primary },
     presetChipText: { fontFamily: fonts.mono.bold, fontSize: 10, letterSpacing: 1.2, textTransform: "uppercase", color: theme.quietText },
     presetChipTextActive: { color: theme.text },
 
     segmented: {
       flexDirection: "row",
+      flexWrap: "wrap",
+      flexShrink: 1,
       backgroundColor: theme.surfaceAlt,
       borderRadius: 8,
       padding: 2,
@@ -1065,7 +1076,8 @@ function createStyles(theme: ThemeTokens) {
     bottomBar: {
       backgroundColor: theme.background,
       paddingHorizontal: 16,
-      paddingBottom: Platform.OS === "ios" ? 40 : 24,
+      // The safe area now adds the system bar's own height below this.
+      paddingBottom: 12,
       paddingTop: 12,
       borderTopWidth: 0.5,
       borderTopColor: theme.border

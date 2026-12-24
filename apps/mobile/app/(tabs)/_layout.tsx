@@ -260,6 +260,10 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: c.textTertiary,
         // caps-mono index labels, like a ledger's column heads
         tabBarLabelStyle: { fontFamily: t.fonts.mono.bold, fontSize: 9, letterSpacing: 0.9, textTransform: "uppercase", marginTop: 2 },
+        // Four fixed-width slots: with large system text the labels were cut
+        // to "CALEN…" and "INSIG…". Each tab still has its icon and its full
+        // accessibility label, so the label keeps its designed size.
+        tabBarAllowFontScaling: false,
         tabBarStyle: {
           backgroundColor: c.surfaceCard,
           borderTopColor: c.ruleStrong,

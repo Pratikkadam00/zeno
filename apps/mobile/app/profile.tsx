@@ -90,7 +90,7 @@ export default function ProfileScreen() {
         <Text style={styles.metaLabel}>ACCOUNT ID</Text>
         <View style={styles.card}>
           <View style={styles.row}>
-            <Text style={styles.accountId} numberOfLines={1}>{isLocalOnly ? "No account — data stays on this device" : accountId ?? "—"}</Text>
+            <Text style={styles.accountId} numberOfLines={isLocalOnly ? 3 : 1}>{isLocalOnly ? "No account — data stays on this device" : accountId ?? "—"}</Text>
           </View>
         </View>
 

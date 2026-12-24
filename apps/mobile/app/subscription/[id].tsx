@@ -3,7 +3,7 @@ import { findServiceBySlug } from "@zeno/service-catalog";
 import { CURRENCY_CODES, monthlyAmount, withEntryCurrencies, type BillingCycle, type CurrencyCode, type Subscription } from "@zeno/shared";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { ActionSheetIOS, Alert, Share, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMemo, useState } from "react";
 import { AppModal } from "../../src/security/AppModal";
 import { useSubscriptionStore, type SubscriptionNotificationSettings } from "../../src/data/subscription-store";
@@ -105,6 +105,9 @@ const billingCycleOptions: BillingCycle[] = ["weekly", "monthly", "quarterly", "
 export default function SubscriptionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { theme } = useZenoTheme();
+  // The fixed bar at the bottom sits ABOVE the system navigation bar: with the
+  // three-button bar a fixed 40 left the button half under it.
+  const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const {
     subscriptions,
@@ -367,7 +370,7 @@ export default function SubscriptionDetailScreen() {
               <ChevronLeft size={22} color={theme.primary} strokeWidth={2} />
               <Text style={styles.backText}>Back</Text>
             </Pressable>
-            <Text style={styles.navTitle} numberOfLines={1}>{isEditing ? clientOnly ? "Client work" : "Edit subscription" : sub.name}</Text>
+            <Text style={styles.navTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{isEditing ? clientOnly ? "Client work" : "Edit subscription" : sub.name}</Text>
             {isEditing ? (
               // Spacer balancing the back button so the title stays centered —
               // the single save affordance is the button at the form's end.
@@ -769,7 +772,7 @@ export default function SubscriptionDetailScreen() {
 
         {/* Fixed bottom button */}
         {!isEditing && (sub.status === "active" || sub.status === "trial" || sub.status === "paused") ? (
-          <View style={styles.bottomBar}>
+          <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom + 12, 24) }]}>
             {sub.status === "paused" ? (
               <View style={styles.pausedBtn}>
                 <Text style={styles.pausedBtnText}>Subscription Paused</Text>
@@ -847,6 +850,9 @@ function createStyles(theme: ThemeTokens) {
     navBar: {
       flexDirection: "row",
       alignItems: "center",
+      // The title is laid over the bar, so without this the "More options"
+      // button sat right after Back, beside the title, instead of at the edge.
+      justifyContent: "space-between",
       paddingHorizontal: spacing.screenH,
       paddingTop: 16,
       paddingBottom: 12,
@@ -860,7 +866,9 @@ function createStyles(theme: ThemeTokens) {
       ...typography.headline,
       color: theme.text,
       position: "absolute",
-      left: 60, right: 60,
+      // 96, not 60: with large system text "Back" is wider than 60 and the
+      // title printed over it (device sweep, 2026-12-24).
+      left: 96, right: 96,
       textAlign: "center"
     },
     dotsText: { fontSize: 22, color: theme.primary, letterSpacing: 2, textAlign: "right", minWidth: 60 },
@@ -936,7 +944,7 @@ function createStyles(theme: ThemeTokens) {
     bottomBar: {
       position: "absolute", bottom: 0, left: 0, right: 0, zIndex: 10, elevation: 8,
       backgroundColor: theme.background, paddingHorizontal: 16,
-      paddingBottom: 40, paddingTop: 12,
+      paddingBottom: 24, paddingTop: 12,
       borderTopWidth: 0.5, borderTopColor: theme.border
     },
     dangerBtn: { backgroundColor: theme.background, borderWidth: 1.5, borderColor: theme.stampAlert, borderRadius: 12, paddingVertical: 16, alignItems: "center" },

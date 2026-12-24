@@ -1,5 +1,5 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
-import { BackHandler, Linking, Platform } from "react-native";
+import { BackHandler, Linking, Platform, StyleSheet } from "react-native";
 import LoginScreen from "../../app/login";
 import { renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
 
@@ -66,6 +66,14 @@ describe("login, the consent gate", () => {
     expect(disabled("Send sign-in link")).toBe(false);
     await agree();
     expect(consent().props.accessibilityState).toMatchObject({ checked: false });
+  });
+
+  it("the consent sentence may shrink, so it wraps inside the screen on a narrow phone", async () => {
+    await open();
+    // In a row, a Text without flex never wraps: on a 360dp phone the sentence
+    // ran past the right edge (device sweep, 2026-12-24).
+    const sentence = screen.getByText(/^I'm at least 16 and agree to the/);
+    expect(StyleSheet.flatten(sentence.props.style)).toMatchObject({ flex: 1 });
   });
 
   it("the Terms and Privacy links open the site's legal pages", async () => {

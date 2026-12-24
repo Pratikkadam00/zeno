@@ -106,7 +106,7 @@ export default function BudgetScreen() {
           </Text>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginBottom: 20 }}>
             <Zap size={14} color={c.accentText} strokeWidth={2} />
-            <Text style={{ fontFamily: t.fonts.sans.regular, fontSize: 12.5, color: c.textTertiary }}>Based on your renewals — no import required.</Text>
+            <Text style={{ flex: 1, fontFamily: t.fonts.sans.regular, fontSize: 12.5, color: c.textTertiary }}>Based on your renewals — no import required.</Text>
           </View>
 
           {/* Live forecast preview */}

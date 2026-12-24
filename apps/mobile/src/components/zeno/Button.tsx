@@ -102,7 +102,12 @@ export function Button({
       {leftIcon ? <View>{leftIcon}</View> : null}
       <Text
         numberOfLines={1}
+        // A label that does not fit shrinks a little before it is ever cut
+        // short ("Enable AI coachi…" on a 360dp phone, 2026-12-24).
+        adjustsFontSizeToFit
+        minimumFontScale={0.75}
         style={{
+          flexShrink: 1,
           fontFamily: t.fonts.sans.semibold,
           fontSize: s.fs,
           letterSpacing: t.letterSpacing.snug,

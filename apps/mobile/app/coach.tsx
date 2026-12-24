@@ -162,13 +162,13 @@ export default function CoachScreen() {
               ))}
             </View>
             {/* equal-weight choice — deliberately no dark pattern */}
-            <View style={{ flexDirection: "row", columnGap: 10, marginTop: 18 }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 10, rowGap: 10, marginTop: 18 }}>
               {coachAiConsent === "unset" ? (
-                <Button variant="secondary" size="lg" accessibilityLabel="Not now, keep insights on-device" onPress={() => setCoachAiConsent("declined")} style={{ flex: 0.8 }}>
+                <Button variant="secondary" size="lg" accessibilityLabel="Not now, keep insights on-device" onPress={() => setCoachAiConsent("declined")} style={{ flexGrow: 0.8 }}>
                   Not now
                 </Button>
               ) : null}
-              <Button variant="primary" size="lg" accessibilityLabel="Enable AI coaching" onPress={() => setCoachAiConsent("granted")} style={{ flex: 1.45 }}>
+              <Button variant="primary" size="lg" accessibilityLabel="Enable AI coaching" onPress={() => setCoachAiConsent("granted")} style={{ flexGrow: 1.45 }}>
                 Enable AI coaching
               </Button>
             </View>
@@ -258,7 +258,7 @@ export default function CoachScreen() {
 
             <View style={{ gap: 12 }}>
               {!aiActive ? (
-                <Text style={{ color: theme.mutedText, fontSize: 13, fontWeight: "800", letterSpacing: 1 }}>RULE-BASED INSIGHTS</Text>
+                <Text style={{ color: theme.mutedText, fontSize: 13, fontWeight: "800", letterSpacing: 1, paddingHorizontal: 16 }}>RULE-BASED INSIGHTS</Text>
               ) : null}
               {spendSummary.insights.map((insight) => (
                 <Surface key={`${insight.kind}-${insight.title}`}>

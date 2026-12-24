@@ -74,6 +74,10 @@ export default function OnboardingScreen() {
         {step === 0 ? (
           <View style={styles.beat}>
             <Text style={styles.headline}>Every subscription.{"\n"}One honest ledger.</Text>
+            {/* F240: the label comes BEFORE the figures it qualifies. Below them
+                it fell off the bottom of a small phone, and five real-looking
+                prices read as real data. */}
+            <Text style={styles.sampleNote}>Sample figures — your ledger starts empty.</Text>
             {/* the ledger prints itself — the signature entrance */}
             <View style={styles.ledgerTop}>
               {SAMPLE_ROWS.map((row, i) => (
@@ -86,7 +90,6 @@ export default function OnboardingScreen() {
                   <LedgerLine label="Committed" value={`${money(SAMPLE_TOTAL)} /mo`} valueColor={theme.stampVerified} strong />
                 </Animated.View>
               </View>
-              <Text style={styles.sampleNote}>Sample figures — your ledger starts empty.</Text>
             </View>
           </View>
         ) : step === 1 ? (
@@ -149,7 +152,7 @@ function createStyles(theme: ThemeTokens) {
 
     ledgerTop: { borderTopWidth: 1, borderColor: theme.ruleStrong, paddingTop: 4 },
     ledgerTotal: { borderTopWidth: 1, borderColor: theme.ruleStrong, marginTop: 4 },
-    sampleNote: { fontSize: 10.5, fontFamily: fonts.mono.regular, letterSpacing: 0.6, color: theme.quietText, marginTop: 12 },
+    sampleNote: { fontSize: 10.5, fontFamily: fonts.mono.regular, letterSpacing: 0.6, color: theme.quietText, marginBottom: 10 },
 
     footer: { paddingHorizontal: 24, paddingBottom: 30, gap: 14 },
     ticks: { flexDirection: "row", gap: 5 },

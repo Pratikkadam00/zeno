@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { ZenoThemeProvider } from "../../theme/theme-provider";
 import { palette, zenoTokens } from "../../theme/zeno";
 import { Badge } from "./Badge";
+import { Button } from "./Button";
 import { CategoryTag } from "./CategoryTag";
 import { Icon } from "./Icon";
 import { IconButton } from "./IconButton";
@@ -307,5 +308,16 @@ describe("ListRow", () => {
   it("a pressable row with nothing to read gets no empty label", async () => {
     await shown(<ListRow title={<Text>node</Text>} onPress={() => {}} />);
     expect(screen.getByRole("button").props.accessibilityLabel).toBeUndefined();
+  });
+});
+
+describe("Button", () => {
+  it("a label that does not fit shrinks before it is ever cut short", async () => {
+    // "Enable AI coachi…" on a 360dp phone (device sweep, 2026-12-24).
+    await shown(<Button>Enable AI coaching</Button>);
+    const label = screen.getByText("Enable AI coaching");
+    expect(label.props.numberOfLines).toBe(1);
+    expect(label.props.adjustsFontSizeToFit).toBe(true);
+    expect(label.props.minimumFontScale).toBeGreaterThanOrEqual(0.7);
   });
 });

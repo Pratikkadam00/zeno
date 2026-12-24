@@ -563,9 +563,11 @@ function createStyles(theme: ThemeTokens) {
 
     // Toggle
     toggle:           { marginHorizontal: 16, marginBottom: 8, backgroundColor: theme.card, borderRadius: 14, padding: 3, flexDirection: "row", gap: 3 },
-    toggleOption:     { flex: 1, borderRadius: 11, paddingVertical: 10, alignItems: "center" },
+    toggleOption:     { flex: 1, borderRadius: 11, paddingVertical: 10, paddingHorizontal: 4, alignItems: "center", justifyContent: "center" },
     toggleOptionActive:{ backgroundColor: theme.surfaceAlt },
-    toggleTitleRow:   { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+    // Wraps: on a narrow phone the "Save 37%" badge drops under "Annual"
+    // instead of printing over the options beside it.
+    toggleTitleRow:   { flexDirection: "row", flexWrap: "wrap", alignItems: "center", justifyContent: "center", columnGap: 6, rowGap: 2 },
     toggleTitle:      { fontSize: 14, fontFamily: fonts.sans.semibold, textAlign: "center" },
     toggleTitleActive: { color: theme.text },
     toggleTitleInactive:{ color: theme.mutedText },
@@ -618,7 +620,7 @@ function createStyles(theme: ThemeTokens) {
     familyViewLink:{ fontSize: 14, fontFamily: fonts.sans.semibold, color: theme.primary },
 
     // Footer
-    footer:        { paddingHorizontal: 20, flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 20, marginBottom: 16 },
+    footer:        { paddingHorizontal: 12, flexDirection: "row", flexWrap: "wrap", justifyContent: "center", alignItems: "center", columnGap: 8, rowGap: 10, marginBottom: 16 },
     footerLink:    { fontSize: 12, fontFamily: fonts.sans.regular, color: theme.quietText },
     footerDot:     { fontSize: 12, color: theme.quietText },
 

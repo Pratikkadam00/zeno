@@ -69,6 +69,11 @@ describe("onboarding", () => {
     for (const value of ["$15.99", "$10.99", "$20.00", "$2.99", "$12.00"]) expect(screen.getByText(value)).toBeTruthy();
     expect(screen.getByText("$61.97 /mo")).toBeTruthy(); // 1599 + 1099 + 2000 + 299 + 1200
     expect(screen.getByText("Sample figures — your ledger starts empty.")).toBeTruthy();
+    // F240: the label is printed BEFORE the figures. Below them it fell off the
+    // bottom of a small phone, leaving five real-looking prices unlabelled.
+    const printed = JSON.stringify(r.toJSON());
+    expect(printed.indexOf("Sample figures")).toBeGreaterThan(-1);
+    expect(printed.indexOf("Sample figures")).toBeLessThan(printed.indexOf("$15.99"));
     expect(screen.getByLabelText("Step 1 of 3")).toBeTruthy();
     expect(unnamedControls(r.toJSON() as never)).toEqual([]);
   });

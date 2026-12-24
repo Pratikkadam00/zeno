@@ -223,7 +223,7 @@ export default function LoginScreen() {
   }
 
   return (
-    <SafeAreaView edges={["top"]} style={styles.safeArea}>
+    <SafeAreaView edges={["top", "bottom"]} style={styles.safeArea}>
       <KeyboardAvoidingView
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={styles.keyboard}
@@ -265,7 +265,7 @@ export default function LoginScreen() {
               <View style={[styles.checkbox, ageConfirmed ? styles.checkboxChecked : null]}>
                 {ageConfirmed ? <Text style={styles.checkboxTick} accessible={false}>{"✓"}</Text> : null}
               </View>
-              <Text style={styles.privacyTextBase}>
+              <Text style={[styles.privacyTextBase, styles.consentText]}>
                 {`I'm at least ${MINIMUM_AGE} and agree to the`}
                 <Text accessibilityRole="link" onPress={() => openLink(TERMS_URL)} style={styles.privacyLink}>
                   {" Terms"}
@@ -723,6 +723,9 @@ function createStyles(theme: ThemeTokens) {
       ...type.caption1
     },
     consentRow: { flexDirection: "row", alignItems: "flex-start", gap: 11, minHeight: 48 },
+    // In a row, text only wraps when it may shrink: without this the sentence
+    // ran past the right edge on a 360dp phone (the most common Android width).
+    consentText: { flex: 1, textAlign: "left" },
     checkbox: { width: 22, height: 22, borderRadius: 5, borderWidth: 1.5, borderColor: theme.ruleStrong, alignItems: "center", justifyContent: "center", marginTop: 1 },
     checkboxChecked: {
       backgroundColor: theme.primary,

@@ -3,6 +3,7 @@ import { todayLabel } from "@zeno/shared";
 import { dayLabelInDays } from "../utils/day-label";
 import { dayFromToday, dayMonthsFromToday } from "../utils/manual-entry";
 import { act, fireEvent, screen } from "@testing-library/react-native";
+import { StyleSheet } from "react-native";
 import AddSubscriptionScreen from "../../app/subscription/add";
 import { fakeStorage, renderScreen, resetFakes, routerMock, unnamedControls } from "../test-support/screen-harness";
 
@@ -93,6 +94,10 @@ describe("add, step 1: find the service", () => {
     const wrap = screen.getByTestId("add-nav-title");
     expect(wrap.props.pointerEvents).toBe("none");
     expect(wrap.props.children.props.children).toBe("Add subscription");
+    // It sits BETWEEN Back and Save. Laid across the whole bar it printed on
+    // top of "Back" on a narrow phone with large text (device sweep, 2026-12-24).
+    expect(StyleSheet.flatten(wrap.props.style)).toMatchObject({ flex: 1 });
+    expect(StyleSheet.flatten(wrap.props.style).position).toBeUndefined();
   });
 
   it("Back leaves without saving", async () => {

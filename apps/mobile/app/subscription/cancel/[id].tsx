@@ -111,7 +111,7 @@ export default function SubscriptionCancelScreen() {
     return (
       <>
         <Stack.Screen options={{ headerShown: false }} />
-        <SafeAreaView style={styles.safeArea} edges={["top"]}>
+        <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
           <View style={styles.navBar}>
             <Pressable accessibilityRole="button" accessibilityLabel="Go back" style={styles.backBtn} onPress={() => router.back()}>
               <ChevronLeft size={22} color={theme.primary} strokeWidth={2} />
@@ -203,7 +203,7 @@ export default function SubscriptionCancelScreen() {
   return (
     <>
       <Stack.Screen options={{ headerShown: false }} />
-      <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>
         <ScrollView
           ref={scroll}
           showsVerticalScrollIndicator={false}
@@ -216,7 +216,7 @@ export default function SubscriptionCancelScreen() {
               <ChevronLeft size={22} color={theme.primary} strokeWidth={2} />
               <Text style={styles.backText}>Back</Text>
             </Pressable>
-            <Text style={styles.navTitle}>Cancel subscription</Text>
+            <Text style={styles.navTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>Cancel subscription</Text>
           </View>
 
           {/* Service hero */}
@@ -468,7 +468,9 @@ function createStyles(theme: ThemeTokens) {
       ...typography.headline,
       color: theme.text,
       position: "absolute",
-      left: 60, right: 60,
+      // 96, not 60: with large system text "Back" is wider than 60 and the
+      // title printed over it (device sweep, 2026-12-24).
+      left: 96, right: 96,
       textAlign: "center"
     },
 
@@ -491,7 +493,7 @@ function createStyles(theme: ThemeTokens) {
     savingsIcon: { display: "none" },
     savingsIconText: { fontSize: 18, textAlign: "center", lineHeight: 36 },
     savingsLabel: { fontSize: 13, color: theme.successText },
-    savingsAmount: { fontSize: 17, fontWeight: "700", color: theme.successText, fontVariant: ["tabular-nums"], letterSpacing: -0.5 },
+    savingsAmount: { marginLeft: 8, fontSize: 17, fontWeight: "700", color: theme.successText, fontVariant: ["tabular-nums"], letterSpacing: -0.5 },
 
     // Difficulty card
     difficultyCard: { marginHorizontal: spacing.screenH, paddingVertical: 10, gap: 4, borderBottomWidth: 1, borderColor: theme.ruleStrong },

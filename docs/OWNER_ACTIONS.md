@@ -337,6 +337,8 @@ setting, and only "Zeno · in 4d" when the user has chosen "hide sensitive conte
   has the switch. If you prefer (c), it is one line per reminder template.
 
 ### D23 · the sample ledger's label on a small phone
+**DONE 2026-12-24: option (a).** The label now sits above the sample rows (F240, fixed with F255). Nothing left to decide.
+
 **Found 2026-10-09 (U5.4, F240).** Onboarding's first beat shows a sample ledger — five
 real services at real prices — and underneath it, "Sample figures — your ledger starts
 empty." On a 4-inch phone (480×800) that line, and the committed total above it, fall
