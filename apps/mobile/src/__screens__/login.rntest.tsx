@@ -119,6 +119,19 @@ describe("login, the magic link", () => {
     expect(store().verifyMagicCode).toHaveBeenCalledWith("123456");
   });
 
+  it("the keyboard's done key signs in too, but only once all six digits are there", async () => {
+    await open();
+    await agree();
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("Email address"), "me@x.com"); });
+    await press("Send sign-in link");
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("6-digit sign-in code"), "123"); });
+    await act(async () => { fireEvent(screen.getByLabelText("6-digit sign-in code"), "submitEditing"); });
+    expect(store().verifyMagicCode).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.changeText(screen.getByLabelText("6-digit sign-in code"), "654321"); });
+    await act(async () => { fireEvent(screen.getByLabelText("6-digit sign-in code"), "submitEditing"); });
+    expect(store().verifyMagicCode).toHaveBeenCalledWith("654321");
+  });
+
   it("a wrong code shows the store's message and leaves the code box open", async () => {
     store().verifyMagicCode!.mockImplementation(async () => {
       useAuthStore.setState({ error: "Invalid or expired magic link." });
